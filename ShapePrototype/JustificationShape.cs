@@ -49,8 +49,42 @@ public sealed class JustificationParameter : ShapeParameterBase
     public override IEnumerable<string> CreateShapeItemExoFilter(int index, ExoOutputDescription desc) => [];
     public override IEnumerable<string> CreateMaskExoFilter(int index, ExoOutputDescription desc, ShapeMaskExoOutputDescription mask) => [];
     protected override IEnumerable<IAnimatable> GetAnimatables() => [FontSize, Width, MaxSpacing];
-    protected override void LoadSharedData(SharedDataStore store) { }
-    protected override void SaveSharedData(SharedDataStore store) { }
+    protected override void LoadSharedData(SharedDataStore store) => store.Load<SharedData>()?.ApplyTo(this);
+    protected override void SaveSharedData(SharedDataStore store) => store.Save(new SharedData(this));
+
+    private sealed class SharedData
+    {
+        public string Text { get; set; } = "";
+        public string Font { get; set; } = "Yu Gothic";
+        public Mode Mode { get; set; }
+        public bool JustifyLast { get; set; }
+        public Animation FontSize { get; } = new(48, 1, 1000);
+        public Animation Width { get; } = new(400, 0, 10000);
+        public Animation MaxSpacing { get; } = new(100, 0, 1000);
+
+        public SharedData() { }
+        public SharedData(JustificationParameter parameter)
+        {
+            Text = parameter.Text;
+            Font = parameter.Font;
+            Mode = parameter.Mode;
+            JustifyLast = parameter.JustifyLast;
+            FontSize.CopyFrom(parameter.FontSize);
+            Width.CopyFrom(parameter.Width);
+            MaxSpacing.CopyFrom(parameter.MaxSpacing);
+        }
+
+        public void ApplyTo(JustificationParameter parameter)
+        {
+            parameter.Text = Text;
+            parameter.Font = Font;
+            parameter.Mode = Mode;
+            parameter.JustifyLast = JustifyLast;
+            parameter.FontSize.CopyFrom(FontSize);
+            parameter.Width.CopyFrom(Width);
+            parameter.MaxSpacing.CopyFrom(MaxSpacing);
+        }
+    }
 }
 
 internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, JustificationParameter parameter) : IShapeSource
