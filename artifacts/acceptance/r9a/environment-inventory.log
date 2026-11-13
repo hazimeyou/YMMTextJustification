@@ -1,0 +1,4 @@
+Windows 11 Pro 10.0.26300 x64; token administrator elevated=False; local account count=8, enabled=4; profiles=5; YMM process count observed=1. Results are point-in-time. No account names, SID, or paths recorded.
+Production install/user/plugin: inherited sandbox-group ReadAndExecute ACE; SYSTEM and Administrators FullControl; owner ACE FullControl. This is not a test-user effective access check.
+Private backup directory: protected ACL, owner/SYSTEM/Administrators FullControl; no inherited rules. ProgramData: Users Write ACE observed. Actual test-user access and YMM4 write locations unknown.
+Expected test ZIP and private backup SHA256 matched; detailed read-only checks are in package-integrity.log. No process was started or stopped; no account, production ACL or YMM file was modified.
