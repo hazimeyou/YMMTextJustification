@@ -1,0 +1,124 @@
+using System.ComponentModel.DataAnnotations;
+using System.Globalization;
+using System.Numerics;
+using Prototype;
+using Vortice.Direct2D1;
+using Vortice.DirectWrite;
+using Vortice.Mathematics;
+using YukkuriMovieMaker.Commons;
+using YukkuriMovieMaker.Controls;
+using YukkuriMovieMaker.Exo;
+using YukkuriMovieMaker.Player.Video;
+using YukkuriMovieMaker.Plugin.Shape;
+using YukkuriMovieMaker.Project;
+using static Vortice.DirectWrite.DWrite;
+
+namespace JustificationShape;
+
+public sealed class JustificationPlugin : IShapePlugin
+{
+    public string Name => "均等配置 (試作)";
+    public bool IsExoShapeSupported => false;
+    public bool IsExoMaskSupported => false;
+    public IShapeParameter CreateShapeParameter(SharedDataStore? sharedData) => new JustificationParameter(sharedData);
+}
+
+public sealed class JustificationParameter : ShapeParameterBase
+{
+    private string text = "日本語の文章\n短い行";
+    private string font = "Yu Gothic";
+    private Mode mode = Mode.LongestLine;
+    private bool justifyLast;
+    public JustificationParameter() : this(null) { }
+    public JustificationParameter(SharedDataStore? sharedData) : base(sharedData) { }
+    [Display(Name="テキスト")][TextEditor(AcceptsReturn=true)]
+    public string Text { get => text; set => Set(ref text, value); }
+    [Display(Name="フォント")][FontComboBox]
+    public string Font { get => font; set => Set(ref font, value); }
+    [Display(Name="サイズ")][AnimationSlider("F1", "px", 1, 200)]
+    public Animation FontSize { get; } = new(48, 1, 1000);
+    [Display(Name="配置")][EnumComboBox]
+    public Mode Mode { get => mode; set => Set(ref mode, value); }
+    [Display(Name="幅")][AnimationSlider("F1", "px", 0, 1000)]
+    public Animation Width { get; } = new(400, 0, 10000);
+    [Display(Name="最大間隔")][AnimationSlider("F1", "px", 0, 100)]
+    public Animation MaxSpacing { get; } = new(100, 0, 1000);
+    [Display(Name="段落最終行も均等配置")][ToggleSlider]
+    public bool JustifyLast { get => justifyLast; set => Set(ref justifyLast, value); }
+    public override IShapeSource CreateShapeSource(IGraphicsDevicesAndContext devices) => new JustificationSource(devices, this);
+    public override IEnumerable<string> CreateShapeItemExoFilter(int index, ExoOutputDescription desc) => [];
+    public override IEnumerable<string> CreateMaskExoFilter(int index, ExoOutputDescription desc, ShapeMaskExoOutputDescription mask) => [];
+    protected override IEnumerable<IAnimatable> GetAnimatables() => [FontSize, Width, MaxSpacing];
+    protected override void LoadSharedData(SharedDataStore store) { }
+    protected override void SaveSharedData(SharedDataStore store) { }
+}
+
+internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, JustificationParameter parameter) : IShapeSource
+{
+    private ID2D1CommandList? output;
+    public ID2D1Image Output => output ?? throw new InvalidOperationException("Update must run first.");
+    public void Update(TimelineItemSourceDescription time)
+    {
+        float size = (float)parameter.FontSize.GetValue(time.ItemPosition.Frame, time.ItemDuration.Frame, time.FPS);
+        double width = parameter.Width.GetValue(time.ItemPosition.Frame, time.ItemDuration.Frame, time.FPS);
+        double max = parameter.MaxSpacing.GetValue(time.ItemPosition.Frame, time.ItemDuration.Frame, time.FPS);
+        using var factory = DWriteCreateFactory<IDWriteFactory>();
+        using var format = factory.CreateTextFormat(parameter.Font, FontWeight.Normal, FontStyle.Normal, FontStretch.Normal, size);
+        format.WordWrapping = WordWrapping.NoWrap;
+        var parts = Justification.SplitLines(parameter.Text ?? "");
+        var layouts = new List<IDWriteTextLayout>();
+        try
+        {
+            var lines = new List<Line>();
+            foreach (var part in parts)
+            {
+                var layout = factory.CreateTextLayout(part.Text, format, 100000, size * 2);
+                layouts.Add(layout);
+                var metrics = layout.ClusterMetrics;
+                if (metrics.Any(m => m.IsRightToLeft)) throw new NotSupportedException("RTL text is not supported by this prototype.");
+                int offset = 0;
+                var clusters = new List<Cluster>();
+                var boundaries = StringInfo.ParseCombiningCharacters(part.Text).Append(part.Text.Length).ToHashSet();
+                foreach (var metric in metrics)
+                {
+                    int end = offset + metric.Length;
+                    if (end > part.Text.Length || !boundaries.Contains(end)) throw new NotSupportedException("Shaping cluster splits a grapheme.");
+                    clusters.Add(new Cluster(part.Text.Substring(offset, metric.Length), metric.Width));
+                    offset = end;
+                }
+                if (offset != part.Text.Length) throw new InvalidOperationException("Incomplete cluster coverage.");
+                lines.Add(new Line(part.Text, clusters, part.Break));
+            }
+            var result = Justification.Calculate(lines, parameter.Mode, width, parameter.JustifyLast, max);
+            for (int i = 0; i < lines.Count; i++)
+            {
+                if (result.Lines[i].Adjustment == 0) continue;
+                using var layout1 = layouts[i].QueryInterface<IDWriteTextLayout1>();
+                int start = 0;
+                foreach (var cluster in lines[i].Clusters.Take(Math.Max(0, lines[i].Clusters.Count - 1)))
+                {
+                    layout1.SetCharacterSpacing(0, (float)result.Lines[i].Adjustment, 0, new TextRange(start, cluster.Text.Length));
+                    start += cluster.Text.Length;
+                }
+            }
+            var dc = devices.DeviceContext;
+            using var brush = dc.CreateSolidColorBrush(new Color(1f, 1f, 1f, 1f));
+            var next = dc.CreateCommandList();
+            try
+            {
+                dc.Target = next;
+                dc.BeginDraw();
+                dc.Clear(null);
+                for (int i = 0; i < layouts.Count; i++) dc.DrawTextLayout(new Vector2(0, i * size * 1.3f), layouts[i], brush);
+                dc.EndDraw();
+                dc.Target = null;
+                next.Close();
+            }
+            catch { dc.Target = null; next.Dispose(); throw; }
+            output?.Dispose(); output = next;
+        }
+        finally { foreach (var layout in layouts) layout.Dispose(); }
+    }
+    public void Dispose() { output?.Dispose(); output = null; }
+}
+
