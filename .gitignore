@@ -10,3 +10,6 @@ artifacts/feasibility/r8-1/
 __pycache__/
 artifacts/acceptance/r9a/renders/
 artifacts/acceptance/r9a2/renders/
+artifacts/acceptance/r9a3/package/
+artifacts/acceptance/r9a3/reports/
+artifacts/acceptance/r9a3/*.zip

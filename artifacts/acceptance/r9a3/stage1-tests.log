@@ -1,0 +1,11 @@
+PASS T01 PowerShell syntax parsed without errors.
+PASS T03 actual current user rejected against YMMPrintTest SID; output folder unchanged.
+PARTIAL T02 wrong-user identity path tested; target-user, elevated, wrong profile and integrity branches NOT_RUN.
+NOT_RUN T04 missing-profile handling requires target token.
+NOT_RUN T05 access-denied metadata handling requires target token.
+NOT_RUN T06 missing-path handling requires target token.
+NOT_RUN T07 produced JSON schema validation requires target token; template JSON parsed in Stage 1.
+NOT_RUN T08 produced evidence redaction requires target token; static review performed.
+PARTIAL T09 guard prevents output on wrong user; target-token path/reparse/race behavior NOT_RUN.
+PASS T10 ZIP extract, file set, checksum, CRC and path checks.
+NOT_RUN synthetic ACL cases and direct Windows AccessCheck; no target token, no ACL changes. No actual write/delete/modify effective-access claim.

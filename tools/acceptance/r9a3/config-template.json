@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "expectedSid": "REPLACE_WITH_EXPECTED_LOCAL_ACCOUNT_SID",
+  "expectedProfile": "REPLACE_WITH_EXPECTED_TARGET_PROFILE_ABSOLUTE_PATH",
+  "targets": [
+    {"id":"A01","path":""},{"id":"A02","path":""},{"id":"A03","path":""},
+    {"id":"A04","path":""},{"id":"A05","path":""},{"id":"A06","path":""},
+    {"id":"A07","path":""},{"id":"A08","path":""},{"id":"A09","path":""},
+    {"id":"A10","path":""},{"id":"A11","path":""},{"id":"A12","path":""}
+  ]
+}
