@@ -1,0 +1,5 @@
+# Independent rendering
+
+`../../RenderHarness/Program.cs` renders DirectWrite text using a Direct2D WIC bitmap render target and exports six PNGs. This harness implements the same calculation and spacing steps as R2 but does not execute YMM4 or the actual ShapeSource. Yu Gothic, 32 DIP, 96 DPI, 800×300 pixels. Widths are DirectWrite advance metrics, not measured ink bounds. The R1 NORMAL mode target 0 is unused, not a width goal.
+
+`../../artifacts/feasibility/r3/render.log` contains the per-line measurements and timing. In longest mode, the shorter line grows from 96 to 256. In fixed mode, the 360 target is reached by the first line; the second reaches 296 because its 100-unit spacing limit is reached, a target difference of -64. Paragraph mode retains each final line and adjusts an intermediate line from 224 to 256. PNGs cover normal, longest, fixed, paragraphs, punctuation and mixed text. The paragraph image was visually inspected. Soft wrapping, ink-bound alignment, outlines, fallback font faces and YMM4-specific rendering remain unverified.
