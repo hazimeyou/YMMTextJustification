@@ -144,7 +144,7 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
                 dc.BeginDraw();
                 dc.Clear(null);
                 for (int i = 0; i < layouts.Count; i++) dc.DrawTextLayout(new Vector2(0, i * size * 1.3f), layouts[i], brush);
-                dc.EndDraw();
+                dc.EndDraw().CheckError();
                 dc.Target = null;
                 next.Close();
             }
@@ -155,4 +155,3 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
     }
     public void Dispose() { output?.Dispose(); output = null; }
 }
-

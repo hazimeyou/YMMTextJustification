@@ -17,3 +17,4 @@ artifacts/acceptance/r9a4/package/
 artifacts/acceptance/r9a4/*.zip
 artifacts/acceptance/r9a4/reports/
 artifacts/feasibility/r10/renders/
+artifacts/feasibility/r11/*/renders/
