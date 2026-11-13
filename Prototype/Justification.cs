@@ -26,6 +26,8 @@ public static class Justification
             foreach (var c in line.Clusters) { offset += c.Text.Length; if (!boundaries.Contains(offset)) throw new ArgumentException("Cluster splits a text element"); }
         }
         var widths = lines.Select(l => l.Clusters.Sum(c => c.Advance)).ToArray();
+        if (widths.Any(width => !double.IsFinite(width)))
+            throw new ArgumentException("Measured line width exceeds the supported numeric range", nameof(lines));
         double target = mode switch { Mode.FixedWidth => fixedWidth!.Value, Mode.LongestLine => widths.DefaultIfEmpty(0).Max(), _ => 0 };
         var results = new List<LineResult>();
         for (int i = 0; i < lines.Count; i++)

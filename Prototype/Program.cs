@@ -34,6 +34,18 @@ Test("soft wrap intermediate", () => Check(Calc([L("ab", BreakKind.SoftWrap), L(
 Test("single-line paragraph", () => Check(Calc([L("ab"), L("abcd")], last:false).Lines[0].FinalWidth == 2));
 Test("reject broken grapheme", () => { try { Calc([new Line("e\u0301", [new("e", 1), new("\u0301", 1)], BreakKind.ParagraphEnd)]); throw new Exception("accepted"); } catch (ArgumentException) { } });
 Test("normal", () => Check(Calc([L("ab")], Mode.Normal).Lines[0].FinalWidth == 2));
+Test("R10 overflow finite advances", () => { try { Calc([new Line("ab", [new("a", double.MaxValue),new("b",double.MaxValue)], BreakKind.ParagraphEnd)]); throw new Exception("overflow accepted"); } catch (ArgumentException) { } });
+Test("R10 explicit LF and CRLF", () => { var a=Justification.SplitLines("a\nb"); var b=Justification.SplitLines("a\r\nb"); Check(a.SequenceEqual(b) && a[0].Break==BreakKind.Explicit); });
+Test("R10 final newline and blank paragraphs", () => {var p=Justification.SplitLines("a\n\nb\n"); Check(p.Count==4 && p[0].Break==BreakKind.ParagraphEnd && p[2].Break==BreakKind.ParagraphEnd && p[3].Text=="");});
+Test("R10 original spaces preserved", () => {var x="  日本 A　 ";var l=L(x);Check(string.Concat(l.Clusters.Select(c=>c.Text))==x);});
+Test("R10 ZWJ and combining not split", () => {var l=L("👩‍💻e\u0301😀");Check(l.Clusters.Count==3 && string.Concat(l.Clusters.Select(c=>c.Text))==l.Text);});
+Test("R10 fixed width overflow no compression", () => {var r=Calc([L("abcd")],Mode.FixedWidth,width:1);Check(r.Lines[0].FinalWidth==4 && r.Lines[0].Adjustment==0 && r.Lines[0].Diagnostic=="overflow: compression disabled");});
+Test("R10 empty line target and last-line", () => {var r=Calc([L("ab",BreakKind.Explicit),L(""),L("abc")],last:false); Check(r.Target==3 && r.Lines[0].FinalWidth==3 && r.Lines[1].FinalWidth==0);});
+Test("R10 single line excluded", () => {var r=Calc([L("ab")],Mode.FixedWidth,last:false,width:10);Check(r.Target==10 && r.Lines[0].FinalWidth==2);});
+Test("R10 ineligible boundaries", () => {var line=new Line("abc",[new("a",1,false),new("b",1,true),new("c",1)],BreakKind.Explicit);var r=Calc([line],Mode.FixedWidth,width:5);Check(r.Lines[0].Adjustment==2 && r.Lines[0].Positions.SequenceEqual(new double[]{0,1,4}));});
+Test("R10 invalid spacing", () => {try {Calc([L("ab")],Mode.FixedWidth,width:5,max:double.PositiveInfinity);throw new Exception("invalid accepted");}catch(ArgumentException){}});
+Test("R10 long input", () => {var t=new string('あ',10000);var line=L(t);var r=Calc([line]);Check(line.Clusters.Count==10000 && r.Lines[0].Width==10000 && r.Lines[0].Positions.Length==10000);});
+Test("R10 finite fixed target rejected", () => {try {Calc([L("ab")],Mode.FixedWidth,width:double.NaN);throw new Exception("invalid accepted");}catch(ArgumentException){}});
 Console.WriteLine($"TOTAL {passed} passed {failed} failed");
 foreach (int n in new[] { 10, 100, 1000, 10000 }) { var line = L(new string('あ', n)); var input = new[] { line }; for (int i=0;i<10;i++) Calc(input, Mode.FixedWidth, width:n*1.5); const int count=100; GC.Collect(); long before=GC.GetAllocatedBytesForCurrentThread(); var sw=Stopwatch.StartNew(); for(int i=0;i<count;i++) Calc(input, Mode.FixedWidth, width:n*1.5); sw.Stop(); Console.WriteLine($"BENCH n={n} mean_ms={sw.Elapsed.TotalMilliseconds/count:F4} bytes_per_call={(GC.GetAllocatedBytesForCurrentThread()-before)/count}"); }
 return failed == 0 ? 0 : 1;
