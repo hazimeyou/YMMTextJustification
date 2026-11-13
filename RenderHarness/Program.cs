@@ -62,10 +62,12 @@ foreach (var sample in cases)
   var encoder=new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(image)); using(var stream=File.Create(Path.Combine(outputDir,sample.Item1+".png"))) encoder.Save(stream);
   Console.WriteLine($"CASE {sample.Item1} font={font} size={size} target={result.Target:F3} layout_ms={layoutMs:F3} render_ms={renderMs:F3}");
     for(int lineIndex=0;lineIndex<lines.Count;lineIndex++) {
-   int left=canvasWidth, right=-1, top=20+lineIndex*42, bottom=Math.Min(canvasHeight,top+42);
+   int left=canvasWidth, right=-1, inkTop=canvasHeight, inkBottom=-1, top=20+lineIndex*42, bottom=Math.Min(canvasHeight,top+42);
    byte background=pixels[0];
-   for(int y=top;y<bottom;y++) for(int x=0;x<canvasWidth;x++) {int at=(y*canvasWidth+x)*4; if(pixels[at]!=background || pixels[at+1]!=background || pixels[at+2]!=background) {left=Math.Min(left,x);right=Math.Max(right,x);}}
-   Console.WriteLine($" ink_line={lineIndex+1} left={(right<0 ? -1 : left)} right={right} ink_width={(right<0 ? 0 : right-left+1)} advance={layouts[lineIndex].Metrics.WidthIncludingTrailingWhitespace:F3} clipped={(right==canvasWidth-1)}");
+   for(int y=top;y<bottom;y++) for(int x=0;x<canvasWidth;x++) {int at=(y*canvasWidth+x)*4; if(pixels[at]!=background || pixels[at+1]!=background || pixels[at+2]!=background) {left=Math.Min(left,x);right=Math.Max(right,x);inkTop=Math.Min(inkTop,y);inkBottom=Math.Max(inkBottom,y);}}
+   if (!string.IsNullOrWhiteSpace(lines[lineIndex].Text) && right < 0) throw new Exception("nonempty line rendered no ink");
+   if (right == canvasWidth-1 || left == 0 || inkTop == 0 || inkBottom == canvasHeight-1) throw new Exception("ink touches bitmap boundary");
+   Console.WriteLine($" ink_line={lineIndex+1} left={(right<0 ? -1 : left)} right={right} top={(right<0 ? -1 : inkTop)} bottom={inkBottom} ink_width={(right<0 ? 0 : right-left+1)} advance={layouts[lineIndex].Metrics.WidthIncludingTrailingWhitespace:F3} clipped={(right==canvasWidth-1)}");
   }
   for(int i=0;i<lines.Count;i++) {double actual=layouts[i].Metrics.WidthIncludingTrailingWhitespace; Console.WriteLine($" line={i+1} break={lines[i].Break} original={result.Lines[i].Width:F3} expected={result.Lines[i].FinalWidth:F3} actual={actual:F3} calculation_error={actual-result.Lines[i].FinalWidth:F3} target_difference={actual-result.Target:F3} diagnostic={result.Lines[i].Diagnostic ?? "none"}"); if(Math.Abs(actual-result.Lines[i].FinalWidth)>0.05) throw new Exception("layout width mismatch"); }
  } finally { foreach(var l in layouts) l.Dispose(); }
@@ -84,7 +86,3 @@ using(var format=writeFactory.CreateTextFormat("Yu Gothic",FontWeight.Normal,Fon
 try { Justification.Calculate([],Mode.FixedWidth,-1,true,2); throw new Exception("invalid width accepted"); } catch(ArgumentException) { Console.WriteLine("PASS invalid negative width rejected"); }
 try { Justification.Calculate([new Line("x",[new Cluster("x",double.NaN)],BreakKind.ParagraphEnd)],Mode.Normal,null,false,2); throw new Exception("NaN accepted"); } catch(ArgumentException) { Console.WriteLine("PASS invalid NaN advance rejected"); }
 Console.WriteLine("PASS independent Direct2D/DirectWrite rendering");
-
-
-
-
