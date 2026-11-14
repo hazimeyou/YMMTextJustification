@@ -263,10 +263,10 @@ static int Run()
    try {oldDisposeSubject.Update(time); throw new Exception("old output fault not raised");}
    catch(InvalidOperationException e) when(e.Message=="old-output-after-dispose") { }
    bool oldIsDisposed=oldWrapper.NativePointer==IntPtr.Zero;
-   bool newIsDisposed=newCandidate?.NativePointer==IntPtr.Zero;
-   bool outputIsDisposed=oldDisposeSubject.Output.NativePointer==IntPtr.Zero;
-   Console.WriteLine($"OBS old-output-after-dispose old_wrapper_disposed={oldIsDisposed} new_wrapper_disposed={newIsDisposed} output_wrapper_disposed={outputIsDisposed}");
-   if(!oldIsDisposed || !newIsDisposed || !outputIsDisposed) throw new Exception("unexpected old disposal boundary observation");
+   bool newIsLive=newCandidate is not null && newCandidate.NativePointer!=IntPtr.Zero;
+   bool outputIsNew=ReferenceEquals(oldDisposeSubject.Output,newCandidate);
+   Console.WriteLine($"PASS old-output-after-dispose old_disposed={oldIsDisposed} new_live={newIsLive} output_is_new={outputIsNew}");
+   if(!oldIsDisposed || !newIsLive || !outputIsNew) throw new Exception("output ownership inconsistent after old disposal failure");
    injectOld=false; oldDisposeSubject.Update(time); Console.WriteLine("PASS redraw after old-output boundary failure");
   }
   bool sourceDisposeFault=false;
@@ -276,9 +276,30 @@ static int Run()
   disposeSubject.Update(time); sourceDisposeFault=true;
   try {disposeSubject.Dispose(); throw new Exception("source dispose fault missing");}
   catch(InvalidOperationException e) when(e.Message=="source-output-after-dispose") { }
-  Console.WriteLine($"OBS Source.Dispose post-dispose fault leaves output_wrapper_disposed={disposeSubject.Output.NativePointer==IntPtr.Zero}");
-  if(disposeSubject.Output.NativePointer!=IntPtr.Zero) throw new Exception("unexpected source Dispose observation");
+  try { _=disposeSubject.Output; throw new Exception("disposed output was exposed"); }
+  catch(InvalidOperationException e) when(e.Message=="Update must run first.") { Console.WriteLine("PASS Source.Dispose failure leaves no output"); }
   TargetIsPrevious("source dispose failure; no retry");
+  sourceDisposeFault=false; disposeSubject.Dispose();
+  try { _=disposeSubject.Output; throw new Exception("disposed output was exposed on repeat"); }
+  catch(InvalidOperationException e) when(e.Message=="Update must run first.") { Console.WriteLine("PASS repeat Dispose does not expose or retry old wrapper"); }
+  bool failBeforeSource=false;
+  var beforeSubject=new JustificationSource(host,parameter,null,null,stage=>{if(failBeforeSource && stage=="source-before-dispose") throw new InvalidOperationException("source-before");});
+  beforeSubject.Update(time); var beforeOutput=beforeSubject.Output; failBeforeSource=true;
+  try {beforeSubject.Dispose(); throw new Exception("source-before fault missing");} catch(InvalidOperationException e) when(e.Message=="source-before") { }
+  if(!ReferenceEquals(beforeOutput,beforeSubject.Output) || beforeOutput.NativePointer==IntPtr.Zero) throw new Exception("pre-dispose failure lost old Output");
+  Console.WriteLine("PASS source before-dispose failure retains live output");
+  failBeforeSource=false; beforeSubject.Dispose();
+  bool failBeforeOld=false; ID2D1Image? retainedOld=null;
+  using(var beforeOldSubject=new JustificationSource(host,parameter,null,null,stage=>{
+   if(failBeforeOld && stage=="before-old-output-dispose") throw new InvalidOperationException("old-before-dispose");
+  })) {
+   beforeOldSubject.Update(time); retainedOld=beforeOldSubject.Output; failBeforeOld=true;
+   try {beforeOldSubject.Update(time); throw new Exception("old-before fault missing");} catch(InvalidOperationException e) when(e.Message=="old-before-dispose") { }
+   if(retainedOld.NativePointer==IntPtr.Zero || beforeOldSubject.Output.NativePointer==IntPtr.Zero || ReferenceEquals(retainedOld,beforeOldSubject.Output)) throw new Exception("old-before output ownership incorrect");
+   Console.WriteLine("PASS old-dispose before hook: new published and valid; old release unknown");
+   // The fixture owns the retained reference after this simulated pre-Dispose fault.
+   retainedOld.Dispose();
+  }
   dc.Target=null;
  }
  return 0;

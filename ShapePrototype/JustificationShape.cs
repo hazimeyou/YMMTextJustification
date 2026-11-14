@@ -211,11 +211,7 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(updateFailure).Throw();
         }
         if (pending is null) throw new InvalidOperationException("Drawing produced no command list.");
-        try
-        {
-            testHook?.Invoke("before-output-commit", devices.DeviceContext, pending);
-            if (output is not null) { output.Dispose(); cleanupHook?.Invoke("old-output"); }
-        }
+        try { testHook?.Invoke("before-output-commit", devices.DeviceContext, pending); }
         catch (Exception e)
         {
             Exception commitFailure = e;
@@ -223,7 +219,14 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
             catch (Exception cleanup) { commitFailure = Combine(commitFailure, cleanup); }
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(commitFailure).Throw();
         }
+        var previousOutput = output;
         output = pending;
+        if (previousOutput is not null)
+        {
+            cleanupHook?.Invoke("before-old-output-dispose");
+            previousOutput.Dispose();
+            cleanupHook?.Invoke("old-output");
+        }
     }
     private static Exception Combine(Exception? first, Exception next) => first switch
     {
@@ -231,5 +234,15 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
         AggregateException aggregate => new AggregateException(aggregate.InnerExceptions.Append(next)),
         _ => new AggregateException(first, next)
     };
-    public void Dispose() { if (output is not null) { output.Dispose(); cleanupHook?.Invoke("source-output"); } output = null; }
+    public void Dispose()
+    {
+        cleanupHook?.Invoke("source-before-dispose");
+        var previousOutput = output;
+        output = null;
+        if (previousOutput is not null)
+        {
+            previousOutput.Dispose();
+            cleanupHook?.Invoke("source-output");
+        }
+    }
 }

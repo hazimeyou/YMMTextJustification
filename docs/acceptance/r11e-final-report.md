@@ -1,0 +1,7 @@
+# R11-E 最終報告
+
+PASS_WITH_NOTES。R11-Dの2つの解放済みOutput参照を修正前に独立ShapeSourceで再現。完成済み新Outputの公開後に旧Outputを切り離してDispose、Source.Disposeでは先に参照を切り離してからDisposeする。公開後の旧解放例外でも新Outputは公開済みのまま例外が伝播する。公開前の失敗は旧Output保持。明示assertと既存回帰、7 project Release build成功。
+
+実COM Dispose途中失敗、hostによるOutput参照期間・公開後例外の扱い、Target復元setterの遅延エラー、実host描画・保存は未確認。旧Dispose失敗時に旧COM参照が実際に解放されたかは不明で、再Disposeしない。R9-B NOT_READY。
+
+R12 GO_WITH_NOTES。独立で再現した公開wrapper不整合は修正し、残るのは実COM途中失敗、host契約、Target遅延エラー。R12は設定UI・保存契約の独立開発のみで、YMM4実機起動を許可しない。次に独立設定UIと保存契約を検討しhost受入へ上記事項を引き継ぐ。
