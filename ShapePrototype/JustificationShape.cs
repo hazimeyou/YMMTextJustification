@@ -133,13 +133,23 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
             for (int i = 0; i < lines.Count; i++)
             {
                 if (result.Lines[i].Adjustment == 0) continue;
-                using var layout1 = layouts[i].QueryInterface<IDWriteTextLayout1>();
-                int start = 0;
-                foreach (var cluster in lines[i].Clusters.Take(Math.Max(0, lines[i].Clusters.Count - 1)))
+                var layout1 = layouts[i].QueryInterface<IDWriteTextLayout1>();
+                Exception? spacingFailure = null;
+                try
                 {
-                    layout1.SetCharacterSpacing(0, (float)result.Lines[i].Adjustment, 0, new TextRange(start, cluster.Text.Length));
-                    start += cluster.Text.Length;
+                    cleanupHook?.Invoke("layout1-use");
+                    int start = 0;
+                    foreach (var cluster in lines[i].Clusters.Take(Math.Max(0, lines[i].Clusters.Count - 1)))
+                    {
+                        layout1.SetCharacterSpacing(0, (float)result.Lines[i].Adjustment, 0, new TextRange(start, cluster.Text.Length));
+                        start += cluster.Text.Length;
+                    }
                 }
+                catch (Exception e) { spacingFailure = e; }
+                try { layout1.Dispose(); cleanupHook?.Invoke("layout1"); }
+                catch (Exception e) { spacingFailure = Combine(spacingFailure, e); }
+                if (spacingFailure is not null)
+                    System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(spacingFailure).Throw();
             }
             var dc = devices.DeviceContext;
             brush = dc.CreateSolidColorBrush(new Color(1f, 1f, 1f, 1f));
@@ -204,7 +214,7 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
         try
         {
             testHook?.Invoke("before-output-commit", devices.DeviceContext, pending);
-            output?.Dispose();
+            if (output is not null) { output.Dispose(); cleanupHook?.Invoke("old-output"); }
         }
         catch (Exception e)
         {
@@ -221,5 +231,5 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
         AggregateException aggregate => new AggregateException(aggregate.InnerExceptions.Append(next)),
         _ => new AggregateException(first, next)
     };
-    public void Dispose() { output?.Dispose(); output = null; }
+    public void Dispose() { if (output is not null) { output.Dispose(); cleanupHook?.Invoke("source-output"); } output = null; }
 }

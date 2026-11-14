@@ -1,0 +1,5 @@
+# R11-D Dispose 契約
+
+layout1 の使用直後throwと、実Dispose完了後 hook throw を組合せると、修正前のfinallyでは主例外が失われた。修正後は両例外を同じ順序でAggregateExceptionに保持し、残りのlayout、format、factory解放を試行する。layout1の例外はbrush生成前であるためbrush解放は該当なし。layout1通常解放とその後の描画も既存10画像/状態試験で検証。
+
+Source.Disposeは自身のOutputのみ解放し借用contextは解放しない。描画前・成功後・失敗後のDisposeと二重Dispose、Dispose後Updateの従来挙動を独立回帰。追加の source-output hookは実Dispose完了後にthrowし、Output getterが解放済みwrapperを返す状態を再現した。この実験では同一Disposeの再試行を行わない。実COM Dispose途中失敗は未再現であり、失敗後の再Disposeの契約と解放結果は不明。

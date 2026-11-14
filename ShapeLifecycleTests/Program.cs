@@ -241,6 +241,44 @@ static int Run()
    active=false; subject.Update(time);
    Console.WriteLine($"PASS {failureStage}+layout post-dispose preserved both, attempted={released}, redraw=pass");
   }
+  parameter.Mode=Prototype.Mode.FixedWidth; parameter.JustifyLast=true;
+  var layout1Stages=new List<string>();
+  using(var layout1Subject=new JustificationSource(host,parameter,null,null,stage=>{
+   layout1Stages.Add(stage);
+   if(stage=="layout1-use") throw new InvalidOperationException("layout1-operation");
+   if(stage=="layout1") throw new InvalidOperationException("layout1-dispose-after");
+  })) {
+   Exception? error=null; try {layout1Subject.Update(time);} catch(Exception e) {error=e;}
+   var errors=error is AggregateException a ? a.Flatten().InnerExceptions.Select(e=>e.Message).ToArray() : new[]{error?.Message};
+   Console.WriteLine("OBS layout1 errors="+string.Join("|",errors)+" cleanup="+string.Join("|",layout1Stages));
+   if(!errors.Contains("layout1-operation") || !errors.Contains("layout1-dispose-after")) throw new Exception("layout1 primary error lost");
+   Console.WriteLine("PASS layout1 primary and cleanup preserved");
+  }
+  parameter.Mode=Prototype.Mode.LongestLine; parameter.JustifyLast=false;
+  bool injectOld=false; ID2D1CommandList? newCandidate=null;
+  using(var oldDisposeSubject=new JustificationSource(host,parameter,null,(stage,_,next)=>{
+   if(injectOld && stage=="before-output-commit") newCandidate=next;
+  },stage=>{if(injectOld && stage=="old-output") throw new InvalidOperationException("old-output-after-dispose");})) {
+   oldDisposeSubject.Update(time); var oldWrapper=oldDisposeSubject.Output; injectOld=true;
+   try {oldDisposeSubject.Update(time); throw new Exception("old output fault not raised");}
+   catch(InvalidOperationException e) when(e.Message=="old-output-after-dispose") { }
+   bool oldIsDisposed=oldWrapper.NativePointer==IntPtr.Zero;
+   bool newIsDisposed=newCandidate?.NativePointer==IntPtr.Zero;
+   bool outputIsDisposed=oldDisposeSubject.Output.NativePointer==IntPtr.Zero;
+   Console.WriteLine($"OBS old-output-after-dispose old_wrapper_disposed={oldIsDisposed} new_wrapper_disposed={newIsDisposed} output_wrapper_disposed={outputIsDisposed}");
+   if(!oldIsDisposed || !newIsDisposed || !outputIsDisposed) throw new Exception("unexpected old disposal boundary observation");
+   injectOld=false; oldDisposeSubject.Update(time); Console.WriteLine("PASS redraw after old-output boundary failure");
+  }
+  bool sourceDisposeFault=false;
+  var disposeSubject=new JustificationSource(host,parameter,null,null,stage=>{
+   if(sourceDisposeFault && stage=="source-output") throw new InvalidOperationException("source-output-after-dispose");
+  });
+  disposeSubject.Update(time); sourceDisposeFault=true;
+  try {disposeSubject.Dispose(); throw new Exception("source dispose fault missing");}
+  catch(InvalidOperationException e) when(e.Message=="source-output-after-dispose") { }
+  Console.WriteLine($"OBS Source.Dispose post-dispose fault leaves output_wrapper_disposed={disposeSubject.Output.NativePointer==IntPtr.Zero}");
+  if(disposeSubject.Output.NativePointer!=IntPtr.Zero) throw new Exception("unexpected source Dispose observation");
+  TargetIsPrevious("source dispose failure; no retry");
   dc.Target=null;
  }
  return 0;
