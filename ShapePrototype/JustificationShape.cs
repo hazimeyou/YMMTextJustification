@@ -87,7 +87,7 @@ public sealed class JustificationParameter : ShapeParameterBase
     }
 }
 
-internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, JustificationParameter parameter, Action<ID2D1DeviceContext6>? afterBegin = null) : IShapeSource
+internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, JustificationParameter parameter, Action<ID2D1DeviceContext6>? afterBegin = null, Action<string, ID2D1DeviceContext6, ID2D1CommandList>? testHook = null) : IShapeSource
 {
     private ID2D1CommandList? output;
     public ID2D1Image Output => output ?? throw new InvalidOperationException("Update must run first.");
@@ -158,23 +158,40 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
                 try { dc.EndDraw().CheckError(); }
                 catch (Exception e) { failure = Combine(failure, e); }
             }
-            try { dc.Target = previousTarget; }
+            try { testHook?.Invoke("before-target-restore", dc, next); dc.Target = previousTarget; }
             catch (Exception e) { failure = Combine(failure, e); }
             if (failure is null)
             {
-                try { next.Close(); }
+                try { testHook?.Invoke("before-close", dc, next); next.Close().CheckError(); }
                 catch (Exception e) { failure = e; }
             }
             if (failure is not null)
             {
-                try { next.Dispose(); }
+                try { next.Dispose(); testHook?.Invoke("after-next-dispose", dc, next); }
                 catch (Exception e) { failure = Combine(failure, e); }
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
             }
-            output?.Dispose(); output = next;
+            try
+            {
+                testHook?.Invoke("before-output-commit", dc, next);
+                output?.Dispose();
+            }
+            catch (Exception e)
+            {
+                Exception commitFailure = e;
+                try { next.Dispose(); testHook?.Invoke("after-next-dispose", dc, next); }
+                catch (Exception cleanup) { commitFailure = Combine(commitFailure, cleanup); }
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(commitFailure).Throw();
+            }
+            output = next;
         }
         finally { foreach (var layout in layouts) layout.Dispose(); }
     }
-    private static Exception Combine(Exception? first, Exception next) => first is null ? next : new AggregateException(first, next);
+    private static Exception Combine(Exception? first, Exception next) => first switch
+    {
+        null => next,
+        AggregateException aggregate => new AggregateException(aggregate.InnerExceptions.Append(next)),
+        _ => new AggregateException(first, next)
+    };
     public void Dispose() { output?.Dispose(); output = null; }
 }

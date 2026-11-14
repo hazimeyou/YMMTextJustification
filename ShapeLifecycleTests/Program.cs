@@ -18,6 +18,7 @@ return Run();
 [MethodImpl(MethodImplOptions.NoInlining)]
 static int Run()
 {
+ Console.WriteLine("Close signature: " + typeof(ID2D1CommandList).GetMethod("Close"));
  D3D11CreateDevice(IntPtr.Zero, DriverType.Warp, DeviceCreationFlags.BgraSupport, new[] { Vortice.Direct3D.FeatureLevel.Level_11_0 }, out ID3D11Device? d3d).CheckError();
  if (d3d is null) throw new InvalidOperationException("D3D device was null");
  using (d3d)
@@ -95,6 +96,84 @@ static int Run()
   try { _=source.Output; throw new Exception("output exists after dispose"); } catch(InvalidOperationException) {Console.WriteLine("PASS dispose twice and output cleared");}
   TargetIsPrevious("after Dispose");
   source.Update(time); Console.WriteLine("OBSERVATION Update after Dispose currently succeeds"); source.Dispose();
+  bool forceActualCloseFailure=false;
+  using (var closeSource=new JustificationSource(host, parameter, null, (stage, _, next) => {
+   if(stage=="before-close" && forceActualCloseFailure) next.Close().CheckError();
+  })) {
+   closeSource.Update(time); var existing=closeSource.Output.NativePointer; forceActualCloseFailure=true;
+   try { closeSource.Update(time); throw new Exception("real second Close failure ignored"); }
+   catch(SharpGen.Runtime.SharpGenException e) {Console.WriteLine("PASS real second Close failure propagated " + e.ResultCode);}
+   if(closeSource.Output.NativePointer!=existing) throw new Exception("actual Close failure replaced old output");
+   forceActualCloseFailure=false; closeSource.Update(time); Console.WriteLine("PASS actual Close failure preserves output and allows redraw");
+  }
+  // Faults at API boundaries are simulated; EndDraw's HRESULT is real.
+  foreach (var scenario in new[] {
+   (name:"restore", draw:false, end:false, restore:true, close:false, dispose:false),
+   (name:"close", draw:false, end:false, restore:false, close:true, dispose:false),
+   (name:"draw+restore", draw:true, end:false, restore:true, close:false, dispose:false),
+   (name:"end+restore", draw:false, end:true, restore:true, close:false, dispose:false),
+   (name:"draw+dispose", draw:true, end:false, restore:false, close:false, dispose:true),
+   (name:"close+dispose", draw:false, end:false, restore:false, close:true, dispose:true),
+   (name:"restore+dispose", draw:false, end:false, restore:true, close:false, dispose:true),
+   (name:"draw+end+restore", draw:true, end:true, restore:true, close:false, dispose:false)
+  }) {
+   bool active=false, disposed=false; ID2D1CommandList? attempted=null;
+   using var subject=new JustificationSource(host, parameter, context => {
+    if (!active) return;
+    if (scenario.end) context.BeginDraw();
+    if (scenario.draw) throw new InvalidOperationException("fault:render");
+   }, (stage, _, next) => {
+    if (!active) return;
+    attempted=next;
+    if(stage=="before-target-restore" && scenario.restore) throw new InvalidOperationException("fault:restore-boundary");
+    if(stage=="before-close" && scenario.close) throw new InvalidOperationException("fault:close-boundary");
+    if(stage=="after-next-dispose") {
+     disposed=true;
+     if(next.NativePointer != IntPtr.Zero) throw new Exception("new command list wrapper not disposed");
+     if(scenario.dispose) throw new InvalidOperationException("fault:post-dispose-boundary");
+    }
+   });
+   subject.Update(time); IntPtr oldOutput=subject.Output.NativePointer; active=true;
+   Exception? caught=null;
+   try { subject.Update(time); } catch(Exception e) { caught=e; }
+   if(caught is null) throw new Exception("fault scenario unexpectedly succeeded: "+scenario.name);
+   var errors=caught is AggregateException aggregate ? aggregate.Flatten().InnerExceptions.ToArray() : new[] {caught};
+   void Expect(string value) { if(!errors.Any(e=>e.Message.Contains(value))) throw new Exception("missing "+value+" in "+scenario.name); }
+   if(scenario.draw) Expect("fault:render");
+   if(scenario.end && !errors.Any(e=>e is SharpGen.Runtime.SharpGenException)) throw new Exception("missing EndDraw HRESULT in "+scenario.name);
+   if(scenario.restore) Expect("fault:restore-boundary");
+   if(scenario.close) Expect("fault:close-boundary");
+   if(scenario.dispose) Expect("fault:post-dispose-boundary");
+   var expectedOrder=new List<string>();
+   if(scenario.draw) expectedOrder.Add("render");
+   if(scenario.end) expectedOrder.Add("end");
+   if(scenario.restore) expectedOrder.Add("restore");
+   if(scenario.close) expectedOrder.Add("close");
+   if(scenario.dispose) expectedOrder.Add("dispose");
+   var actualOrder=errors.Select(e => e is SharpGen.Runtime.SharpGenException ? "end" : e.Message.Contains("render") ? "render" : e.Message.Contains("restore") ? "restore" : e.Message.Contains("close") ? "close" : "dispose").ToArray();
+   if(!expectedOrder.SequenceEqual(actualOrder)) throw new Exception($"failure order mismatch {scenario.name}: {string.Join(",",actualOrder)}");
+   if(!disposed || attempted is null) throw new Exception("failed next was not disposed: "+scenario.name);
+   if(subject.Output.NativePointer!=oldOutput) throw new Exception("old output changed: "+scenario.name);
+   using(var targetAfter=dc.Target) Console.WriteLine($"STATE {scenario.name} target_restored={targetAfter?.NativePointer==previous.NativePointer} old_output=true next_disposed={disposed} errors={string.Join("|",errors.Select(x=>x.GetType().Name+":"+x.Message.Split('\n')[0]))}");
+   // A failed restoration leaves the borrowed context uncertain; only the test owner resets it.
+   if(scenario.restore) dc.Target=previous;
+   active=false; subject.Update(time); TargetIsPrevious(scenario.name+" redraw");
+   Console.WriteLine("PASS fault boundary "+scenario.name);
+  }
+  using (var firstFailure=new JustificationSource(host, parameter, null, (stage, _, _) => { if(stage=="before-close") throw new InvalidOperationException("first-close-boundary"); })) {
+   try { firstFailure.Update(time); throw new Exception("first close unexpectedly succeeded"); } catch(InvalidOperationException e) when(e.Message=="first-close-boundary") { }
+   try { _=firstFailure.Output; throw new Exception("first failed output published"); } catch(InvalidOperationException) {Console.WriteLine("PASS first failed output not published");}
+  }
+  bool commitFault=false; ID2D1CommandList? pending=null;
+  using (var commitSource=new JustificationSource(host, parameter, null, (stage, _, next) => {
+   if(stage=="before-output-commit" && commitFault) { pending=next; throw new InvalidOperationException("fault:output-commit"); }
+  })) {
+   commitSource.Update(time); var oldCommitOutput=commitSource.Output.NativePointer; commitFault=true;
+   try {commitSource.Update(time); throw new Exception("commit fault not raised");} catch(InvalidOperationException e) when(e.Message=="fault:output-commit") { }
+   if(commitSource.Output.NativePointer!=oldCommitOutput) throw new Exception("old output changed on commit fault");
+   if(pending is null || pending.NativePointer!=IntPtr.Zero) throw new Exception("pending output not disposed on commit failure");
+   Console.WriteLine("PASS commit failure releases pending output");
+  }
   dc.Target=null;
  }
  return 0;
