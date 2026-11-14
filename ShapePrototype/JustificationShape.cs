@@ -87,7 +87,7 @@ public sealed class JustificationParameter : ShapeParameterBase
     }
 }
 
-internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, JustificationParameter parameter, Action<ID2D1DeviceContext6>? afterBegin = null, Action<string, ID2D1DeviceContext6, ID2D1CommandList>? testHook = null) : IShapeSource
+internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, JustificationParameter parameter, Action<ID2D1DeviceContext6>? afterBegin = null, Action<string, ID2D1DeviceContext6, ID2D1CommandList>? testHook = null, Action<string>? cleanupHook = null) : IShapeSource
 {
     private ID2D1CommandList? output;
     public ID2D1Image Output => output ?? throw new InvalidOperationException("Update must run first.");
@@ -96,13 +96,19 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
         float size = (float)parameter.FontSize.GetValue(time.ItemPosition.Frame, time.ItemDuration.Frame, time.FPS);
         double width = parameter.Width.GetValue(time.ItemPosition.Frame, time.ItemDuration.Frame, time.FPS);
         double max = parameter.MaxSpacing.GetValue(time.ItemPosition.Frame, time.ItemDuration.Frame, time.FPS);
-        using var factory = DWriteCreateFactory<IDWriteFactory>();
-        using var format = factory.CreateTextFormat(parameter.Font, FontWeight.Normal, FontStyle.Normal, FontStretch.Normal, size);
-        format.WordWrapping = WordWrapping.NoWrap;
-        var parts = Justification.SplitLines(parameter.Text ?? "");
+        IDWriteFactory? factory = null;
+        IDWriteTextFormat? format = null;
+        ID2D1SolidColorBrush? brush = null;
+        ID2D1Image? previousTarget = null;
         var layouts = new List<IDWriteTextLayout>();
+        Exception? updateFailure = null;
+        ID2D1CommandList? pending = null;
         try
         {
+            factory = DWriteCreateFactory<IDWriteFactory>();
+            format = factory.CreateTextFormat(parameter.Font, FontWeight.Normal, FontStyle.Normal, FontStretch.Normal, size);
+            format.WordWrapping = WordWrapping.NoWrap;
+            var parts = Justification.SplitLines(parameter.Text ?? "");
             var lines = new List<Line>();
             foreach (var part in parts)
             {
@@ -136,8 +142,8 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
                 }
             }
             var dc = devices.DeviceContext;
-            using var brush = dc.CreateSolidColorBrush(new Color(1f, 1f, 1f, 1f));
-            using var previousTarget = dc.Target;
+            brush = dc.CreateSolidColorBrush(new Color(1f, 1f, 1f, 1f));
+            previousTarget = dc.Target;
             var next = dc.CreateCommandList();
             Exception? failure = null;
             bool drawing = false;
@@ -171,21 +177,43 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
                 catch (Exception e) { failure = Combine(failure, e); }
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
             }
-            try
-            {
-                testHook?.Invoke("before-output-commit", dc, next);
-                output?.Dispose();
-            }
-            catch (Exception e)
-            {
-                Exception commitFailure = e;
-                try { next.Dispose(); testHook?.Invoke("after-next-dispose", dc, next); }
-                catch (Exception cleanup) { commitFailure = Combine(commitFailure, cleanup); }
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(commitFailure).Throw();
-            }
-            output = next;
+            pending = next;
         }
-        finally { foreach (var layout in layouts) layout.Dispose(); }
+        catch (Exception e) { updateFailure = e; }
+        void Release(IDisposable? resource, string stage)
+        {
+            if (resource is null) return;
+            try { resource.Dispose(); cleanupHook?.Invoke(stage); }
+            catch (Exception e) { updateFailure = Combine(updateFailure, e); }
+        }
+        Release(previousTarget, "target");
+        Release(brush, "brush");
+        foreach (var layout in layouts) Release(layout, "layout");
+        Release(format, "format");
+        Release(factory, "factory");
+        if (updateFailure is not null)
+        {
+            if (pending is not null)
+            {
+                try { pending.Dispose(); testHook?.Invoke("after-next-dispose", devices.DeviceContext, pending); }
+                catch (Exception e) { updateFailure = Combine(updateFailure, e); }
+            }
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(updateFailure).Throw();
+        }
+        if (pending is null) throw new InvalidOperationException("Drawing produced no command list.");
+        try
+        {
+            testHook?.Invoke("before-output-commit", devices.DeviceContext, pending);
+            output?.Dispose();
+        }
+        catch (Exception e)
+        {
+            Exception commitFailure = e;
+            try { pending.Dispose(); testHook?.Invoke("after-next-dispose", devices.DeviceContext, pending); }
+            catch (Exception cleanup) { commitFailure = Combine(commitFailure, cleanup); }
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(commitFailure).Throw();
+        }
+        output = pending;
     }
     private static Exception Combine(Exception? first, Exception next) => first switch
     {

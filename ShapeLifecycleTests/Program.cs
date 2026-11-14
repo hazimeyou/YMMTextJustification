@@ -174,6 +174,73 @@ static int Run()
    if(pending is null || pending.NativePointer!=IntPtr.Zero) throw new Exception("pending output not disposed on commit failure");
    Console.WriteLine("PASS commit failure releases pending output");
   }
+  int layoutDisposals=0;
+  using(var cleanupSource=new JustificationSource(host,parameter,_=>throw new InvalidOperationException("primary-draw"),null, stage=>{
+   if(stage=="layout" && ++layoutDisposals==1) throw new InvalidOperationException("layout-cleanup");
+  })) {
+   Exception? found=null;
+   try {cleanupSource.Update(time);} catch(Exception e) {found=e;}
+   var messages=found is AggregateException a ? a.Flatten().InnerExceptions.Select(e=>e.Message).ToArray() : new[]{found?.Message};
+   Console.WriteLine($"OBS cleanup first failure: attempts={layoutDisposals} errors={string.Join("|",messages)}");
+   if(layoutDisposals!=2 || !messages.Contains("primary-draw") || !messages.Contains("layout-cleanup")) throw new Exception("cleanup lost original error or skipped remaining layout");
+   Console.WriteLine("PASS cleanup preserves original and attempts later layouts");
+  }
+  parameter.Text="一\n二\n三";
+  int cleanupCount=0; bool injectCleanup=false;
+  using(var multipleCleanup=new JustificationSource(host,parameter,null,null,stage=>{
+   if(stage=="layout" && injectCleanup) { cleanupCount++; if(cleanupCount!=3) throw new InvalidOperationException("layout-"+cleanupCount); }
+  })) {
+   multipleCleanup.Update(time); var beforeCleanup=multipleCleanup.Output.NativePointer; injectCleanup=true;
+   Exception? observed=null; try { multipleCleanup.Update(time); } catch(Exception e) {observed=e;}
+   var failures=observed is AggregateException a ? a.Flatten().InnerExceptions.Select(e=>e.Message).ToArray() : new[]{observed?.Message};
+   if(cleanupCount!=3 || !failures.SequenceEqual(new[]{"layout-1","layout-2"})) throw new Exception("multiple layout cleanup failures not preserved");
+   Console.WriteLine($"PASS multiple after-Dispose hooks attempted={cleanupCount} errors={string.Join("|",failures)}");
+   if(multipleCleanup.Output.NativePointer!=beforeCleanup) throw new Exception("cleanup error replaced old output");
+   Console.WriteLine("PASS cleanup error retains old output");
+   injectCleanup=false; multipleCleanup.Update(time); Console.WriteLine("PASS layout cleanup failure redraw");
+  }
+  parameter.Text="日本語\n短い";
+  // Use two valid but independent resource domains to observe Direct2D's deferred error.
+  D3D11CreateDevice(IntPtr.Zero,DriverType.Warp,DeviceCreationFlags.BgraSupport,new[]{Vortice.Direct3D.FeatureLevel.Level_11_0},out ID3D11Device? otherD3d).CheckError();
+  if(otherD3d is null) throw new Exception("second WARP device null");
+  using(otherD3d) using(var otherDxgi=otherD3d.QueryInterface<IDXGIDevice>()) using(var otherDevice=D2D1CreateDevice(otherDxgi,null)) using(var otherContext=otherDevice.CreateDeviceContext()) using(var foreign=otherContext.CreateCommandList()) using(var probe=device.CreateDeviceContext()) {
+   probe.Target=foreign;
+   Console.WriteLine("OBS cross-domain SetTarget returned without managed exception");
+   probe.BeginDraw(); probe.Clear(null); var crossResult=probe.EndDraw();
+   Console.WriteLine($"OBS cross-domain EndDraw result={crossResult}");
+   if(crossResult.Success) throw new Exception("expected deferred cross-domain failure");
+   Console.WriteLine("PASS actual cross-domain Target failure reported at EndDraw");
+  }
+  var stages=new List<string>(); bool injectAll=false;
+  using(var allCleanup=new JustificationSource(host,parameter,_=>{if(injectAll) throw new InvalidOperationException("draw-original");},null,stage=>{
+   if(!injectAll) return; stages.Add(stage);
+   if(stage is "brush" or "format" or "factory") throw new InvalidOperationException("cleanup-"+stage);
+  })) {
+   allCleanup.Update(time); var saved=allCleanup.Output.NativePointer; injectAll=true;
+   Exception? err=null; try {allCleanup.Update(time);} catch(Exception e) {err=e;}
+   var errors=err is AggregateException a ? a.Flatten().InnerExceptions.Select(e=>e.Message).ToArray() : new[]{err?.Message};
+   if(!errors.SequenceEqual(new[]{"draw-original","cleanup-brush","cleanup-format","cleanup-factory"})) throw new Exception("cleanup exception order");
+   if(!stages.SequenceEqual(new[]{"target","brush","layout","layout","format","factory"})) throw new Exception("cleanup attempt order");
+   if(allCleanup.Output.NativePointer!=saved) throw new Exception("old output changed");
+   Console.WriteLine("PASS composite cleanup errors="+string.Join("|",errors)+" cleanup-order="+string.Join("|",stages));
+   injectAll=false; allCleanup.Update(time); Console.WriteLine("PASS composite cleanup redraw");
+  }
+  foreach(var failureStage in new[]{"end","close","restore"}) {
+   bool active=false; int released=0;
+   using var subject=new JustificationSource(host,parameter,context=>{if(active && failureStage=="end") context.BeginDraw();},(stage,_,_)=>{
+    if(active && failureStage=="close" && stage=="before-close") throw new InvalidOperationException("fault-close");
+    if(active && failureStage=="restore" && stage=="before-target-restore") throw new InvalidOperationException("fault-restore");
+   },stage=>{if(active && stage=="layout") {released++; if(released==1) throw new InvalidOperationException("layout-post-dispose");}});
+   subject.Update(time); var oldValue=subject.Output.NativePointer; active=true;
+   Exception? caught=null; try{subject.Update(time);} catch(Exception e){caught=e;}
+   var es=caught is AggregateException ag ? ag.Flatten().InnerExceptions.ToArray() : Array.Empty<Exception>();
+   if(es.Length!=2 || es[1].Message!="layout-post-dispose" || released!=2 || subject.Output.NativePointer!=oldValue) throw new Exception("combined cleanup failed "+failureStage);
+   if(failureStage=="end" && es[0] is not SharpGen.Runtime.SharpGenException) throw new Exception("missing EndDraw error");
+   if(failureStage!="end" && es[0].Message!="fault-"+failureStage) throw new Exception("missing stage error");
+   if(failureStage=="restore") dc.Target=previous;
+   active=false; subject.Update(time);
+   Console.WriteLine($"PASS {failureStage}+layout post-dispose preserved both, attempted={released}, redraw=pass");
+  }
   dc.Target=null;
  }
  return 0;
