@@ -1,0 +1,5 @@
+# R12 Animation互換性
+
+既存R6/R7独立テストを再実行。CopyFromのValues/Modeの挙動、DeepEqualsのfalse再現、KeyFramesとSetAnimationParametersによる評価context再接続後のフレーム評価、多点の公開API試験は従来どおり。ShapeParameterの共有状態の3 Animationも先頭値を保存し独立に復元する。
+
+KeyFramesと評価長はCopyFromで自動再接続されず、hostが再接続するか未確認。DeepEqualsがfalseという観測自体を製品バグや完全な等価性と断定しない。旧projectの保存・読込、全contextとUI上の編集は未検証。R11-Eの公開済み新Outputに対する旧Output解放例外はUpdateが例外を返しても新Outputを保持する。

@@ -300,6 +300,34 @@ static int Run()
    // The fixture owns the retained reference after this simulated pre-Dispose fault.
    retainedOld.Dispose();
   }
+  var configParameter=new JustificationParameter { Text="MMMMM\nab", Font="Arial", Mode=Prototype.Mode.Normal, JustifyLast=true };
+  using(var configSource=configParameter.CreateShapeSource(host)) {
+   configSource.Update(time); var normalOutput=configSource.Output; var normalBounds=dc.GetImageLocalBounds(normalOutput);
+   configParameter.Mode=Prototype.Mode.FixedWidth; configParameter.Width.SetFirstValue(300); configParameter.MaxSpacing.SetFirstValue(100);
+   configSource.Update(time); var fixedOutput=configSource.Output; var fixedBounds=dc.GetImageLocalBounds(fixedOutput);
+   Console.WriteLine($"R12 bounds normal={normalBounds} fixed={fixedBounds} oldDisposed={normalOutput.NativePointer==IntPtr.Zero}");
+   if(ReferenceEquals(normalOutput,fixedOutput) || normalOutput.NativePointer!=IntPtr.Zero) throw new Exception("configuration update did not replace old output");
+   if(fixedBounds.Right <= normalBounds.Right+1) throw new Exception("fixed width did not enlarge actual command-list bounds");
+   var held=fixedOutput.NativePointer; configParameter.Mode=(Prototype.Mode)999;
+   try {configSource.Update(time); throw new Exception("undefined mode accepted");} catch(ArgumentException) { }
+   if(configSource.Output.NativePointer!=held) throw new Exception("invalid configuration changed output");
+   Console.WriteLine("PASS R12 configuration changes affect command list; invalid mode preserves output");
+   configParameter.Mode=Prototype.Mode.Normal; configParameter.FontSize.SetFirstValue(72); configSource.Update(time); var largeBounds=dc.GetImageLocalBounds(configSource.Output);
+   if(largeBounds.Right<=normalBounds.Right) throw new Exception("font size did not change rendered bounds");
+   configParameter.Text="A"; configSource.Update(time); var shortBounds=dc.GetImageLocalBounds(configSource.Output);
+   if(shortBounds.Right>=largeBounds.Right) throw new Exception("text change did not change rendered bounds");
+   Console.WriteLine($"PASS R12 font size and text redraw bounds size72={largeBounds.Right} textA={shortBounds.Right}");
+   configParameter.Font="Arial"; configParameter.Mode=Prototype.Mode.FixedWidth;
+   foreach(double v in new[]{-1d,0d,10001d,double.NaN,double.PositiveInfinity,double.NegativeInfinity}) {
+    configParameter.Width.SetFirstValue(v); Console.WriteLine($"OBS animation width input={v} evaluated={configParameter.Width.GetValue(time.ItemPosition.Frame,time.ItemDuration.Frame,time.FPS)}"); var oldPointer=configSource.Output.NativePointer;
+    try {configSource.Update(time); Console.WriteLine($"OBS actual Update fixed width input={v} success");}
+    catch(Exception e) {if(configSource.Output.NativePointer!=oldPointer) throw new Exception("width failure changed output"); Console.WriteLine($"OBS actual Update fixed width input={v} exception={e.GetType().Name} oldOutputPreserved=true");}
+   }
+   configParameter.Mode=Prototype.Mode.Normal;
+   configParameter.Font="__R12_missing_font_for_test__";
+   try {configSource.Update(time); Console.WriteLine("OBS missing font update succeeded; actual fallback face unverified");}
+   catch(Exception e) {Console.WriteLine("OBS missing font update failed type="+e.GetType().Name);}
+  }
   dc.Target=null;
  }
  return 0;

@@ -37,9 +37,9 @@ public sealed class JustificationParameter : ShapeParameterBase
     public string Font { get => font; set => Set(ref font, value); }
     [Display(Name="サイズ")][AnimationSlider("F1", "px", 1, 200)]
     public Animation FontSize { get; } = new(48, 1, 1000);
-    [Display(Name="配置")][EnumComboBox]
+    [Display(Name="配置基準")][EnumComboBox]
     public Mode Mode { get => mode; set => Set(ref mode, value); }
-    [Display(Name="幅")][AnimationSlider("F1", "px", 0, 1000)]
+    [Display(Name="指定幅")][AnimationSlider("F1", "px", 0, 1000)]
     public Animation Width { get; } = new(400, 0, 10000);
     [Display(Name="最大間隔")][AnimationSlider("F1", "px", 0, 100)]
     public Animation MaxSpacing { get; } = new(100, 0, 1000);
