@@ -87,7 +87,7 @@ public sealed class JustificationParameter : ShapeParameterBase
     }
 }
 
-internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, JustificationParameter parameter) : IShapeSource
+internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, JustificationParameter parameter, Action<ID2D1DeviceContext6>? afterBegin = null) : IShapeSource
 {
     private ID2D1CommandList? output;
     public ID2D1Image Output => output ?? throw new InvalidOperationException("Update must run first.");
@@ -137,21 +137,44 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
             }
             var dc = devices.DeviceContext;
             using var brush = dc.CreateSolidColorBrush(new Color(1f, 1f, 1f, 1f));
+            using var previousTarget = dc.Target;
             var next = dc.CreateCommandList();
+            Exception? failure = null;
+            bool drawing = false;
             try
             {
                 dc.Target = next;
                 dc.BeginDraw();
+                drawing = true;
+                afterBegin?.Invoke(dc);
                 dc.Clear(null);
                 for (int i = 0; i < layouts.Count; i++) dc.DrawTextLayout(new Vector2(0, i * size * 1.3f), layouts[i], brush);
+                drawing = false;
                 dc.EndDraw().CheckError();
-                dc.Target = null;
-                next.Close();
             }
-            catch { dc.Target = null; next.Dispose(); throw; }
+            catch (Exception e) { failure = e; }
+            if (drawing)
+            {
+                try { dc.EndDraw().CheckError(); }
+                catch (Exception e) { failure = Combine(failure, e); }
+            }
+            try { dc.Target = previousTarget; }
+            catch (Exception e) { failure = Combine(failure, e); }
+            if (failure is null)
+            {
+                try { next.Close(); }
+                catch (Exception e) { failure = e; }
+            }
+            if (failure is not null)
+            {
+                try { next.Dispose(); }
+                catch (Exception e) { failure = Combine(failure, e); }
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+            }
             output?.Dispose(); output = next;
         }
         finally { foreach (var layout in layouts) layout.Dispose(); }
     }
+    private static Exception Combine(Exception? first, Exception next) => first is null ? next : new AggregateException(first, next);
     public void Dispose() { output?.Dispose(); output = null; }
 }

@@ -18,3 +18,4 @@ artifacts/acceptance/r9a4/*.zip
 artifacts/acceptance/r9a4/reports/
 artifacts/feasibility/r10/renders/
 artifacts/feasibility/r11/*/renders/
+artifacts/feasibility/r11a/*/renders/
