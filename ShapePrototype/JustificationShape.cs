@@ -87,7 +87,11 @@ public sealed class JustificationParameter : ShapeParameterBase
     }
 }
 
+#if SHAPE_TEST_HOOKS
 internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, JustificationParameter parameter, Action<ID2D1DeviceContext6>? afterBegin = null, Action<string, ID2D1DeviceContext6, ID2D1CommandList>? testHook = null, Action<string>? cleanupHook = null) : IShapeSource
+#else
+internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, JustificationParameter parameter) : IShapeSource
+#endif
 {
     private ID2D1CommandList? output;
     public ID2D1Image Output => output ?? throw new InvalidOperationException("Update must run first.");
@@ -137,7 +141,11 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
                 Exception? spacingFailure = null;
                 try
                 {
-                    cleanupHook?.Invoke("layout1-use");
+
+#if SHAPE_TEST_HOOKS
+cleanupHook?.Invoke("layout1-use");
+#endif
+
                     int start = 0;
                     foreach (var cluster in lines[i].Clusters.Take(Math.Max(0, lines[i].Clusters.Count - 1)))
                     {
@@ -146,7 +154,11 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
                     }
                 }
                 catch (Exception e) { spacingFailure = e; }
-                try { layout1.Dispose(); cleanupHook?.Invoke("layout1"); }
+                try { layout1.Dispose();
+#if SHAPE_TEST_HOOKS
+cleanupHook?.Invoke("layout1");
+#endif
+ }
                 catch (Exception e) { spacingFailure = Combine(spacingFailure, e); }
                 if (spacingFailure is not null)
                     System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(spacingFailure).Throw();
@@ -162,7 +174,11 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
                 dc.Target = next;
                 dc.BeginDraw();
                 drawing = true;
-                afterBegin?.Invoke(dc);
+
+#if SHAPE_TEST_HOOKS
+afterBegin?.Invoke(dc);
+#endif
+
                 dc.Clear(null);
                 for (int i = 0; i < layouts.Count; i++) dc.DrawTextLayout(new Vector2(0, i * size * 1.3f), layouts[i], brush);
                 drawing = false;
@@ -174,16 +190,28 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
                 try { dc.EndDraw().CheckError(); }
                 catch (Exception e) { failure = Combine(failure, e); }
             }
-            try { testHook?.Invoke("before-target-restore", dc, next); dc.Target = previousTarget; }
+            try {
+#if SHAPE_TEST_HOOKS
+testHook?.Invoke("before-target-restore", dc, next);
+#endif
+ dc.Target = previousTarget; }
             catch (Exception e) { failure = Combine(failure, e); }
             if (failure is null)
             {
-                try { testHook?.Invoke("before-close", dc, next); next.Close().CheckError(); }
+                try {
+#if SHAPE_TEST_HOOKS
+testHook?.Invoke("before-close", dc, next);
+#endif
+ next.Close().CheckError(); }
                 catch (Exception e) { failure = e; }
             }
             if (failure is not null)
             {
-                try { next.Dispose(); testHook?.Invoke("after-next-dispose", dc, next); }
+                try { next.Dispose();
+#if SHAPE_TEST_HOOKS
+testHook?.Invoke("after-next-dispose", dc, next);
+#endif
+ }
                 catch (Exception e) { failure = Combine(failure, e); }
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
             }
@@ -193,7 +221,11 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
         void Release(IDisposable? resource, string stage)
         {
             if (resource is null) return;
-            try { resource.Dispose(); cleanupHook?.Invoke(stage); }
+            try { resource.Dispose();
+#if SHAPE_TEST_HOOKS
+cleanupHook?.Invoke(stage);
+#endif
+ }
             catch (Exception e) { updateFailure = Combine(updateFailure, e); }
         }
         Release(previousTarget, "target");
@@ -205,17 +237,29 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
         {
             if (pending is not null)
             {
-                try { pending.Dispose(); testHook?.Invoke("after-next-dispose", devices.DeviceContext, pending); }
+                try { pending.Dispose();
+#if SHAPE_TEST_HOOKS
+testHook?.Invoke("after-next-dispose", devices.DeviceContext, pending);
+#endif
+ }
                 catch (Exception e) { updateFailure = Combine(updateFailure, e); }
             }
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(updateFailure).Throw();
         }
         if (pending is null) throw new InvalidOperationException("Drawing produced no command list.");
-        try { testHook?.Invoke("before-output-commit", devices.DeviceContext, pending); }
+        try {
+#if SHAPE_TEST_HOOKS
+testHook?.Invoke("before-output-commit", devices.DeviceContext, pending);
+#endif
+ }
         catch (Exception e)
         {
             Exception commitFailure = e;
-            try { pending.Dispose(); testHook?.Invoke("after-next-dispose", devices.DeviceContext, pending); }
+            try { pending.Dispose();
+#if SHAPE_TEST_HOOKS
+testHook?.Invoke("after-next-dispose", devices.DeviceContext, pending);
+#endif
+ }
             catch (Exception cleanup) { commitFailure = Combine(commitFailure, cleanup); }
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(commitFailure).Throw();
         }
@@ -223,9 +267,17 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
         output = pending;
         if (previousOutput is not null)
         {
-            cleanupHook?.Invoke("before-old-output-dispose");
+
+#if SHAPE_TEST_HOOKS
+cleanupHook?.Invoke("before-old-output-dispose");
+#endif
+
             previousOutput.Dispose();
-            cleanupHook?.Invoke("old-output");
+
+#if SHAPE_TEST_HOOKS
+cleanupHook?.Invoke("old-output");
+#endif
+
         }
     }
     private static Exception Combine(Exception? first, Exception next) => first switch
@@ -236,13 +288,21 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
     };
     public void Dispose()
     {
-        cleanupHook?.Invoke("source-before-dispose");
+
+#if SHAPE_TEST_HOOKS
+cleanupHook?.Invoke("source-before-dispose");
+#endif
+
         var previousOutput = output;
         output = null;
         if (previousOutput is not null)
         {
             previousOutput.Dispose();
-            cleanupHook?.Invoke("source-output");
+
+#if SHAPE_TEST_HOOKS
+cleanupHook?.Invoke("source-output");
+#endif
+
         }
     }
 }

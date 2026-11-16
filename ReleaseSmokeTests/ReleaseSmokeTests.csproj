@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><YmmDir Condition="'$(YmmDir)' == ''">$(YMM4_DIR)</YmmDir></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ShapePrototype\ShapePrototype.csproj" />
+    <Reference Include="$(YmmDir)\YukkuriMovieMaker.Plugin.dll" />
+    <Reference Include="$(YmmDir)\YukkuriMovieMaker.Controls.dll" />
+    <Reference Include="$(YmmDir)\Vortice.Direct2D1.dll" />
+    <Reference Include="$(YmmDir)\Vortice.Direct3D11.dll" />
+    <Reference Include="$(YmmDir)\Vortice.DirectX.dll" />
+    <Reference Include="$(YmmDir)\Vortice.DXGI.dll" />
+    <Reference Include="$(YmmDir)\Vortice.Mathematics.dll" />
+    <Reference Include="$(YmmDir)\SharpGen.Runtime.dll" />
+    <Reference Include="$(YmmDir)\SharpGen.Runtime.COM.dll" />
+  </ItemGroup>
+</Project>
