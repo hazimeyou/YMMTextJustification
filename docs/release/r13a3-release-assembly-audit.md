@@ -1,0 +1,7 @@
+# R13-A3 Release assembly監査
+
+System.Reflection.MetadataとPEReader、Reflection.Emitの標準opcode情報で、全managed method bodyを順にデコードし、InlineMethod/InlineField/InlineTokのMemberRef・MethodDef・FieldDef名とMethodSpecの対象名を既知識別子 afterBegin/testHook/cleanupHook と照合する。不正・未知opcode/operandはfail。Release: 165 bodies、2360 instructions、既知参照0。ReleaseTest: 165 bodies、2528 instructions、既知参照17。別途constructor引数、field、IVT custom attribute、代表user stringsを照合。test構成を陽性対照とした。
+
+MethodSpecのgeneric signature、任意の識別子変更、メタデータ全体の意味解析、nativeコードとruntime reflectionは保証対象外。IShapePluginの存在は従来の型名確認と正常smokeであり公開ホスト互換性の証明ではない。IL解析の初回はprimary-constructor生成field名が装飾されるため既知名完全一致ではtest 0件と誤検出、部分名照合に修正しRelease 0/test 17を再実行。test側失敗を無視していない。
+
+Release/Testに同一合成テキスト、Normal/Longest/Fixed、段落末尾除外、サイズ変更、SDK合成JSON復元を適用し描画boundsのログが一致。全例において最大boundsが同じであり文字配置、line widths、pixels、command list内容の同値性は未検証。実ホストでもない。Outputと例外注入はReleaseTestのShapeLifecycleTestsで検証。

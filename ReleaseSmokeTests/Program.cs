@@ -22,6 +22,19 @@ using(d3d!) using(var dxgi=d3d!.QueryInterface<IDXGIDevice>()) using(var device=
  parameter.FontSize.SetFirstValue(72);source.Update(time);var second=dc.GetImageLocalBounds(source.Output);
  if(second.Right<=first.Right) throw new Exception("font size did not change bounds");
  Console.WriteLine($"PASS Release ShapeSource and configuration change first={first} second={second}");
+ foreach (var mode in new[]{Prototype.Mode.Normal,Prototype.Mode.LongestLine,Prototype.Mode.FixedWidth}) {
+  parameter.Mode=mode; parameter.JustifyLast=false; parameter.Width.SetFirstValue(360); parameter.Text="日本語の長い文章\n短い行\n\n終わり";
+  source.Update(time); var bounds=dc.GetImageLocalBounds(source.Output);
+  Console.WriteLine($"NORMAL_CASE mode={mode} bounds={bounds}");
+ }
+ var jsonType=typeof(YukkuriMovieMaker.Plugin.Shape.IShapeParameter).Assembly.GetType("YukkuriMovieMaker.Json.Json")!;
+ var encode=jsonType.GetMethods(System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.Static).Single(m=>m.Name=="GetJsonText" && m.IsGenericMethodDefinition).MakeGenericMethod(typeof(JustificationParameter));
+ var decode=jsonType.GetMethods(System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.Static).Single(m=>m.Name=="LoadFromText" && m.IsGenericMethodDefinition).MakeGenericMethod(typeof(JustificationParameter));
+ string data=(string)encode.Invoke(null,[parameter,null])!; var restored=(JustificationParameter)decode.Invoke(null,[data])!;
+ using var restoredSource=restored.CreateShapeSource(new TestDevices(dc)); restoredSource.Update(time);
+ var restoredBounds=dc.GetImageLocalBounds(restoredSource.Output); var currentBounds=dc.GetImageLocalBounds(source.Output);
+ if(restoredBounds.Left!=currentBounds.Left || restoredBounds.Top!=currentBounds.Top || restoredBounds.Right!=currentBounds.Right || restoredBounds.Bottom!=currentBounds.Bottom) throw new Exception("synthetic JSON bounds mismatch");
+ Console.WriteLine($"NORMAL_CASE synthetic-json bounds={restoredBounds}");
 }
 sealed class TestDevices(ID2D1DeviceContext6 context) : IGraphicsDevicesAndContext {
  public ID2D1DeviceContext6 DeviceContext => context;
