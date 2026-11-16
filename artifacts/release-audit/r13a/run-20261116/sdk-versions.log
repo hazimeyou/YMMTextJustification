@@ -1,0 +1,7 @@
+YukkuriMovieMaker.Plugin.dll assembly=1.0.0.0 file=1.0.0.0 token=
+YukkuriMovieMaker.Controls.dll assembly=1.0.0.0 file=1.0.0.0 token=
+Vortice.Direct2D1.dll assembly=2.1.8.0 file=2.1.8.0 token=
+Vortice.DirectX.dll assembly=2.1.8.0 file=2.1.8.0 token=
+Vortice.Mathematics.dll assembly=1.4.0.0 file=1.4.12.16505 token=5431ec61a7e925da
+SharpGen.Runtime.dll assembly=2.0.0.0 file=2.0.0.0 token=a7c0d43f556c6402
+SharpGen.Runtime.COM.dll assembly=2.0.0.0 file=2.0.0.0 token=a7c0d43f556c6402

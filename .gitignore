@@ -26,3 +26,12 @@ artifacts/feasibility/r11d/*/final-renders/
 artifacts/feasibility/r11e/*/renders/
 artifacts/feasibility/r12/*/renders/
 artifacts/feasibility/r12a/*/renders/
+artifacts/release-audit/r13a/*/build1/
+artifacts/release-audit/r13a/*/build2/
+artifacts/release-audit/r13a/*/clean1/
+artifacts/release-audit/r13a/*/clean2/
+artifacts/release-audit/r13a/*/staging/
+artifacts/release-audit/r13a/*/package-test/
+artifacts/release-audit/r13a/*/extract/
+artifacts/release-audit/r13a/*/renders/
+artifacts/release-audit/r13a/*/*.zip

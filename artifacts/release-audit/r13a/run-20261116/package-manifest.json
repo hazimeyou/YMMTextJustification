@@ -1,0 +1,17 @@
+{
+  "purpose": "internal-audit-only",
+  "files": {
+    "README.md": {
+      "sha256": "206baec2efe3bf2613669bb15ba68daf80bb0de4024cfe74927dce46cedcae9b",
+      "size": 1440
+    },
+    "ShapePrototype.dll": {
+      "sha256": "8755af97853cae3dc9574466e13d411782ed34a735d8b467c9f4d3c149d2062d",
+      "size": 31232
+    },
+    "THIRD_PARTY_NOTICES.md": {
+      "sha256": "9814aa7fda5b39672b369fd5785ecb882721d5a81f9bbfc4431578b908c4f91f",
+      "size": 430
+    }
+  }
+}
