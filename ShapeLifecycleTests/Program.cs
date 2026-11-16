@@ -328,6 +328,20 @@ static int Run()
    try {configSource.Update(time); Console.WriteLine("OBS missing font update succeeded; actual fallback face unverified");}
    catch(Exception e) {Console.WriteLine("OBS missing font update failed type="+e.GetType().Name);}
   }
+  var jsonType=typeof(YukkuriMovieMaker.Plugin.Shape.IShapeParameter).Assembly.GetType("YukkuriMovieMaker.Json.Json")!;
+  var encode=jsonType.GetMethods(System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.Static).Single(m=>m.Name=="GetJsonText" && m.IsGenericMethodDefinition).MakeGenericMethod(typeof(JustificationParameter));
+  var decode=jsonType.GetMethods(System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.Static).Single(m=>m.Name=="LoadFromText" && m.IsGenericMethodDefinition).MakeGenericMethod(typeof(JustificationParameter));
+  foreach(var mode in new[]{Prototype.Mode.Normal,Prototype.Mode.LongestLine,Prototype.Mode.FixedWidth}) {
+   var original=new JustificationParameter {Text="日本語の長い文章\n短い行\n\n最終行",Font="Yu Gothic",Mode=mode,JustifyLast=false};
+   original.Width.SetFirstValue(280);original.FontSize.SetFirstValue(36);original.MaxSpacing.SetFirstValue(40);
+   string synthetic=(string)encode.Invoke(null,[original,null])!;
+   var restored=(JustificationParameter)decode.Invoke(null,[synthetic])!;
+   using var src=original.CreateShapeSource(host);using var dst=restored.CreateShapeSource(host);
+   src.Update(time);dst.Update(time);
+   var before=dc.GetImageLocalBounds(src.Output);var after=dc.GetImageLocalBounds(dst.Output);
+   if(before.Left!=after.Left || before.Top!=after.Top || before.Right!=after.Right || before.Bottom!=after.Bottom) throw new Exception("synthetic JSON restored bounds differ: "+mode);
+   Console.WriteLine($"PASS R12A SDK JSON restored Source mode={mode} before={before} after={after}; independent bounds only");
+  }
   dc.Target=null;
  }
  return 0;
