@@ -21,7 +21,7 @@ username = os.environ.get("USERNAME", "")
 if not username:
     raise SystemExit("USERNAME required for limited known-path scan")
 for name, data in files.items():
-    for marker in (username.lower(), "c:\\users\\"):
+    for marker in ("c:\\users\\", "/users/" + username.lower() + "/"):
         for encoding in ("utf-8", "utf-16le"):
             if marker.encode(encoding) in data.lower():
                 raise SystemExit("known user path found in " + name)

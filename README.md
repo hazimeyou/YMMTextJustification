@@ -18,7 +18,7 @@
 
 ## ライセンス
 
-ユーザーは本体に MIT を指定しています。[LICENSE](LICENSE) は標準 MIT 本文ですが、著作権者欄が未確認の仮置きです。第三者由来コード・SDK・依存関係のライセンス義務は別途確認が必要です。[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) を参照してください。
+プラグイン本体は MIT License です。著作権表示は Copyright (c) 2026 hazimeyou です。[LICENSE](LICENSE) を参照してください。第三者由来コード・SDK・依存関係のライセンス義務は別途確認が必要です。[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) を参照してください。
 
 ## 更新履歴
 
