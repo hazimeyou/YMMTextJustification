@@ -2,13 +2,18 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import zipfile
 
 p = argparse.ArgumentParser()
 p.add_argument("--source-zip", type=Path, required=True)
 p.add_argument("--output-dir", type=Path, required=True)
+p.add_argument("--release-dll", type=Path, help="Use a newly inspected Release DLL instead of the R14-A DLL.")
+p.add_argument("--readme", type=Path, help="Instructions for the newly inspected Release DLL.")
 a = p.parse_args()
+if (a.release_dll is None) != (a.readme is None):
+    p.error("--release-dll and --readme must be supplied together")
 root = Path(__file__).resolve().parents[2]
 sha = lambda b: hashlib.sha256(b).hexdigest()
 source = a.source_zip.read_bytes()
@@ -24,7 +29,18 @@ if sha(data["ShapePrototype.dll"]) != "601335d95e9079e5a4e8629981993bcd5497cd73e
     raise SystemExit("R14-A DLL hash mismatch")
 if data["LICENSE"] != (root / "LICENSE").read_bytes() or b"Copyright (c) 2026 hazimeyou" not in data["LICENSE"]:
     raise SystemExit("LICENSE mismatch")
-data["README.md"] = (root / "docs/release/r14c-package-readme.md").read_bytes()
+if a.release_dll is not None:
+    data["ShapePrototype.dll"] = a.release_dll.read_bytes()
+readme = (a.readme or root / "docs/release/r14c-package-readme.md").read_bytes().replace(b"\r\n", b"\n")
+# R14-C shipped with a single trailing CRLF. Keep the original archive reproducible.
+data["README.md"] = readme.rstrip(b"\n") + b"\r\n" if a.readme is None else readme
+# The public copyright name is allowed; local profile paths must not be packaged.
+profile = os.environ.get("USERNAME", "").lower()
+markers = ["c:\\users\\"] + (["/users/" + profile + "/"] if profile else [])
+for name, contents in data.items():
+    if any(marker.encode(encoding) in contents.lower()
+           for marker in markers for encoding in ("utf-8", "utf-16le")):
+        raise SystemExit("known profile path found in " + name)
 a.output_dir.mkdir(parents=True, exist_ok=False)
 archive = a.output_dir / "YMM4-TextJustification.ymme"
 with zipfile.ZipFile(archive, "x") as z:
@@ -45,5 +61,5 @@ with zipfile.ZipFile(archive) as z:
             raise SystemExit("archive content mismatch: " + n)
 manifest = {n: {"size": len(b), "sha256": sha(b)} for n, b in sorted(data.items())}
 (a.output_dir / "manifest.json").write_text(json.dumps({"purpose": "unverified-internal-test", "files": manifest, "ymme_sha256": sha(archive.read_bytes())}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-print("PASS archive CRC, allowlist, contents, source and DLL SHA256")
+print("PASS archive CRC, allowlist, contents, source and DLL SHA256, known profile path scan")
 print("YMME_SHA256 " + sha(archive.read_bytes()))
