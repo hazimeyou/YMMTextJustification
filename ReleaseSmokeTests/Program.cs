@@ -35,6 +35,82 @@ using(d3d!) using(var dxgi=d3d!.QueryInterface<IDXGIDevice>()) using(var device=
  var restoredBounds=dc.GetImageLocalBounds(restoredSource.Output); var currentBounds=dc.GetImageLocalBounds(source.Output);
  if(restoredBounds.Left!=currentBounds.Left || restoredBounds.Top!=currentBounds.Top || restoredBounds.Right!=currentBounds.Right || restoredBounds.Bottom!=currentBounds.Bottom) throw new Exception("synthetic JSON bounds mismatch");
  Console.WriteLine($"NORMAL_CASE synthetic-json bounds={restoredBounds}");
+ parameter.Text = "AB";
+ parameter.Mode = Prototype.Mode.FixedWidth;
+ parameter.Width.SetFirstValue(300);
+ parameter.JustifyLast = true;
+ parameter.MaxSpacing.SetFirstValue(300);
+ var groups = SegmentLayout.Read("", parameter.Text).SplitCharacters(0);
+ parameter.SegmentData = groups.Save();
+ source.Update(time);
+ var automatic = dc.GetImageLocalBounds(source.Output);
+ groups.Groups[1] = groups.Groups[1] with { X = 80, Y = 95, Rotation = 20, ScaleX = 1.8, ScaleY = 1.3, Color = 0xffff0000 };
+ parameter.SegmentData = groups.Save();
+ parameter.TextColor = System.Windows.Media.Colors.Cyan;
+ var transform = dc.Transform;
+ source.Update(time);
+ var moved = dc.GetImageLocalBounds(source.Output);
+ if (moved.Right <= automatic.Right + 30 || moved.Bottom <= automatic.Bottom + 50 || dc.Transform != transform)
+    throw new Exception("Segment transformation or context restoration failed.");
+ var committed = source.Output.NativePointer;
+ parameter.SegmentData = "{";
+ try { source.Update(time); throw new Exception("Invalid segment data accepted."); }
+ catch (System.Text.Json.JsonException) { }
+ if (source.Output.NativePointer != committed) throw new Exception("Failed update must retain output.");
+ parameter.SegmentData = groups.Save();
+ parameter.Width.SetFirstValue(380);
+ source.Update(time);
+ var adjusted = dc.GetImageLocalBounds(source.Output);
+ if (adjusted.Right <= moved.Right + 40) throw new Exception("Automatic width change erased or ignored manual placement.");
+ Console.WriteLine($"PASS R15 independent segment transforms, automatic width changes, target transform and failed update: {automatic} -> {moved} -> {adjusted}");
+ var cyan = CountInk(dc, source.Output);
+ parameter.TextColor = System.Windows.Media.Colors.Lime;
+ source.Update(time);
+ var lime = CountInk(dc, source.Output);
+ if (cyan.Red == 0 || cyan.Inherited == 0 || cyan.Red != lime.Red ||
+     lime.Inherited != 0 || lime.Green == 0)
+    throw new Exception($"Segment colors did not inherit or override correctly: {cyan} -> {lime}");
+ Console.WriteLine($"PASS R15 rendered override and inherited colors: {cyan} -> {lime}");
+}
+static (int Red, int Inherited, int Green) CountInk(ID2D1DeviceContext6 dc, ID2D1Image image)
+{
+    const int width = 640, height = 480;
+    var size = new Vortice.Mathematics.SizeI(width, height);
+    var format = new Vortice.DCommon.PixelFormat(Format.B8G8R8A8_UNorm, Vortice.DCommon.AlphaMode.Premultiplied);
+    using var target = dc.CreateBitmap(size, IntPtr.Zero, 0, new BitmapProperties1(format, 96, 96, BitmapOptions.Target));
+    using var pixels = dc.CreateBitmap(size, IntPtr.Zero, 0, new BitmapProperties1(format, 96, 96,
+        BitmapOptions.CpuRead | BitmapOptions.CannotDraw));
+    using var previous = dc.Target;
+    try
+    {
+        dc.Target = target;
+        dc.BeginDraw();
+        dc.Clear(null);
+        dc.DrawImage(image);
+        dc.EndDraw().CheckError();
+    }
+    finally { dc.Target = previous; }
+
+    pixels.CopyFromBitmap(target).CheckError();
+    var mapped = pixels.Map(MapOptions.Read);
+    try
+    {
+        int pitch = checked((int)mapped.Pitch);
+        var buffer = new byte[pitch * height];
+        System.Runtime.InteropServices.Marshal.Copy(mapped.Bits, buffer, 0, buffer.Length);
+        int red = 0, cyan = 0, green = 0;
+        for (int y = 0; y < height; y++)
+        for (int x = 0; x < width; x++)
+        {
+            int i = y * pitch + x * 4;
+            if (buffer[i + 3] < 160) continue;
+            if (buffer[i + 2] >= 160 && buffer[i + 1] == 0 && buffer[i] == 0) red++;
+            if (buffer[i + 2] == 0 && buffer[i + 1] >= 160 && buffer[i] >= 160) cyan++;
+            if (buffer[i + 2] == 0 && buffer[i + 1] >= 160 && buffer[i] == 0) green++;
+        }
+        return (red, cyan, green);
+    }
+    finally { pixels.Unmap(); }
 }
 sealed class TestDevices(ID2D1DeviceContext6 context) : IGraphicsDevicesAndContext {
  public ID2D1DeviceContext6 DeviceContext => context;

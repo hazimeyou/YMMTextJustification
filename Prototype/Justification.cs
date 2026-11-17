@@ -1,7 +1,13 @@
 using System.Globalization;
 namespace Prototype;
 
-public enum Mode { Normal, LongestLine, FixedWidth }
+public enum Mode
+{
+    [System.ComponentModel.DataAnnotations.Display(Name = "通常配置")] Normal = 0,
+    [System.ComponentModel.DataAnnotations.Display(Name = "最長行に合わせる")] LongestLine = 1,
+    [System.ComponentModel.DataAnnotations.Display(Name = "指定幅に合わせる")] FixedWidth = 2,
+    [System.ComponentModel.DataAnnotations.Display(Name = "先頭行に合わせる")] FirstLine = 3,
+}
 public enum BreakKind { Explicit, SoftWrap, ParagraphEnd }
 public record Cluster(string Text, double Advance, bool EligibleAfter = true);
 public record Line(string Text, IReadOnlyList<Cluster> Clusters, BreakKind Break);
@@ -28,7 +34,7 @@ public static class Justification
         var widths = lines.Select(l => l.Clusters.Sum(c => c.Advance)).ToArray();
         if (widths.Any(width => !double.IsFinite(width)))
             throw new ArgumentException("Measured line width exceeds the supported numeric range", nameof(lines));
-        double target = mode switch { Mode.FixedWidth => fixedWidth!.Value, Mode.LongestLine => widths.DefaultIfEmpty(0).Max(), _ => 0 };
+        double target = mode switch { Mode.FixedWidth => fixedWidth!.Value, Mode.LongestLine => widths.DefaultIfEmpty(0).Max(), Mode.FirstLine => widths.FirstOrDefault(), _ => 0 };
         var results = new List<LineResult>();
         for (int i = 0; i < lines.Count; i++)
         {

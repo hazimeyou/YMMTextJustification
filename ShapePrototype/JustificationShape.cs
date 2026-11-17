@@ -29,6 +29,16 @@ public sealed class JustificationParameter : ShapeParameterBase
     private string font = "Yu Gothic";
     private Mode mode = Mode.LongestLine;
     private bool justifyLast;
+    private string segmentData = "";
+    private System.Windows.Media.Color textColor = System.Windows.Media.Colors.White;
+
+    [Display(Name="文字グループ")]
+    [SegmentEditor]
+    public string SegmentData { get => segmentData; set => Set(ref segmentData, value ?? ""); }
+
+    [Display(Name="全体の文字色")]
+    [ColorPicker]
+    public System.Windows.Media.Color TextColor { get => textColor; set => Set(ref textColor, value); }
     public JustificationParameter() : this(null) { }
     public JustificationParameter(SharedDataStore? sharedData) : base(sharedData) { }
     [Display(Name="テキスト")][TextEditor(AcceptsReturn=true)]
@@ -39,9 +49,9 @@ public sealed class JustificationParameter : ShapeParameterBase
     public Animation FontSize { get; } = new(48, 1, 1000);
     [Display(Name="配置基準")][EnumComboBox]
     public Mode Mode { get => mode; set => Set(ref mode, value); }
-    [Display(Name="指定幅")][AnimationSlider("F1", "px", 0, 1000)]
+    [Display(Name="指定幅", Description="「指定幅に合わせる」で使う幅です。幅が足りないときは文字を縮めません。")][AnimationSlider("F1", "px", 0, 2000)]
     public Animation Width { get; } = new(400, 0, 10000);
-    [Display(Name="最大間隔")][AnimationSlider("F1", "px", 0, 100)]
+    [Display(Name="最大間隔", Description="均等配置によって文字間に追加する間隔の上限です。")][AnimationSlider("F1", "px", 0, 100)]
     public Animation MaxSpacing { get; } = new(100, 0, 1000);
     [Display(Name="段落最終行も均等配置")][ToggleSlider]
     public bool JustifyLast { get => justifyLast; set => Set(ref justifyLast, value); }
@@ -54,6 +64,8 @@ public sealed class JustificationParameter : ShapeParameterBase
 
     private sealed class SharedData
     {
+        public string SegmentData { get; set; } = "";
+        public System.Windows.Media.Color TextColor { get; set; } = System.Windows.Media.Colors.White;
         public string Text { get; set; } = "";
         public string Font { get; set; } = "Yu Gothic";
         public Mode Mode { get; set; }
@@ -66,6 +78,8 @@ public sealed class JustificationParameter : ShapeParameterBase
         public SharedData(JustificationParameter parameter)
         {
             Text = parameter.Text;
+            SegmentData = parameter.SegmentData;
+            TextColor = parameter.TextColor;
             Font = parameter.Font;
             Mode = parameter.Mode;
             JustifyLast = parameter.JustifyLast;
@@ -77,6 +91,8 @@ public sealed class JustificationParameter : ShapeParameterBase
         public void ApplyTo(JustificationParameter parameter)
         {
             parameter.Text = Text;
+            parameter.SegmentData = SegmentData;
+            parameter.TextColor = TextColor;
             parameter.Font = Font;
             parameter.Mode = Mode;
             parameter.JustifyLast = JustifyLast;
@@ -94,6 +110,22 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
 #endif
 {
     private ID2D1CommandList? output;
+    private string? cachedText;
+    private string? cachedSegmentData;
+    private SegmentLayout? cachedSegments;
+
+    private SegmentLayout GetSegments()
+    {
+        string? text = parameter.Text;
+        string data = parameter.SegmentData;
+        if (cachedSegments is null || cachedText != text || cachedSegmentData != data)
+        {
+            cachedSegments = SegmentLayout.Read(data, text);
+            cachedText = text;
+            cachedSegmentData = data;
+        }
+        return cachedSegments;
+    }
     public ID2D1Image Output => output ?? throw new InvalidOperationException("Update must run first.");
     public void Update(TimelineItemSourceDescription time)
     {
@@ -105,6 +137,7 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
         ID2D1SolidColorBrush? brush = null;
         ID2D1Image? previousTarget = null;
         var layouts = new List<IDWriteTextLayout>();
+        var segmentBrushes = new Dictionary<uint, ID2D1SolidColorBrush>();
         Exception? updateFailure = null;
         ID2D1CommandList? pending = null;
         try
@@ -112,31 +145,14 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
             factory = DWriteCreateFactory<IDWriteFactory>();
             format = factory.CreateTextFormat(parameter.Font, FontWeight.Normal, FontStyle.Normal, FontStretch.Normal, size);
             format.WordWrapping = WordWrapping.NoWrap;
-            var parts = Justification.SplitLines(parameter.Text ?? "");
-            var lines = new List<Line>();
-            foreach (var part in parts)
-            {
-                var layout = factory.CreateTextLayout(part.Text, format, 100000, size * 2);
-                layouts.Add(layout);
-                var metrics = layout.ClusterMetrics;
-                if (metrics.Any(m => m.IsRightToLeft)) throw new NotSupportedException("RTL text is not supported by this prototype.");
-                int offset = 0;
-                var clusters = new List<Cluster>();
-                var boundaries = StringInfo.ParseCombiningCharacters(part.Text).Append(part.Text.Length).ToHashSet();
-                foreach (var metric in metrics)
-                {
-                    int end = offset + metric.Length;
-                    if (end > part.Text.Length || !boundaries.Contains(end)) throw new NotSupportedException("Shaping cluster splits a grapheme.");
-                    clusters.Add(new Cluster(part.Text.Substring(offset, metric.Length), metric.Width));
-                    offset = end;
-                }
-                if (offset != part.Text.Length) throw new InvalidOperationException("Incomplete cluster coverage.");
-                lines.Add(new Line(part.Text, clusters, part.Break));
-            }
+            var segments = GetSegments();
+            var (lines, runs) = PrepareSegments(factory, format, size, segments, layouts);
             var result = Justification.Calculate(lines, parameter.Mode, width, parameter.JustifyLast, max);
-            for (int i = 0; i < lines.Count; i++)
+            for (int i = 0; i < runs.Count; i++)
             {
-                if (result.Lines[i].Adjustment == 0) continue;
+                var run = runs[i];
+                double adjustment = result.Lines[run.Row].Adjustment;
+                if (adjustment == 0 || run.Clusters.Length < 2) continue;
                 var layout1 = layouts[i].QueryInterface<IDWriteTextLayout1>();
                 Exception? spacingFailure = null;
                 try
@@ -147,9 +163,9 @@ cleanupHook?.Invoke("layout1-use");
 #endif
 
                     int start = 0;
-                    foreach (var cluster in lines[i].Clusters.Take(Math.Max(0, lines[i].Clusters.Count - 1)))
+                    foreach (var cluster in run.Clusters.Take(run.Clusters.Length - 1))
                     {
-                        layout1.SetCharacterSpacing(0, (float)result.Lines[i].Adjustment, 0, new TextRange(start, cluster.Text.Length));
+                        layout1.SetCharacterSpacing(0, (float)adjustment, 0, new TextRange(start, cluster.Text.Length));
                         start += cluster.Text.Length;
                     }
                 }
@@ -164,7 +180,13 @@ cleanupHook?.Invoke("layout1");
                     System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(spacingFailure).Throw();
             }
             var dc = devices.DeviceContext;
-            brush = dc.CreateSolidColorBrush(new Color(1f, 1f, 1f, 1f));
+            var globalColor = parameter.TextColor;
+            brush = dc.CreateSolidColorBrush(new Color(globalColor.R / 255f, globalColor.G / 255f,
+                globalColor.B / 255f, globalColor.A / 255f));
+            foreach (uint color in segments.Groups.Where(s => s.Color.HasValue).Select(s => s.Color!.Value).Distinct())
+                segmentBrushes.Add(color, dc.CreateSolidColorBrush(new Color(
+                    ((color >> 16) & 255) / 255f, ((color >> 8) & 255) / 255f,
+                    (color & 255) / 255f, (color >> 24) / 255f)));
             previousTarget = dc.Target;
             var next = dc.CreateCommandList();
             Exception? failure = null;
@@ -180,7 +202,31 @@ afterBegin?.Invoke(dc);
 #endif
 
                 dc.Clear(null);
-                for (int i = 0; i < layouts.Count; i++) dc.DrawTextLayout(new Vector2(0, i * size * 1.3f), layouts[i], brush);
+                var originalTransform = dc.Transform;
+                try
+                {
+                    for (int i = 0; i < runs.Count; i++)
+                    {
+                        var run = runs[i];
+                        var segment = run.Segment;
+                        var origin = new Vector2((float)(result.Lines[run.Row].Positions[run.FirstCluster] + segment.X),
+                            run.Row * size * 1.3f + (float)segment.Y);
+                        var currentBrush = segment.Color is uint color ? segmentBrushes[color] : brush;
+                        if (segment.Rotation == 0 && segment.ScaleX == 1 && segment.ScaleY == 1)
+                        {
+                            dc.Transform = originalTransform;
+                            dc.DrawTextLayout(origin, layouts[i], currentBrush);
+                        }
+                        else
+                        {
+                            dc.Transform = Matrix3x2.CreateScale((float)segment.ScaleX, (float)segment.ScaleY) *
+                                Matrix3x2.CreateRotation((float)(segment.Rotation * Math.PI / 180)) *
+                                Matrix3x2.CreateTranslation(origin) * originalTransform;
+                            dc.DrawTextLayout(Vector2.Zero, layouts[i], currentBrush);
+                        }
+                    }
+                }
+                finally { dc.Transform = originalTransform; }
                 drawing = false;
                 dc.EndDraw().CheckError();
             }
@@ -230,6 +276,7 @@ cleanupHook?.Invoke(stage);
         }
         Release(previousTarget, "target");
         Release(brush, "brush");
+        foreach (var colorBrush in segmentBrushes.Values) Release(colorBrush, "segment brush");
         foreach (var layout in layouts) Release(layout, "layout");
         Release(format, "format");
         Release(factory, "factory");
@@ -280,6 +327,75 @@ cleanupHook?.Invoke("old-output");
 
         }
     }
+    private sealed record SegmentRun(int Row, int FirstCluster, Cluster[] Clusters, TextSegment Segment);
+
+    private static (List<Line> Lines, List<SegmentRun> Runs) PrepareSegments(
+        IDWriteFactory factory, IDWriteTextFormat format, float size, SegmentLayout segments, List<IDWriteTextLayout> layouts)
+    {
+        var parts = Justification.SplitLines(segments.Text);
+        var lines = new List<Line>();
+        var runs = new List<SegmentRun>();
+        int lineStart = 0;
+        int segmentIndex = 0;
+        for (int row = 0; row < parts.Count; row++)
+        {
+            var part = parts[row];
+            var clusters = new List<Cluster>();
+            while (segmentIndex < segments.Groups.Length &&
+                   segments.Groups[segmentIndex].Start < lineStart + part.Text.Length)
+            {
+                var segment = segments.Groups[segmentIndex++];
+                string content = segments.Text.Substring(segment.Start, segment.Length);
+                var layout = factory.CreateTextLayout(content, format, 100000, size * 2);
+                layouts.Add(layout);
+                var measured = MeasureClusters(content, layout);
+                runs.Add(new(row, clusters.Count, measured, segment));
+                clusters.AddRange(measured);
+            }
+            lines.Add(new Line(part.Text, clusters, part.Break));
+            lineStart += part.Text.Length + 1;
+        }
+        return (lines, runs);
+    }
+
+    internal static Vector2[] Preview(JustificationParameter parameter, SegmentLayout segments, float size)
+    {
+        using var factory = DWriteCreateFactory<IDWriteFactory>();
+        using var format = factory.CreateTextFormat(parameter.Font, FontWeight.Normal, FontStyle.Normal, FontStretch.Normal, size);
+        format.WordWrapping = WordWrapping.NoWrap;
+        var layouts = new List<IDWriteTextLayout>();
+        try
+        {
+            var (lines, runs) = PrepareSegments(factory, format, size, segments, layouts);
+            var result = Justification.Calculate(lines, parameter.Mode, parameter.Width.GetFirstValue(),
+                parameter.JustifyLast, parameter.MaxSpacing.GetFirstValue());
+            return runs.Select(run => new Vector2((float)result.Lines[run.Row].Positions[run.FirstCluster],
+                run.Row * size * 1.3f)).ToArray();
+        }
+        finally
+        {
+            foreach (var layout in layouts) layout.Dispose();
+        }
+    }
+
+    private static Cluster[] MeasureClusters(string text, IDWriteTextLayout layout)
+    {
+        var metrics = layout.ClusterMetrics;
+        if (metrics.Any(m => m.IsRightToLeft)) throw new NotSupportedException("RTL text is not supported by this prototype.");
+        var boundaries = StringInfo.ParseCombiningCharacters(text).Append(text.Length).ToHashSet();
+        var clusters = new List<Cluster>();
+        int offset = 0;
+        foreach (var metric in metrics)
+        {
+            int end = offset + metric.Length;
+            if (end > text.Length || !boundaries.Contains(end)) throw new NotSupportedException("Shaping cluster splits a grapheme.");
+            clusters.Add(new Cluster(text.Substring(offset, metric.Length), metric.Width));
+            offset = end;
+        }
+        if (offset != text.Length) throw new InvalidOperationException("Incomplete cluster coverage.");
+        return clusters.ToArray();
+    }
+
     private static Exception Combine(Exception? first, Exception next) => first switch
     {
         null => next,
