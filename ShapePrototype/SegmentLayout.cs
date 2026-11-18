@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace JustificationShape;
 
 public sealed record TextSegment(int Start, int Length, double X = 0, double Y = 0,
-    double Rotation = 0, double ScaleX = 1, double ScaleY = 1, uint? Color = null)
+    double Rotation = 0, double ScaleX = 1, double ScaleY = 1, uint? Color = null, Guid Id = default)
 {
     internal int End => Start + Length;
     internal bool IsValid => double.IsFinite(X) && Math.Abs(X) <= 100000 &&
@@ -24,6 +24,7 @@ public sealed record SegmentLayout(string Text, TextSegment[] Groups)
         if (string.IsNullOrEmpty(data)) return Cover(text, []);
         var saved = JsonSerializer.Deserialize<SegmentLayout>(data) ?? throw new FormatException("Missing segment layout.");
         saved.Validate();
+        saved = saved with { Groups = saved.Groups.Select(g => g.Id == Guid.Empty ? g with { Id = Guid.NewGuid() } : g).ToArray() };
         if (saved.Text == text) return saved;
 
         // Retain only complete, uniquely identifiable groups. Conflicts fall back to defaults.
@@ -32,8 +33,24 @@ public sealed record SegmentLayout(string Text, TextSegment[] Groups)
         foreach (var group in saved.Groups)
         {
             string value = saved.Text.Substring(group.Start, group.Length);
-            if (UniqueIndex(saved.Text, value) != group.Start) continue;
-            int start = UniqueIndex(text, value);
+            int start = -1;
+            if (UniqueIndex(saved.Text, value) == group.Start)
+                start = UniqueIndex(text, value);
+            if (start < 0)
+            {
+                int lineStart = saved.Text.LastIndexOf('\n', Math.Max(0, group.Start - 1));
+                lineStart = group.Start == 0 ? 0 : lineStart + 1;
+                int end = saved.Text.IndexOf('\n', group.End);
+                if (end < 0) end = saved.Text.Length;
+                string line = saved.Text.Substring(lineStart, end - lineStart);
+                if (UniqueIndex(saved.Text, line) == lineStart)
+                {
+                    int newLine = UniqueIndex(text, line);
+                    bool fullLine = newLine >= 0 && (newLine == 0 || text[newLine - 1] == '\n') &&
+                        (newLine + line.Length == text.Length || text[newLine + line.Length] == '\n');
+                    if (fullLine) start = newLine + group.Start - lineStart;
+                }
+            }
             if (start >= 0 && boundaries.Contains(start) && boundaries.Contains(start + group.Length))
                 candidates.Add(group with { Start = start });
         }
@@ -63,7 +80,7 @@ public sealed record SegmentLayout(string Text, TextSegment[] Groups)
         if (offset <= 0 || offset >= group.Length || !Boundaries(Text).Contains(cut))
             throw new ArgumentException("文字の境界を指定してください。");
         return this with { Groups = [.. Groups.Take(index), group with { Length = offset },
-            group with { Start = cut, Length = group.Length - offset }, .. Groups.Skip(index + 1)] };
+            group with { Start = cut, Length = group.Length - offset, Id = Guid.NewGuid() }, .. Groups.Skip(index + 1)] };
     }
 
     public SegmentLayout SplitCharacters(int index)
@@ -71,7 +88,7 @@ public sealed record SegmentLayout(string Text, TextSegment[] Groups)
         var group = Groups[index];
         var offsets = StringInfo.ParseCombiningCharacters(Text.Substring(group.Start, group.Length)).Append(group.Length).ToArray();
         var pieces = offsets.Zip(offsets.Skip(1), (start, end) =>
-            group with { Start = group.Start + start, Length = end - start });
+            group with { Start = group.Start + start, Length = end - start, Id = start == 0 ? group.Id : Guid.NewGuid() });
         return this with { Groups = [.. Groups.Take(index), .. pieces, .. Groups.Skip(index + 1)] };
     }
 
@@ -81,7 +98,7 @@ public sealed record SegmentLayout(string Text, TextSegment[] Groups)
         if (index + 1 >= Groups.Length || Groups[index + 1].Start != first.End)
             throw new ArgumentException("同じ行の次のグループを結合できます。");
         var next = Groups[index + 1];
-        if (next with { Start = first.Start, Length = first.Length } != first)
+        if (next with { Start = first.Start, Length = first.Length, Id = first.Id } != first)
             throw new ArgumentException("結合するグループの位置・変形・色を揃えてください。");
         return this with { Groups = [.. Groups.Take(index), first with { Length = first.Length + next.Length },
             .. Groups.Skip(index + 2)] };
@@ -93,12 +110,13 @@ public sealed record SegmentLayout(string Text, TextSegment[] Groups)
             throw new FormatException("Invalid segment layout.");
         var boundaries = Boundaries(Text);
         int cursor = 0;
+        var ids = new HashSet<Guid>();
         foreach (var group in Groups)
         {
             while (cursor < Text.Length && Text[cursor] == '\n') cursor++;
             if (group is null || group.Start != cursor || group.Length <= 0 || group.Length > Text.Length - cursor ||
                 !boundaries.Contains(cursor) || !boundaries.Contains(group.End) ||
-                Text.AsSpan(cursor, group.Length).Contains('\n') || !group.IsValid)
+                Text.AsSpan(cursor, group.Length).Contains('\n') || !group.IsValid || (group.Id != Guid.Empty && !ids.Add(group.Id)))
                 throw new FormatException("Invalid text segment.");
             cursor = group.End;
         }
@@ -117,7 +135,7 @@ public sealed record SegmentLayout(string Text, TextSegment[] Groups)
                 if (text[cursor] == '\n') { cursor++; continue; }
                 int newline = text.IndexOf('\n', cursor);
                 int stop = newline < 0 ? end : Math.Min(end, newline);
-                groups.Add(new(cursor, stop - cursor));
+                groups.Add(new(cursor, stop - cursor, Id: Guid.NewGuid()));
                 cursor = stop;
             }
         }

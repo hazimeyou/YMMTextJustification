@@ -84,6 +84,18 @@ static class AdvancedLayoutTests
                 Check(legacy.TextColor == Colors.White && legacy.SegmentData == "" && legacy.Mode == Mode.FixedWidth);
             }),
         };
+        cases = [.. cases, ("stable IDs and unique line duplicate anchors", () =>
+        {
+            var model = SegmentLayout.Read("", "ああ\n別の行").SplitCharacters(0);
+            model.Groups[0] = model.Groups[0] with { X = 19 };
+            var restored = SegmentLayout.Read(model.Save(), "前の行\nああ\n別の行");
+            var first = restored.Groups.Single(g => g.Start == 4);
+            Check(first.X == 19 && first.Id == model.Groups[0].Id);
+            Check(restored.Groups.Select(g => g.Id).Distinct().Count() == restored.Groups.Length);
+            var legacy = SegmentLayout.Read("{\"Text\":\"ab\",\"Groups\":[{\"Start\":0,\"Length\":2}]}", "ab");
+            Check(legacy.Groups.Single().Id != Guid.Empty);
+            Check(SegmentLayout.Read(legacy.Save(), "ab").Groups.Single().Id == legacy.Groups.Single().Id);
+        })];
         int failures = 0;
         foreach (var (name, test) in cases)
         {

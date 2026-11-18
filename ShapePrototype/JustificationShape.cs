@@ -358,7 +358,8 @@ cleanupHook?.Invoke("old-output");
         return (lines, runs);
     }
 
-    internal static Vector2[] Preview(JustificationParameter parameter, SegmentLayout segments, float size)
+    internal sealed record SegmentGeometry(Vector2 Origin, double Width, double Height);
+    internal static SegmentGeometry[] Preview(JustificationParameter parameter, SegmentLayout segments, float size, double? width = null)
     {
         using var factory = DWriteCreateFactory<IDWriteFactory>();
         using var format = factory.CreateTextFormat(parameter.Font, FontWeight.Normal, FontStyle.Normal, FontStretch.Normal, size);
@@ -367,10 +368,9 @@ cleanupHook?.Invoke("old-output");
         try
         {
             var (lines, runs) = PrepareSegments(factory, format, size, segments, layouts);
-            var result = Justification.Calculate(lines, parameter.Mode, parameter.Width.GetFirstValue(),
+            var result = Justification.Calculate(lines, parameter.Mode, width ?? parameter.Width.GetFirstValue(),
                 parameter.JustifyLast, parameter.MaxSpacing.GetFirstValue());
-            return runs.Select(run => new Vector2((float)result.Lines[run.Row].Positions[run.FirstCluster],
-                run.Row * size * 1.3f)).ToArray();
+            return runs.Select(run => new SegmentGeometry(new Vector2((float)result.Lines[run.Row].Positions[run.FirstCluster], run.Row * size * 1.3f), run.Clusters.Sum(c => c.Advance) + result.Lines[run.Row].Adjustment * Math.Max(0, run.Clusters.Length - 1), size * 1.3)).ToArray();
         }
         finally
         {

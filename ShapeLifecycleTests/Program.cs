@@ -345,6 +345,7 @@ static int Run()
   dc.Target=null;
  }
  SegmentEditorTests.Run();
+ AdvancedEditorTests.Run();
  return 0;
 }
 sealed class TestDevices(ID2D1DeviceContext6 context) : IGraphicsDevicesAndContext
