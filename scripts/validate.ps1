@@ -15,6 +15,11 @@ function Invoke-Dotnet([string]$Name, [string[]]$Arguments) {
     Write-Host "PASS $Name"
 }
 try {
+    & pwsh -NoProfile -File (Join-Path $PSScriptRoot '../tests/test-sdk-cache.ps1') *> (Join-Path $results 'sdk-cache-tests.log')
+    if ($LASTEXITCODE -ne 0) { throw 'SDK cache regression failed' }
+    & python tests/test_packaging.py *> (Join-Path $results 'packaging-tests.log')
+    if ($LASTEXITCODE -ne 0) { throw 'Packaging regression failed' }
+    $checks.Add([pscustomobject]@{name='sdk-cache-and-packaging';exitCode=0;status='PASS'})
     Invoke-Dotnet 'release-build' @('build','ShapePrototype','-c','Release','-p:DebugType=None','-p:DebugSymbols=false')
     Invoke-Dotnet 'release-test-build' @('build','ShapeLifecycleTests','-c','ReleaseTest')
     Invoke-Dotnet 'lifecycle' @('run','--project','ShapeLifecycleTests','-c','ReleaseTest','--no-build')

@@ -28,7 +28,9 @@ if a.source_zip is not None:
         data = {n: z.read(n) for n in names}
     if sha(data["ShapePrototype.dll"]) != "601335d95e9079e5a4e8629981993bcd5497cd73e7d32df168b7e9ebbc32d7b1":
         raise SystemExit("R14-A DLL hash mismatch")
-    if data["LICENSE"] != (root / "LICENSE").read_bytes() or b"Copyright (c) 2026 hazimeyou" not in data["LICENSE"]:
+    # Historical reproduction must retain the authenticated archive's license,
+    # independently of later copyright notices added to the current repository.
+    if sha(data["LICENSE"]) != "29a3e0969ed420cf801ba9ed016e5a4f83193e183b7ba6c9a8f042aaed17bd48":
         raise SystemExit("LICENSE mismatch")
 else:
     if a.release_dll is None or a.readme is None:
@@ -40,6 +42,9 @@ else:
         raise SystemExit("MIT copyright missing")
 if a.release_dll is not None:
     data["ShapePrototype.dll"] = a.release_dll.read_bytes()
+    # A new DLL is a current candidate, even when an old source ZIP was supplied.
+    for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+        data[name] = (root / name).read_bytes()
 readme = (a.readme or root / "docs/release/r14c-package-readme.md").read_bytes().replace(b"\r\n", b"\n")
 # R14-C shipped with a single trailing CRLF. Keep the original archive reproducible.
 data["README.md"] = readme.rstrip(b"\n") + b"\r\n" if a.readme is None else readme
