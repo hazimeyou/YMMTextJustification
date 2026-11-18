@@ -1,0 +1,4 @@
+PASS initial output throws
+PASS real ShapeSource Update output=ID2D1CommandList target_null=True
+PASS second update
+PASS double dispose

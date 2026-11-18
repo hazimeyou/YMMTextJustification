@@ -1,0 +1,5 @@
+# R12 保存・復元契約
+
+ShapeParameterBase の既存 GetSharedData と SharedDataStore を使用。Text/Font/Mode/JustifyLastとFontSize/Width/MaxSpacingのAnimation.CopyFromでsnapshotを作成し、コンストラクタで復元する。独立試験では合成データの複数行、全7設定と3 Animationの先頭値、元と復元先・同Storeから複数復元した値の独立性、異種/空Storeで既定値を検証。
+
+これは同一process内のSharedDataStore試験であり、project serialization形式・プロジェクトの保存/再読込・設定型識別のhost契約を証明しない。既存R5 PlainSettings JSONはテストfixtureであり、YMM4の正式保存形式ではない。実際の型不一致・不正なデータと旧project fixtureは未検証。独自serializerは追加しない。

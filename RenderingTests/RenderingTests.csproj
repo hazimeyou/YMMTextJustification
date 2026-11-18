@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><YmmDir Condition="'$(YmmDir)' == ''">$(YMM4_DIR)</YmmDir></PropertyGroup>
+<ItemGroup><Reference Include="$(YmmDir)\Vortice.Direct2D1.dll"/><Reference Include="$(YmmDir)\Vortice.DirectX.dll"/><Reference Include="$(YmmDir)\Vortice.Mathematics.dll"/><Reference Include="$(YmmDir)\SharpGen.Runtime.dll"/><Reference Include="$(YmmDir)\SharpGen.Runtime.COM.dll"/><Compile Include="..\Prototype\Justification.cs" Link="Justification.cs"/></ItemGroup>
+</Project>

@@ -1,0 +1,11 @@
+PASS byte-identical arial.png
+PASS byte-identical fallback.png
+PASS byte-identical fixed.png
+PASS byte-identical long.png
+PASS byte-identical longest.png
+PASS byte-identical mixed.png
+PASS byte-identical normal.png
+PASS byte-identical paragraph.png
+PASS byte-identical punctuation.png
+PASS byte-identical trailing.png
+TOTAL 10 passed 0 failed

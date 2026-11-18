@@ -1,0 +1,5 @@
+# R11-D Output ownership
+
+R11-C は旧wrapper Dispose成功後に新wrapperを outputへ代入。before-output-commit hook失敗時は旧wrapper存続、新wrapper破棄を確認。今回追加した old-output hookは旧wrapperの実Dispose完了直後・代入前にthrowし、旧wrapperと新wrapperの NativePointer=0、Output getterは旧の解放済みwrapperを返すことを確認した。試験は実COM Dispose途中失敗ではない。後続Updateは独立WARP環境で成功したが、ホストによるCOM参照や旧wrapper状態、同じDispose再呼出しの安全性を一般化できない。
+
+新Output公開前に完了した旧Disposeを巻き戻すことはできない。公開順序の変更はホストによるOutput参照期間と失敗時契約が未確認のため、この段階では推測で変更せずNO_GO。旧Outputへの参照とCOM内部参照は区別する。

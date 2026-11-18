@@ -1,0 +1,5 @@
+PASS internal ZIP: exact allowlist, CRC, paths, SHA-256, known-path scan
+ZIP sha256=712adbb8bb55dff437b32e266d4bea2b0db6b54f21cfb8fdc280f95a6e9c3b90
+README.md 1440 206baec2efe3bf2613669bb15ba68daf80bb0de4024cfe74927dce46cedcae9b
+ShapePrototype.dll 31232 8755af97853cae3dc9574466e13d411782ed34a735d8b467c9f4d3c149d2062d
+THIRD_PARTY_NOTICES.md 430 9814aa7fda5b39672b369fd5785ecb882721d5a81f9bbfc4431578b908c4f91f

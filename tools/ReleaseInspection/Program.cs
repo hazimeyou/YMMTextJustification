@@ -1,0 +1,70 @@
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
+using System.Text;
+
+if (args.Length != 2 || args[1] is not ("release" or "test")) throw new ArgumentException("Usage: ReleaseInspection <dll> <release|test>");
+using var stream = File.OpenRead(args[0]);
+using var pe = new PEReader(stream);
+var md = pe.GetMetadataReader();
+var names = md.TypeDefinitions.Select(h => md.GetTypeDefinition(h)).ToArray();
+var source = names.Single(t => md.GetString(t.Name) == "JustificationSource");
+var fields = source.GetFields().Select(h => md.GetString(md.GetFieldDefinition(h).Name)).ToArray();
+var ctors = source.GetMethods().Select(h => md.GetMethodDefinition(h)).Where(m => md.GetString(m.Name) == ".ctor").ToArray();
+var parameters = ctors.Single().GetParameters().Select(h => md.GetParameter(h)).Where(p => p.SequenceNumber != 0).Select(p => md.GetString(p.Name)).ToArray();
+bool friend = md.GetAssemblyDefinition().GetCustomAttributes().Select(h => md.GetCustomAttribute(h)).Any(a => {
+    if (a.Constructor.Kind != HandleKind.MemberReference) return false;
+    var member = md.GetMemberReference((MemberReferenceHandle)a.Constructor);
+    return member.Parent.Kind == HandleKind.TypeReference && md.GetString(md.GetTypeReference((TypeReferenceHandle)member.Parent).Name) == "InternalsVisibleToAttribute";
+});
+var allBytes = File.ReadAllBytes(args[0]);
+bool strings = new[] { "before-target-restore", "before-output-commit", "layout1-use", "source-before-dispose" }.Any(s => allBytes.AsSpan().IndexOf(Encoding.Unicode.GetBytes(s)) >= 0);
+bool hooks = parameters.Any(x => x is "afterBegin" or "testHook" or "cleanupHook") || fields.Any(x => x.Contains("Hook") || x.Contains("afterBegin"));
+bool test = args[1] == "test";
+if (hooks != test || friend != test || strings != test || !names.Any(t => md.GetString(t.Name) == "JustificationPlugin")) throw new Exception($"inspection failed hooks={hooks} friend={friend} strings={strings}");
+Console.WriteLine($"PASS {args[1]} hooks={hooks} friend={friend} injected-user-strings={strings} constructor-parameters={string.Join(",",parameters)}");
+
+// Decode the complete managed method bodies, including two-byte opcodes and switch tables.
+var opcodes = typeof(System.Reflection.Emit.OpCodes).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+    .Where(f => f.FieldType == typeof(System.Reflection.Emit.OpCode))
+    .Select(f => (System.Reflection.Emit.OpCode)f.GetValue(null)!)
+    .ToDictionary(o => unchecked((ushort)o.Value));
+var badNames = new HashSet<string>(StringComparer.Ordinal) { "afterBegin", "testHook", "cleanupHook" };
+int bodyCount = 0, instructions = 0, references = 0;
+foreach (var handle in md.MethodDefinitions) {
+    var method = md.GetMethodDefinition(handle);
+    if (method.RelativeVirtualAddress == 0) continue;
+    bodyCount++;
+    var il = pe.GetMethodBody(method.RelativeVirtualAddress).GetILBytes() ?? throw new BadImageFormatException("missing IL");
+    int i = 0;
+    while (i < il.Length) {
+        ushort code = il[i++];
+        if (code == 0xfe) { if (i >= il.Length) throw new BadImageFormatException("truncated opcode"); code = (ushort)(0xfe00 | il[i++]); }
+        if (!opcodes.TryGetValue(code, out var op)) throw new BadImageFormatException($"unknown opcode {code:x}");
+        instructions++;
+        int len = op.OperandType switch {
+            System.Reflection.Emit.OperandType.InlineNone => 0,
+            System.Reflection.Emit.OperandType.ShortInlineBrTarget or System.Reflection.Emit.OperandType.ShortInlineI or System.Reflection.Emit.OperandType.ShortInlineVar => 1,
+            System.Reflection.Emit.OperandType.InlineVar => 2,
+            System.Reflection.Emit.OperandType.InlineI8 or System.Reflection.Emit.OperandType.InlineR => 8,
+            System.Reflection.Emit.OperandType.InlineSwitch => i + 4 <= il.Length ? checked(4 + 4 * BitConverter.ToInt32(il, i)) : throw new BadImageFormatException("truncated switch"),
+            System.Reflection.Emit.OperandType.InlineBrTarget or System.Reflection.Emit.OperandType.InlineField or System.Reflection.Emit.OperandType.InlineI or System.Reflection.Emit.OperandType.InlineMethod or System.Reflection.Emit.OperandType.InlineSig or System.Reflection.Emit.OperandType.InlineString or System.Reflection.Emit.OperandType.InlineTok or System.Reflection.Emit.OperandType.InlineType or System.Reflection.Emit.OperandType.ShortInlineR => 4,
+            _ => throw new BadImageFormatException($"unsupported operand {op.OperandType}")
+        };
+        if (len < 0 || i + len > il.Length) throw new BadImageFormatException("truncated operand");
+        if (op.OperandType is System.Reflection.Emit.OperandType.InlineMethod or System.Reflection.Emit.OperandType.InlineField or System.Reflection.Emit.OperandType.InlineTok) {
+            int token = BitConverter.ToInt32(il, i);
+            var h = System.Reflection.Metadata.Ecma335.MetadataTokens.EntityHandle(token);
+            if (h.Kind == HandleKind.MethodSpecification) h = md.GetMethodSpecification((MethodSpecificationHandle)h).Method;
+            string n = h.Kind switch {
+                HandleKind.FieldDefinition => md.GetString(md.GetFieldDefinition((FieldDefinitionHandle)h).Name),
+                HandleKind.MethodDefinition => md.GetString(md.GetMethodDefinition((MethodDefinitionHandle)h).Name),
+                HandleKind.MemberReference => md.GetString(md.GetMemberReference((MemberReferenceHandle)h).Name),
+                _ => null
+            };
+            if (n is not null && badNames.Any(name => n.Contains(name, StringComparison.Ordinal))) references++;
+        }
+        i += len;
+    }
+}
+if (test ? references == 0 : references != 0) throw new Exception($"Unexpected known hook IL references: {references}");
+Console.WriteLine($"PASS {args[1]} IL: bodies={bodyCount} instructions={instructions} known-hook-references={references}; MethodSpec target names are inspected, signatures are not");

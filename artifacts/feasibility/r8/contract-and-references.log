@@ -1,0 +1,25 @@
+ASSEMBLY ShapePrototype, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null
+REFERENCE System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a localYmmFile=True 10.0.0.0
+REFERENCE System.Collections, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a localYmmFile=True 10.0.0.0
+REFERENCE YukkuriMovieMaker.Plugin, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null localYmmFile=True 1.0.0.0
+REFERENCE Vortice.Direct2D1, Version=2.1.8.0, Culture=neutral, PublicKeyToken=null localYmmFile=True 2.1.8.0
+REFERENCE System.ComponentModel.Annotations, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a localYmmFile=True 10.0.0.0
+REFERENCE Vortice.Mathematics, Version=1.4.0.0, Culture=neutral, PublicKeyToken=5431ec61a7e925da localYmmFile=True 1.4.0.0
+REFERENCE System.Linq, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a localYmmFile=True 10.0.0.0
+REFERENCE SharpGen.Runtime, Version=2.0.0.0, Culture=neutral, PublicKeyToken=a7c0d43f556c6402 localYmmFile=True 2.0.0.0
+REFERENCE System.Numerics.Vectors, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a localYmmFile=True 10.0.0.0
+TYPE JustificationShape.JustificationPlugin public=True interfaces=YukkuriMovieMaker.Plugin.Shape.IShapePlugin,YukkuriMovieMaker.Plugin.IPlugin
+  CTOR Void .ctor()
+  PROPERTY System.String Name
+  PROPERTY Boolean IsExoShapeSupported
+  PROPERTY Boolean IsExoMaskSupported
+TYPE JustificationShape.JustificationParameter public=True interfaces=System.ComponentModel.INotifyPropertyChanged,System.ComponentModel.INotifyPropertyChanging,System.ComponentModel.INotifyDataErrorInfo,YukkuriMovieMaker.UndoRedo.IUndoRedoable,YukkuriMovieMaker.Commons.IAnimatable,YukkuriMovieMaker.ItemEditor.IEditable,YukkuriMovieMaker.Project.ISharedParameter,YukkuriMovieMaker.Plugin.Shape.IShapeParameter
+  CTOR Void .ctor()
+  CTOR Void .ctor(YukkuriMovieMaker.Project.SharedDataStore)
+  PROPERTY System.String Text
+  PROPERTY System.String Font
+  PROPERTY YukkuriMovieMaker.Commons.Animation FontSize
+  PROPERTY Prototype.Mode Mode
+  PROPERTY YukkuriMovieMaker.Commons.Animation Width
+  PROPERTY YukkuriMovieMaker.Commons.Animation MaxSpacing
+  PROPERTY Boolean JustifyLast

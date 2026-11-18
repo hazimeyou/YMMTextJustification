@@ -1,0 +1,95 @@
+PASS instance independence
+PASS shared data restore and copy
+PASS separate stores
+PASS property notifications
+PASS unknown enum rejected by calculator
+OBS animation first=44 restored=44 fontDeep=False widthDeep=False
+OBS after original=12 restored=44 deep=False
+PASS animation first-value snapshot
+PASS repeated independent updates
+PASS defaults
+PASS independent serialized contract
+TOTAL 9 passed 0 failed
+original type=なし default=48 min=1 max=1000 loop=0 span=0 length=0 values=[44] frames=[] bezierQuadratic=False bezierCount=2
+copy     type=なし default=48 min=1 max=1000 loop=0 span=0 length=0 values=[44] frames=[] bezierQuadratic=False bezierCount=2
+Deep self=True forward=False reverse=False
+PASS R5 minimal reproduction
+PROBE nullFrames=True/True sameValues=False sameValue=False sameBezier=False pointEquals=False deep=False
+PROBE sharedFrame deep=False sameFrames=True
+PASS DeepEquals shared keyframes experiment
+EDIT type=直線移動 default=48 min=1 max=1000 loop=0 span=0 length=0 values=[48] frames=[] bezierQuadratic=False bezierCount=2
+PASS edit lifecycle observation
+parameter start type=なし default=48 min=1 max=1000 loop=0 span=0 length=0 values=[48] frames=[] bezierQuadratic=False bezierCount=2
+insert 0 type=なし default=48 min=1 max=1000 loop=0 span=0 length=0 values=[48] frames=[0] bezierQuadratic=False bezierCount=2
+insert 30 type=なし default=48 min=1 max=1000 loop=0 span=0 length=0 values=[48] frames=[0,30] bezierQuadratic=False bezierCount=2
+insert 60 type=なし default=48 min=1 max=1000 loop=0 span=0 length=0 values=[48] frames=[0,30,60] bezierQuadratic=False bezierCount=2
+parameters type=なし default=48 min=1 max=1000 loop=0 span=0 length=150 values=[48] frames=[0,30,60] bezierQuadratic=False bezierCount=2
+PASS public keyframe update observation
+legacy type=なし default=48 min=1 max=1000 loop=0 span=0 length=0 values=[10,90] frames=[] bezierQuadratic=False bezierCount=2
+PASS legacy from to observation
+original type=直線移動 default=48 min=1 max=1000 loop=0 span=0 length=150 values=[20] frames=[] bezierQuadratic=False bezierCount=2
+copy     type=直線移動 default=48 min=1 max=1000 loop=0 span=0 length=0 values=[20] frames=[] bezierQuadratic=False bezierCount=2
+Deep=False
+eval frame=-1 a=20 b=20
+eval frame=0 a=20 b=20
+eval frame=15 a=20 b=20
+eval frame=30 a=20 b=20
+eval frame=45 a=20 b=20
+eval frame=60 a=20 b=20
+eval frame=90 a=20 b=20
+eval frame=120 a=20 b=20
+eval frame=150 a=20 b=20
+PASS keyframes 0
+original type=直線移動 default=48 min=1 max=1000 loop=0 span=0 length=150 values=[20] frames=[0] bezierQuadratic=False bezierCount=2
+copy     type=直線移動 default=48 min=1 max=1000 loop=0 span=0 length=0 values=[20] frames=[] bezierQuadratic=False bezierCount=2
+Deep=False
+eval frame=-1 a=NaN b=20
+eval frame=0 a=20 b=20
+eval frame=15 a=20 b=20
+eval frame=30 a=20 b=20
+eval frame=45 a=20 b=20
+eval frame=60 a=20 b=20
+eval frame=90 a=20 b=20
+eval frame=120 a=20 b=20
+eval frame=150 a=20 b=20
+PASS keyframes 1
+original type=直線移動 default=48 min=1 max=1000 loop=0 span=0 length=150 values=[20] frames=[0,30] bezierQuadratic=False bezierCount=2
+copy     type=直線移動 default=48 min=1 max=1000 loop=0 span=0 length=0 values=[20] frames=[] bezierQuadratic=False bezierCount=2
+Deep=False
+eval frame=-1 a=NaN b=20
+eval frame=0 a=20 b=20
+eval frame=15 a=20 b=20
+eval frame=30 a=20 b=20
+eval frame=45 a=20 b=20
+eval frame=60 a=20 b=20
+eval frame=90 a=20 b=20
+eval frame=120 a=20 b=20
+eval frame=150 a=20 b=20
+PASS keyframes 2
+original type=直線移動 default=48 min=1 max=1000 loop=0 span=0 length=150 values=[20] frames=[0,30,60] bezierQuadratic=False bezierCount=2
+copy     type=直線移動 default=48 min=1 max=1000 loop=0 span=0 length=0 values=[20] frames=[] bezierQuadratic=False bezierCount=2
+Deep=False
+eval frame=-1 a=NaN b=20
+eval frame=0 a=20 b=20
+eval frame=15 a=20 b=20
+eval frame=30 a=20 b=20
+eval frame=45 a=20 b=20
+eval frame=60 a=20 b=20
+eval frame=90 a=20 b=20
+eval frame=120 a=20 b=20
+eval frame=150 a=20 b=20
+PASS keyframes 3
+original type=直線移動 default=48 min=1 max=1000 loop=0 span=0 length=150 values=[20] frames=[0,30,60,90,120] bezierQuadratic=False bezierCount=2
+copy     type=直線移動 default=48 min=1 max=1000 loop=0 span=0 length=0 values=[20] frames=[] bezierQuadratic=False bezierCount=2
+Deep=False
+eval frame=-1 a=NaN b=20
+eval frame=0 a=20 b=20
+eval frame=15 a=20 b=20
+eval frame=30 a=20 b=20
+eval frame=45 a=20 b=20
+eval frame=60 a=20 b=20
+eval frame=90 a=20 b=20
+eval frame=120 a=20 b=20
+eval frame=150 a=20 b=20
+PASS keyframes 5
+R6 TOTAL 10 passed 0 failed
