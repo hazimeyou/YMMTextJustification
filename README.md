@@ -24,4 +24,4 @@
 
 - R13-A4: Release/Test の分離を維持し、内部配布候補と実機受入計画を準備。
 
-R15 の文字グループ・自由配置・色・保存の詳細は [R15 操作と互換性](docs/release/r15-advanced-layout.md) を参照してください。
+R16 の文字グループ・自由配置・色・保存の詳細は [R15 操作と互換性](docs/release/r15-advanced-layout.md) を参照してください。
