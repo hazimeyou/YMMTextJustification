@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / 'tools/release/r14c-package.py'
@@ -44,8 +45,13 @@ class PackagingTests(unittest.TestCase):
             old_license = z.read('LICENSE')
         self.assertNotEqual(old_license, (ROOT / 'LICENSE').read_bytes())
         self.assertEqual(self.contents()['LICENSE'], old_license)
-        self.assertEqual(hashlib.sha256((self.output / 'YMM4-TextJustification.ymme').read_bytes()).hexdigest(),
-                         'd1901d6ac97ed7025fe624683478347432cf3731c437485af6e1c9d7a44922ae')
+        # Authenticate every original entry; DEFLATE bytes can differ across Python/zlib versions.
+        expected = json.loads((ROOT / 'tests/fixtures/r14c-content-sha256.json').read_text())
+        with zipfile.ZipFile(self.output / 'YMM4-TextJustification.ymme') as z:
+            self.assertEqual({n: hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist()}, expected)
+            print('Historical ZIP metadata:', [(i.filename, i.compress_size, i.flag_bits, i.create_system,
+                                                i.create_version, i.extract_version) for i in z.infolist()])
+        print('Compression runtime:', sys.version.split()[0], zlib.ZLIB_RUNTIME_VERSION)
 
     def test_modified_license_and_extra_file_rejected(self):
         for name, extra in [('bad-license', False), ('extra-file', True)]:
