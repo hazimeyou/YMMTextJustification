@@ -7,7 +7,7 @@ from pathlib import Path
 import zipfile
 
 p = argparse.ArgumentParser()
-p.add_argument("--source-zip", type=Path, required=True)
+p.add_argument("--source-zip", type=Path)
 p.add_argument("--output-dir", type=Path, required=True)
 p.add_argument("--release-dll", type=Path, help="Use a newly inspected Release DLL instead of the R14-A DLL.")
 p.add_argument("--readme", type=Path, help="Instructions for the newly inspected Release DLL.")
@@ -16,19 +16,28 @@ if (a.release_dll is None) != (a.readme is None):
     p.error("--release-dll and --readme must be supplied together")
 root = Path(__file__).resolve().parents[2]
 sha = lambda b: hashlib.sha256(b).hexdigest()
-source = a.source_zip.read_bytes()
-if sha(source) != "87ce3aa2d0d5488d8ce23b4b0978271d78319e512e88e95b25f381c9b362bdd4":
-    raise SystemExit("R14-A source archive hash mismatch")
-allowed = {"ShapePrototype.dll", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md"}
-with zipfile.ZipFile(a.source_zip) as z:
-    names = z.namelist()
-    if len(names) != len(set(names)) or set(names) != allowed or z.testzip() is not None:
-        raise SystemExit("unexpected source structure or CRC")
-    data = {n: z.read(n) for n in names}
-if sha(data["ShapePrototype.dll"]) != "601335d95e9079e5a4e8629981993bcd5497cd73e7d32df168b7e9ebbc32d7b1":
-    raise SystemExit("R14-A DLL hash mismatch")
-if data["LICENSE"] != (root / "LICENSE").read_bytes() or b"Copyright (c) 2026 hazimeyou" not in data["LICENSE"]:
-    raise SystemExit("LICENSE mismatch")
+if a.source_zip is not None:
+    source = a.source_zip.read_bytes()
+    if sha(source) != "87ce3aa2d0d5488d8ce23b4b0978271d78319e512e88e95b25f381c9b362bdd4":
+        raise SystemExit("R14-A source archive hash mismatch")
+    allowed = {"ShapePrototype.dll", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md"}
+    with zipfile.ZipFile(a.source_zip) as z:
+        names = z.namelist()
+        if len(names) != len(set(names)) or set(names) != allowed or z.testzip() is not None:
+            raise SystemExit("unexpected source structure or CRC")
+        data = {n: z.read(n) for n in names}
+    if sha(data["ShapePrototype.dll"]) != "601335d95e9079e5a4e8629981993bcd5497cd73e7d32df168b7e9ebbc32d7b1":
+        raise SystemExit("R14-A DLL hash mismatch")
+    if data["LICENSE"] != (root / "LICENSE").read_bytes() or b"Copyright (c) 2026 hazimeyou" not in data["LICENSE"]:
+        raise SystemExit("LICENSE mismatch")
+else:
+    if a.release_dll is None or a.readme is None:
+        p.error("Fresh CI packaging requires --release-dll and --readme")
+    data = {name: (root / name).read_bytes() for name in ("LICENSE", "THIRD_PARTY_NOTICES.md")}
+    data["ShapePrototype.dll"] = a.release_dll.read_bytes()
+    allowed = {"ShapePrototype.dll", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md"}
+    if b"Copyright (c) 2026 hazimeyou" not in data["LICENSE"]:
+        raise SystemExit("MIT copyright missing")
 if a.release_dll is not None:
     data["ShapePrototype.dll"] = a.release_dll.read_bytes()
 readme = (a.readme or root / "docs/release/r14c-package-readme.md").read_bytes().replace(b"\r\n", b"\n")

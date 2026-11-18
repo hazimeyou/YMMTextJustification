@@ -25,3 +25,5 @@
 - R13-A4: Release/Test の分離を維持し、内部配布候補と実機受入計画を準備。
 
 R16 の文字グループ・自由配置・色・保存の詳細は [R15 操作と互換性](docs/release/r15-advanced-layout.md) を参照してください。
+
+GitHub のビルド・テスト・内部 YMMe と Draft Release の手順は [CI/CD](docs/release/r17-cicd.md) を参照してください。共通 VM 受入は WAITING_FOR_SHARED_VM です。

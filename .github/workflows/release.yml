@@ -1,0 +1,40 @@
+name: Draft release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  validate:
+    uses: ./.github/workflows/ci.yml
+  draft:
+    needs: validate
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: independent-validation
+          path: candidate
+      - name: Create draft prerelease for existing tag
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:RELEASE_TAG
+          if ($tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$') {
+            throw 'Use a version tag such as v0.1.0.'
+          }
+          $manifest = Get-Content candidate/package/manifest.json -Raw | ConvertFrom-Json
+          $file = 'candidate/package/YMM4-TextJustification.ymme'
+          $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne $manifest.ymme_sha256) { throw 'Release asset SHA-256 mismatch' }
+          gh release view $tag --json isDraft *> existing-release.json
+          if ($LASTEXITCODE -eq 0) { throw 'A release already exists for this tag. Review it manually.' }
+          gh release create $tag $file candidate/package/SHA256SUMS.txt --verify-tag --draft --prerelease --title $tag --notes 'Independent validation completed. YMM4 host acceptance is WAITING_FOR_SHARED_VM.'
+          if ($LASTEXITCODE -ne 0) { throw 'Draft release creation failed' }
+

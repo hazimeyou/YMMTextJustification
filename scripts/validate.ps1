@@ -1,0 +1,41 @@
+param([string]$SdkDirectory, [string]$ResultsDirectory = ".ci/results")
+$ErrorActionPreference = 'Stop'
+if ($SdkDirectory) { $env:YMM4_DIR = [IO.Path]::GetFullPath($SdkDirectory) }
+if (!(Test-Path -LiteralPath (Join-Path $env:YMM4_DIR 'YukkuriMovieMaker.Plugin.dll'))) {
+    throw 'Run prepare-sdk.ps1 first, or pass -SdkDirectory.'
+}
+$results = [IO.Path]::GetFullPath($ResultsDirectory)
+New-Item -ItemType Directory -Force $results | Out-Null
+$checks = [Collections.Generic.List[object]]::new()
+function Invoke-Dotnet([string]$Name, [string[]]$Arguments) {
+    & dotnet @Arguments *> (Join-Path $results "$Name.log")
+    $code = $LASTEXITCODE
+    $checks.Add([pscustomobject]@{name=$Name;exitCode=$code;status=$(if($code -eq 0){'PASS'}else{'FAIL'})})
+    if ($code -ne 0) { Get-Content (Join-Path $results "$Name.log") -Tail 30; throw "$Name failed ($code)" }
+    Write-Host "PASS $Name"
+}
+try {
+    Invoke-Dotnet 'release-build' @('build','ShapePrototype','-c','Release','-p:DebugType=None','-p:DebugSymbols=false')
+    Invoke-Dotnet 'release-test-build' @('build','ShapeLifecycleTests','-c','ReleaseTest')
+    Invoke-Dotnet 'lifecycle' @('run','--project','ShapeLifecycleTests','-c','ReleaseTest','--no-build')
+    Invoke-Dotnet 'state' @('run','--project','StateTests','-c','Release')
+    Invoke-Dotnet 'smoke' @('run','--project','ReleaseSmokeTests','-c','Release','-p:DebugType=None','-p:DebugSymbols=false')
+    Invoke-Dotnet 'layout' @('run','--project','Prototype','-c','Release')
+    Invoke-Dotnet 'directwrite' @('run','--project','DirectWriteProbe','-c','Release')
+    Invoke-Dotnet 'render' @('run','--project','RenderHarness','-c','Release','--',(Join-Path $results 'renders'))
+    Invoke-Dotnet 'rendering-tests' @('run','--project','RenderingTests','-c','Release')
+    Invoke-Dotnet 'candidate-build' @('build','ShapePrototype','-c','Release','-t:Rebuild','-p:DebugType=None','-p:DebugSymbols=false')
+    $dll = 'ShapePrototype/bin/Release/net10.0-windows/ShapePrototype.dll'
+    Invoke-Dotnet 'inspect-release' @('run','--project','tools/ReleaseInspection','-c','Release','--',$dll,'release')
+    Invoke-Dotnet 'inspect-test' @('run','--project','tools/ReleaseInspection','-c','Release','--no-build','--','ShapePrototype/bin/ReleaseTest/net10.0-windows/ShapePrototype.dll','test')
+    $package = Join-Path $results 'package'
+    & python tools/release/r14c-package.py --output-dir $package --release-dll $dll --readme docs/release/r15-advanced-layout.md
+    if ($LASTEXITCODE -ne 0) { throw 'YMMe packaging failed' }
+    $hash = (Get-FileHash (Join-Path $package 'YMM4-TextJustification.ymme') -Algorithm SHA256).Hash.ToLowerInvariant()
+    "$hash  YMM4-TextJustification.ymme" | Set-Content -Encoding utf8 (Join-Path $package 'SHA256SUMS.txt')
+    $checks.Add([pscustomobject]@{name='ymme';exitCode=0;status='PASS';sha256=$hash})
+}
+finally {
+    ConvertTo-Json -InputObject @($checks.ToArray()) -Depth 5 | Set-Content -Encoding utf8 (Join-Path $results 'test-results.json')
+}
+
