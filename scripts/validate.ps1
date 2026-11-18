@@ -38,4 +38,3 @@ try {
 finally {
     ConvertTo-Json -InputObject @($checks.ToArray()) -Depth 5 | Set-Content -Encoding utf8 (Join-Path $results 'test-results.json')
 }
-

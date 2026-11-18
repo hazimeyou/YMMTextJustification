@@ -25,4 +25,3 @@ foreach ($name in $required) {
     if (!(Test-Path -LiteralPath (Join-Path $env:YMM4_DIR $name))) { throw "Missing SDK DLL $name" }
 }
 Write-Host 'Verified YMM4 Lite 4.57.0.1 archive and required SDK files.'
-

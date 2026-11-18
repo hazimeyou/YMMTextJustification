@@ -37,4 +37,3 @@ jobs:
           if ($LASTEXITCODE -eq 0) { throw 'A release already exists for this tag. Review it manually.' }
           gh release create $tag $file candidate/package/SHA256SUMS.txt --verify-tag --draft --prerelease --title $tag --notes 'Independent validation completed. YMM4 host acceptance is WAITING_FOR_SHARED_VM.'
           if ($LASTEXITCODE -ne 0) { throw 'Draft release creation failed' }
-

@@ -15,4 +15,3 @@ release.ymlはv*タグを受け、同じ検証で作ったArtifactを取得、ha
 候補のバージョンはtag/Git SHA/hashで追跡。AssemblyVersionは既存のまま。正式公開は別承認。SDK依存不足・WPF環境・test失敗時は各logとtest-results.jsonで原因を確認する。Actions成功と実YMM4受入は別で、VM状態は WAITING_FOR_SHARED_VM。
 
 YMMProjectManagerのrelease.ymlを参考にしたが、latest依存を固定版へ変更し、このrepoのテストと製品出力に適合した。公式plugin案内 https://manjubox.net/ymm4/faq/plugin/how_to_make/ を参照。SDKや第三者の再配布条件は追加確認事項のまま。
-
