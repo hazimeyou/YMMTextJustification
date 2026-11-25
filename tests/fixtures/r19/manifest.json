@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    {
+      "path": "empty.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "purpose": "synthetic editable test input; no personal data",
+      "deletable": true,
+      "regeneration": "committed source bytes; settings-intent.json is a recipe, not a project"
+    },
+    {
+      "path": "long.txt",
+      "sha256": "d8526a179dc3bd074bc731b07e62d48c1f25496b4415737a4b0ed2bd8c3305e9",
+      "purpose": "synthetic editable test input; no personal data",
+      "deletable": true,
+      "regeneration": "committed source bytes; settings-intent.json is a recipe, not a project"
+    },
+    {
+      "path": "multiline.txt",
+      "sha256": "5c57eee62e6727ea8368b8bb60e9b9f764908614e5b0d5faa6e507683a86c10f",
+      "purpose": "synthetic editable test input; no personal data",
+      "deletable": true,
+      "regeneration": "committed source bytes; settings-intent.json is a recipe, not a project"
+    },
+    {
+      "path": "one.txt",
+      "sha256": "c55038b272b109b8bfdb6b59dd1b1048ffa58361caa3d16f56ee881f34ce34f0",
+      "purpose": "synthetic editable test input; no personal data",
+      "deletable": true,
+      "regeneration": "committed source bytes; settings-intent.json is a recipe, not a project"
+    },
+    {
+      "path": "retention.txt",
+      "sha256": "8c4f235b7fe964c20a23d13b3a6a4ed15f1a8e8cbfdeda8e684d4084d0c06985",
+      "purpose": "synthetic editable test input; no personal data",
+      "deletable": true,
+      "regeneration": "committed source bytes; settings-intent.json is a recipe, not a project"
+    },
+    {
+      "path": "settings-intent.json",
+      "sha256": "bb7da953694ff84b727122b7d7aae05a814f152d80390508b0bf1727ab6ae0dd",
+      "purpose": "synthetic editable test input; no personal data",
+      "deletable": true,
+      "regeneration": "committed source bytes; settings-intent.json is a recipe, not a project"
+    },
+    {
+      "path": "short.txt",
+      "sha256": "4581444a28eac3f19127840669f9a7a95abf450d800cb363b1e76a314a1d93b1",
+      "purpose": "synthetic editable test input; no personal data",
+      "deletable": true,
+      "regeneration": "committed source bytes; settings-intent.json is a recipe, not a project"
+    },
+    {
+      "path": "unicode.txt",
+      "sha256": "1fb018d68f28f0a603e60989ee48e78f10ca0085775b772f9ed1768efd94e9af",
+      "purpose": "synthetic editable test input; no personal data",
+      "deletable": true,
+      "regeneration": "committed source bytes; settings-intent.json is a recipe, not a project"
+    }
+  ]
+}

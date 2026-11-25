@@ -2,6 +2,8 @@
 
 状態は WAITING_FOR_SHARED_VM。YMMTestLabManager の API やキュー形式との結合はこの資料に含めない。
 
+最新の候補ピン、120秒単位の17シナリオ、合成入力、証拠と承認条件は [R19受入依頼](r19/request.md) を参照。以下の45〜60分見積りは旧来の手動計画であり、一つのRunとして実行しない。
+
 対象は通常の YMM4 文字均等配置プラグイン。開発参照は YMM4 Lite 4.57.0.1、Plugin API 1.0.0.0、.NET 10 / WPF。実ホストの動作確認は受入時に行う。候補 DLL と YMMe のハッシュは R16 検証結果を参照。
 
 ShapePrototype.dll が直接または SDK 経由で使う Vortice.Direct2D1、Vortice.Direct3D11、Vortice.DXGI、Vortice.DirectX、Vortice.Mathematics、SharpGen.Runtime/COM、YukkuriMovieMaker.Plugin/Controls と .NET/WPF はホストの依存解決で確認する。SDK DLL は候補に同梱しない。エディターの独立プレビューは WARP を使用する。

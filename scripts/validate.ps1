@@ -15,6 +15,9 @@ function Invoke-Dotnet([string]$Name, [string[]]$Arguments) {
     Write-Host "PASS $Name"
 }
 try {
+    & python tests/test_acceptance_preparation.py *> (Join-Path $results 'acceptance-preparation-tests.log')
+    if ($LASTEXITCODE -ne 0) { throw 'Acceptance preparation regression failed' }
+    $checks.Add([pscustomobject]@{name='acceptance-preparation';exitCode=0;status='PASS'})
     & pwsh -NoProfile -File (Join-Path $PSScriptRoot '../tests/test-sdk-cache.ps1') *> (Join-Path $results 'sdk-cache-tests.log')
     if ($LASTEXITCODE -ne 0) { throw 'SDK cache regression failed' }
     & python tests/test_packaging.py *> (Join-Path $results 'packaging-tests.log')

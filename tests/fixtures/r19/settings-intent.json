@@ -1,0 +1,57 @@
+{
+  "purpose": "human-input-recipe-not-YMM4-project",
+  "fps": 30,
+  "durationFrames": 120,
+  "font": "Yu Gothic (guest availability must be verified)",
+  "fontSize": 32,
+  "modeValues": {
+    "Normal": 0,
+    "LongestLine": 1,
+    "FixedWidth": 2,
+    "FirstLine": 3
+  },
+  "width": 400,
+  "maxSpacing": 100,
+  "justifyLast": true,
+  "groups": [
+    "今日は",
+    "とても",
+    "いい天気です"
+  ],
+  "transformSecondGroup": {
+    "x": 20,
+    "y": -10,
+    "rotation": 30,
+    "scaleX": 1.5,
+    "scaleY": 0.75
+  },
+  "colors": {
+    "globalBefore": "#FF00FFFF",
+    "individual": "#FFFF0000",
+    "globalAfter": "#FF00FF00"
+  },
+  "animation": {
+    "property": "Width",
+    "type": "直線移動",
+    "length": 120,
+    "fps": 30,
+    "keyFrames": [
+      0,
+      60,
+      119
+    ],
+    "controlValues": [
+      400,
+      500,
+      600
+    ],
+    "sampleFrames": [
+      0,
+      30,
+      60,
+      90,
+      119
+    ],
+    "hostEvaluation": "NOT_RUN; compare values/rendering before and after actual reload"
+  }
+}

@@ -1,0 +1,3 @@
+# Acceptance hashes refer to exact UTF-8/LF synthetic input bytes on every checkout.
+tests/fixtures/r19/** -text
+docs/acceptance/r19/** text eol=lf
