@@ -39,7 +39,11 @@ jobs:
           $file = 'candidate/package/YMM4-TextJustification.ymme'
           $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($hash -ne $manifest.ymme_sha256) { throw 'Release asset SHA-256 mismatch' }
+          $notes = 'candidate/package/RELEASE-NOTES.md'
+          if ((Get-Content -LiteralPath $notes -TotalCount 1).Trim() -ne "# YMMTextJustification $($tag.Substring(1))") {
+            throw 'Release notes version does not match the tag.'
+          }
           gh release view $tag --json isDraft *> existing-release.json
           if ($LASTEXITCODE -eq 0) { throw 'A release already exists for this tag. Review it manually.' }
-          gh release create $tag $file candidate/package/SHA256SUMS.txt --verify-tag --draft --prerelease --title $tag --notes 'Preview candidate. Independent validation completed. Standard-text effect host acceptance, project reload and video export remain unverified. See README included in the YMMe. Review these gates before publication.'
+          gh release create $tag $file candidate/package/SHA256SUMS.txt --verify-tag --draft --prerelease --title $tag --notes-file $notes
           if ($LASTEXITCODE -ne 0) { throw 'Draft release creation failed' }

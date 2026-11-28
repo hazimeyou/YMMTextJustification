@@ -4,6 +4,11 @@ if ($Version) {
     if ($Version -notmatch '^v?([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?)$') { throw 'Invalid release version' }
     $Version = $Matches[1]
 }
+$releaseNotesPath = Join-Path $PSScriptRoot '../docs/release/r22-release-notes.md'
+$releaseNotesHeading = (Get-Content -LiteralPath $releaseNotesPath -TotalCount 1).Trim()
+if ($Version -and $releaseNotesHeading -ne "# YMMTextJustification $Version") {
+    throw 'Release notes version does not match the requested version. Update the release notes before tagging.'
+}
 if ($SdkDirectory) { $env:YMM4_DIR = [IO.Path]::GetFullPath($SdkDirectory) }
 if (!(Test-Path -LiteralPath (Join-Path $env:YMM4_DIR 'YukkuriMovieMaker.Plugin.dll'))) {
     throw 'Run prepare-sdk.ps1 first, or pass -SdkDirectory.'
@@ -45,6 +50,7 @@ try {
     $hash = (Get-FileHash (Join-Path $package 'YMM4-TextJustification.ymme') -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  YMM4-TextJustification.ymme" | Set-Content -Encoding utf8 (Join-Path $package 'SHA256SUMS.txt')
     $checks.Add([pscustomobject]@{name='ymme';exitCode=0;status='PASS';sha256=$hash})
+    Copy-Item -LiteralPath $releaseNotesPath -Destination (Join-Path $package 'RELEASE-NOTES.md')
 }
 finally {
     ConvertTo-Json -InputObject @($checks.ToArray()) -Depth 5 | Set-Content -Encoding utf8 (Join-Path $results 'test-results.json')
