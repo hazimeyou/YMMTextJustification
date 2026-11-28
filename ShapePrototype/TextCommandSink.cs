@@ -17,7 +17,15 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
 {
     internal List<GlyphRunMetrics> Runs { get; } = [];
     internal string? Unsupported { get; private set; }
+    internal bool UsedGlyphMap { get; private set; }
+    internal bool HasUnspecifiedImageRectangle { get; private set; }
     private Matrix3x2 transform = Matrix3x2.Identity;
+    private Matrix3x2 parentTransform = Matrix3x2.Identity;
+    private bool hasDrawn;
+    private int depth;
+    private int imageVisits;
+    private readonly HashSet<IntPtr> imagePath = [];
+    private readonly Dictionary<IntPtr, GlyphCharacterMap> characterMaps = [];
     private int runIndex;
     private int totalCharacters;
     private void Reject(string reason) => Unsupported ??= reason;
@@ -29,13 +37,19 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
     public void SetTextRenderingParams(IDWriteRenderingParams value) { if (context is not null) context.TextRenderingParams = value; }
     public void SetTransform(ref Matrix3x2 value)
     {
-        transform = value;
-        if (value.M11 != 1 || value.M22 != 1 || value.M12 != 0 || value.M21 != 0 || !float.IsFinite(value.M31) || !float.IsFinite(value.M32)) Reject("回転・拡大済みの描画命令");
-        if (context is not null) context.Transform = value;
+        transform = value * parentTransform;
+        if (transform.M11 <= 0 || transform.M22 <= 0 || !float.IsFinite(transform.M11) || !float.IsFinite(transform.M22) ||
+            transform.M12 != 0 || transform.M21 != 0 || !float.IsFinite(transform.M31) || !float.IsFinite(transform.M32)) Reject("回転・反転・不正な描画行列");
+        if (context is not null) context.Transform = transform;
     }
     public void SetPrimitiveBlend(PrimitiveBlend value) { if (context is not null) context.PrimitiveBlend = value; }
     public void SetUnitMode(UnitMode value) { if (value != UnitMode.Dips) Reject("ピクセル単位の描画"); if (context is not null) context.UnitMode = value; }
-    public void Clear(Color4? color) { if (color is { A: > 0 }) Reject("背景を含む描画"); context?.Clear(color); }
+    public void Clear(Color4? color)
+    {
+        if (color is { A: > 0 }) Reject("背景を含む描画");
+        if (hasDrawn) Reject("描画途中のクリア");
+        // An initial transparent clear of a nested list must not erase preceding sibling lists.
+    }
 
     public void DrawGlyphRun(Vector2 origin, GlyphRun glyphs, GlyphRunDescription description, ID2D1Brush brush, MeasuringMode mode)
     {
@@ -51,28 +65,39 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
 
     private void ProcessGlyphRun(Vector2 origin, GlyphRun glyphs, GlyphRunDescription description, ID2D1Brush brush, MeasuringMode mode)
     {
-        if (glyphs.Indices is { Length: 0 } && description?.Text?.All(c => c is '\r' or '\n') == true) return;
+        if (glyphs.Indices is { Length: 0 }) return;
+        hasDrawn = true;
         if (context is not null)
         {
             var plan = plans![runIndex++];
             // The wrapper here borrows FontFace. Do not Dispose this managed GlyphRun: doing so would release the borrowed face.
             var adjusted = new GlyphRun { FontFace = glyphs.FontFace, FontEmSize = glyphs.FontEmSize, Indices = glyphs.Indices,
-                Advances = plan.Advances, Offsets = glyphs.Offsets, BidiLevel = glyphs.BidiLevel, IsSideways = glyphs.IsSideways };
-            context.DrawGlyphRun(origin + new Vector2(plan.Shift, 0), adjusted, description, brush, mode);
+                Advances = plan.Advances.Select(x => x / transform.M11).ToArray(), Offsets = glyphs.Offsets, BidiLevel = glyphs.BidiLevel, IsSideways = glyphs.IsSideways };
+            context.DrawGlyphRun(origin + new Vector2(plan.Shift / transform.M11, 0), adjusted, description, brush, mode);
             return;
         }
         if (Runs.Count >= 10000) { Reject("描画命令数の上限"); return; }
         if (glyphs.IsSideways || glyphs.BidiLevel != 0) { Reject("縦書き・双方向文字"); return; }
-        if (description is null || string.IsNullOrEmpty(description.Text) || description.ClusterMap == IntPtr.Zero)
-        { Reject("文字クラスタ情報なし"); return; }
-        string text = description.Text;
+        bool hasDescription = description is not null && !string.IsNullOrEmpty(description.Text) && description.ClusterMap != IntPtr.Zero;
+        string? text = hasDescription ? description!.Text : null;
+        if (!hasDescription)
+        {
+            if (glyphs.FontFace is null) { Reject("フォント情報なし"); return; }
+            if (!characterMaps.TryGetValue(glyphs.FontFace.NativePointer, out var mapForFace))
+                characterMaps.Add(glyphs.FontFace.NativePointer, mapForFace = new GlyphCharacterMap(glyphs.FontFace));
+            text = mapForFace.Read(glyphs);
+            if (text is null) { Reject("文字情報のない未対応字形"); return; }
+            UsedGlyphMap = true;
+        }
+        if (text is null) { Reject("文字クラスタ情報なし"); return; }
         if (text.Length > 100000 - totalCharacters) { Reject("文字数の上限"); return; }
         totalCharacters += text.Length;
         if (glyphs.Indices is null || glyphs.Indices.Length == 0 || glyphs.Advances is null ||
             glyphs.Advances.Length != glyphs.Indices.Length || glyphs.Advances.Any(x => !float.IsFinite(x) || x < 0) ||
             !float.IsFinite(origin.X) || !float.IsFinite(origin.Y)) { Reject("未対応の字形情報"); return; }
         var map = new short[text.Length];
-        Marshal.Copy(description.ClusterMap, map, 0, map.Length);
+        if (hasDescription) Marshal.Copy(description!.ClusterMap, map, 0, map.Length);
+        else for (int i = 0; i < map.Length; i++) map[i] = unchecked((short)i);
         if (map[0] != 0 || map.Any(x => (ushort)x >= glyphs.Indices.Length)) { Reject("未対応のクラスタ対応"); return; }
         var boundaries = StringInfo.ParseCombiningCharacters(text).ToHashSet();
         var ends = new List<int>();
@@ -82,19 +107,70 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
             if (map[i] != map[i - 1] && boundaries.Contains(i)) { ends.Add(i); ends.Add((ushort)map[i]); }
         }
         ends.Add(text.Length); ends.Add(glyphs.Indices.Length);
-        Runs.Add(new(Vector2.Transform(origin, transform), text, description.TextPosition, (float[])glyphs.Advances.Clone(), ends.ToArray()));
+        var advances = glyphs.Advances.Select(x => x * transform.M11).ToArray();
+        if (advances.Any(x => !float.IsFinite(x))) { Reject("描画幅の上限"); return; }
+        Runs.Add(new(Vector2.Transform(origin, transform), text, description?.TextPosition ?? 0, advances, ends.ToArray()));
     }
 
     public void DrawLine(Vector2 a, Vector2 b, ID2D1Brush brush, float width, ID2D1StrokeStyle style) => Reject("線の装飾");
     public void DrawGeometry(ID2D1Geometry geometry, ID2D1Brush brush, float width, ID2D1StrokeStyle style) => Reject("輪郭の装飾");
     public void DrawRectangle(RawRectF rect, ID2D1Brush brush, float width, ID2D1StrokeStyle style) => Reject("矩形の装飾");
     public void DrawBitmap(ID2D1Bitmap bitmap, RawRectF? destination, float opacity, InterpolationMode interpolation, RawRectF? source, Matrix4x4? perspective) => Reject("画像化された文字");
-    public void DrawImage(ID2D1Image image, Vector2? offset, RawRectF? rectangle, InterpolationMode interpolation, CompositeMode composite) => Reject("入れ子画像・先行エフェクト");
+    public void DrawImage(ID2D1Image image, Vector2? offset, RawRectF? rectangle, InterpolationMode interpolation, CompositeMode composite)
+    {
+        // The pinned wrapper represents a native null optional rectangle as a zero rectangle.
+        if ((rectangle is { } area && !area.Equals(default(RawRectF))) || composite != CompositeMode.SourceOver) { Reject("切り抜き・特殊合成の入れ子画像"); return; }
+        HasUnspecifiedImageRectangle = true;
+        if (++imageVisits > 4096 || depth >= 8 || !imagePath.Add(image.NativePointer)) { Reject("入れ子画像の上限・循環"); return; }
+        try
+        {
+            using var commands = image.QueryInterfaceOrNull<ID2D1CommandList>();
+            if (commands is null) { Reject("画像化された文字・先行エフェクト"); return; }
+            var oldParent = parentTransform;
+            var oldTransform = transform;
+            bool oldDrawn = hasDrawn;
+            using var factory = context?.Factory;
+            using var state = factory?.CreateDrawingStateBlock();
+            var oldBlend = context?.PrimitiveBlend;
+            var oldUnit = context?.UnitMode;
+            if (state is not null) context!.SaveDrawingState(state);
+            parentTransform = Matrix3x2.CreateTranslation(offset ?? Vector2.Zero) * oldTransform;
+            transform = parentTransform;
+            hasDrawn = false;
+            depth++;
+            Exception? failure = null;
+            try
+            {
+                if (context is not null) context.Transform = transform;
+                commands.Stream(this).CheckError();
+            }
+            catch (Exception ex) { failure = ex; }
+            finally
+            {
+                depth--;
+                parentTransform = oldParent;
+                transform = oldTransform;
+                hasDrawn = oldDrawn || hasDrawn;
+                void Restore(Action action) { try { action(); } catch (Exception ex) { failure = failure is null ? ex : new AggregateException(failure, ex); } }
+                if (state is not null) Restore(() => context!.RestoreDrawingState(state));
+                if (oldBlend is { } blend) Restore(() => context!.PrimitiveBlend = blend);
+                if (oldUnit is { } unit) Restore(() => context!.UnitMode = unit);
+            }
+            if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        }
+        finally { imagePath.Remove(image.NativePointer); }
+    }
     public void DrawGdiMetafile(ID2D1GdiMetafile metafile, Vector2? offset) => Reject("メタファイル");
     public void FillMesh(ID2D1Mesh mesh, ID2D1Brush brush) => Reject("メッシュ");
     public void FillOpacityMask(ID2D1Bitmap mask, ID2D1Brush brush, RawRectF? destination, RawRectF? source) => Reject("画像マスク");
     public void FillGeometry(ID2D1Geometry geometry, ID2D1Brush brush, ID2D1Brush opacityBrush) => Reject("図形化された文字");
-    public void FillRectangle(RawRectF rect, ID2D1Brush brush) => Reject("背景・下線の装飾");
+    public void FillRectangle(RawRectF rect, ID2D1Brush brush)
+    {
+        if (brush.Opacity == 0) return;
+        using var solid = brush.QueryInterfaceOrNull<ID2D1SolidColorBrush>();
+        if (solid is not null && solid.Color.A == 0) return;
+        Reject("背景・下線の装飾");
+    }
     public void PushAxisAlignedClip(RawRectF rect, AntialiasMode mode) => Reject("クリッピング");
     public void PushLayer(ref LayerParameters1 parameters, ID2D1Layer layer) => Reject("描画レイヤー");
     public void PopAxisAlignedClip() { }

@@ -29,8 +29,8 @@ static void Run(string? evidenceDirectory) {
  var description=new EffectDescription(time,new DrawDescription(Vector3.Zero,Vector2.Zero,Vector2.One,Vector3.Zero,Matrix4x4.Identity,Vortice.Direct2D1.InterpolationMode.Linear,1,false,[]),0,1,0,1);
  int passed=0;
  void Check(bool condition,string name) {if(!condition) throw new Exception(name); Console.WriteLine("PASS "+name);passed++;}
- ID2D1CommandList Input(string value,string font="Yu Gothic",bool underline=false,bool colored=false) {
-  using var format=factory.CreateTextFormat(font,FontWeight.Normal,FontStyle.Normal,FontStretch.Normal,40);
+ ID2D1CommandList Input(string value,string font="Yu Gothic",bool underline=false,bool colored=false,bool metadataFree=false,float fontSize=40) {
+  using var format=factory.CreateTextFormat(font,FontWeight.Normal,FontStyle.Normal,FontStretch.Normal,fontSize);
   format.WordWrapping=WordWrapping.NoWrap;
   using var layout=factory.CreateTextLayout(value,format,1000,500);
   if(underline) layout.SetUnderline(true,new TextRange(0,value.Length));
@@ -38,7 +38,7 @@ static void Run(string? evidenceDirectory) {
   using var red=dc.CreateSolidColorBrush(new Color4(1,0,0,1));
   if(colored && value.Length>1) {layout.SetDrawingEffect(red,new TextRange(1,1));layout.SetFontFamilyName("Arial",new TextRange(1,1));}
   var image=dc.CreateCommandList(); using var previous=dc.Target;var transform=dc.Transform;
-  try {dc.Target=image;dc.Transform=Matrix3x2.Identity;dc.BeginDraw();dc.DrawTextLayout(Vector2.Zero,layout,white);dc.EndDraw().CheckError();image.Close().CheckError();return image;}
+  try {dc.Target=image;dc.Transform=Matrix3x2.Identity;dc.BeginDraw();if(metadataFree){using var renderer=new MetadataFreeRenderer(dc,white);layout.Draw(IntPtr.Zero,renderer,0,0);}else dc.DrawTextLayout(Vector2.Zero,layout,white);dc.EndDraw().CheckError();image.Close().CheckError();return image;}
   catch {image.Dispose();throw;} finally {dc.Target=previous;dc.Transform=transform;}
  }
  TextJustificationEffect Settings() {var e=new TextJustificationEffect{Mode=Mode.FixedWidth};e.Width.SetFirstValue(400);e.MaxSpacing.SetFirstValue(500);return e;}
@@ -98,7 +98,55 @@ static void Run(string? evidenceDirectory) {
  using(var input=Input("AB")) using(var nested=dc.CreateCommandList()) {
   dc.Target=nested;dc.BeginDraw();dc.DrawImage(input);dc.EndDraw().CheckError();dc.Target=null;nested.Close().CheckError();
   var effect=Settings();using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(nested);processor.Update(description);
-  Check(processor.Output.NativePointer==nested.NativePointer && effect.Label.Contains("未適用"),"nested image is unchanged, never guessed from pixels");
+  Check(processor.Output.NativePointer!=nested.NativePointer && effect.Label.Contains("適用済み") && dc.GetImageLocalBounds(processor.Output).Right>395,"nested glyph command list is reflowed");
+ }
+ foreach(var value in new[]{"今日はとてもいい天気です\n短い行","春は桜、夏は海。\n秋には紅葉、冬には雪。","ASCII 123\nAB"}) {
+  using var plain=Input(value,metadataFree:true);using var nested=dc.CreateCommandList();
+  dc.Target=nested;dc.BeginDraw();dc.Clear(null);dc.DrawImage(plain,new Vector2(20,10));dc.EndDraw().CheckError();dc.Target=null;nested.Close().CheckError();
+  var effect=Settings();effect.Width.SetFirstValue(600);effect.KeepPunctuation=true;using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(nested);processor.Update(description);
+  var original=dc.GetImageLocalBounds(nested);var changed=dc.GetImageLocalBounds(processor.Output);
+  Check(effect.Label.Contains("字形ベース") && changed.Right>590 && changed.Top==original.Top && changed.Bottom==original.Bottom,"native-format nested glyphs without text metadata reflow, size unchanged");
+ }
+ using(var text=Input("今日はとてもいい天気です\n青い空に白い雲が浮かんでいます\n窓を開けると、涼しい風が入ってきました\n少し散歩に出かけよう",font:"Meiryo",metadataFree:true,fontSize:34))
+ using(var empty=dc.CreateCommandList()) using(var composed=dc.CreateCommandList()) using(var transparent=dc.CreateSolidColorBrush(new Color4(0,0,0,0))) {
+  dc.Target=empty;dc.BeginDraw();dc.Clear(null);dc.EndDraw().CheckError();dc.Target=null;empty.Close().CheckError();
+  dc.Target=composed;dc.BeginDraw();dc.DrawImage(empty);dc.DrawImage(text);dc.FillRectangle(new Vortice.RawRectF(0,0,1000,250),transparent);dc.EndDraw().CheckError();dc.Target=null;composed.Close().CheckError();
+  var effect=Settings();effect.Mode=Mode.LongestLine;effect.KeepPunctuation=true;using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(composed);processor.Update(description);
+  Check(effect.Label.Contains("字形ベース") && !Pixels(composed).SequenceEqual(Pixels(processor.Output)),"reported Meiryo 34px plain text: composed lists, no text metadata, transparent bounds, longest-line spacing");
+ }
+ using(var input=Input("ABC",metadataFree:true)) using(var nested=dc.CreateCommandList()) {
+  dc.Target=nested;dc.BeginDraw();dc.DrawImage(input,new Vector2(15,5));dc.EndDraw().CheckError();dc.Target=null;nested.Close().CheckError();
+  var effect=Settings();effect.MaxSpacing.SetFirstValue(0);using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(nested);processor.Update(description);
+  Check(Pixels(nested).SequenceEqual(Pixels(processor.Output)),"flattened translated native-format image has identical pixels at zero spacing");
+ }
+ using(var first=Input("海。",metadataFree:true)) using(var second=Input("山、空",metadataFree:true)) using(var nested=dc.CreateCommandList()) {
+  dc.Target=nested;dc.BeginDraw();dc.Transform=Matrix3x2.CreateScale(.75f)*Matrix3x2.CreateTranslation(10,15);dc.DrawImage(first);dc.DrawImage(second,new Vector2(0,100));dc.EndDraw().CheckError();dc.Target=null;dc.Transform=Matrix3x2.Identity;nested.Close().CheckError();
+  var effect=Settings();effect.MaxSpacing.SetFirstValue(0);using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(nested);processor.Update(description);
+  Check(effect.Label.Contains("適用済み") && Pixels(nested).SequenceEqual(Pixels(processor.Output)),"nested scale and sibling draw state preserved at zero spacing");
+  effect.MaxSpacing.SetFirstValue(500);processor.Update(description);Check(dc.GetImageLocalBounds(processor.Output).Right>400,"fixed width accounts for nested scale");
+ }
+ foreach(var unsupported in new[]{"e\u0301","कर्म"}) {
+  using var input=Input(unsupported,metadataFree:true);var effect=Settings();using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(input);processor.Update(description);
+  Check(processor.Output.NativePointer==input.NativePointer && effect.Label.Contains("未適用"),"unknown metadata-free glyphs are not split or guessed");
+ }
+ using(var input=Input("ABC")) using(var cropped=dc.CreateCommandList()) {
+  dc.Target=cropped;dc.BeginDraw();dc.DrawImage(input,Vector2.Zero,new Vortice.RawRectF(0,0,30,50),Vortice.Direct2D1.InterpolationMode.Linear,CompositeMode.SourceOver);dc.EndDraw().CheckError();dc.Target=null;cropped.Close().CheckError();
+  var effect=Settings();using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(cropped);processor.Update(description);
+  Check(processor.Output.NativePointer==cropped.NativePointer && effect.Label.Contains("未適用"),"explicit nonempty crop keeps original input");
+ }
+ using(var input=Input("ABC")) using(var cropped=dc.CreateCommandList()) {
+  dc.Target=cropped;dc.BeginDraw();dc.DrawImage(input,Vector2.Zero,new Vortice.RawRectF(),Vortice.Direct2D1.InterpolationMode.Linear,CompositeMode.SourceOver);dc.EndDraw().CheckError();dc.Target=null;cropped.Close().CheckError();
+  var effect=Settings();using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(cropped);processor.Update(description);
+  Check(processor.Output.NativePointer==cropped.NativePointer,"empty clipped source never reveals hidden glyphs");
+ }
+ using(var input=Input("ABC")) {
+  var lists=new List<ID2D1CommandList>();
+  try {
+   ID2D1Image current=input;
+   for(int i=0;i<10;i++){var list=dc.CreateCommandList();lists.Add(list);dc.Target=list;dc.BeginDraw();dc.DrawImage(current);dc.EndDraw().CheckError();dc.Target=null;list.Close().CheckError();current=list;}
+   var effect=Settings();using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(current);processor.Update(description);
+   Check(processor.Output.NativePointer==current.NativePointer && effect.Label.Contains("上限"),"deep nested images stop at bounded traversal");
+  }finally {foreach(var list in lists)list.Dispose();}
  }
  foreach(var font in new[]{"Yu Gothic","Arial","MS Mincho"}) {
   using var input=Input("ABC",font);var effect=Settings();using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(input);processor.Update(description);
@@ -129,7 +177,7 @@ static void Run(string? evidenceDirectory) {
   using(var restored=dc.Target) Check(failed && old==processor.Output.NativePointer && restored?.NativePointer==sentinel.NativePointer,"real render failure retains old output and restores borrowed target");
   dc.Target=null;processor.SetInput(good);processor.Update(description);Check(effect.Label.Contains("適用済み"),"redraw after real Direct2D failure");
  }
- using(var fonts=factory.GetSystemFontCollection(false)) {
+ foreach(bool withoutMetadata in new[]{false,true}) using(var fonts=factory.GetSystemFontCollection(false)) {
   if(!fonts.FindFamilyName("Arial",out int familyIndex)) throw new Exception("Arial missing");
   using var family=fonts.GetFontFamily(familyIndex);using var font=family.GetFirstMatchingFont(FontWeight.Normal,FontStretch.Normal,FontStyle.Normal);
   using var face=font.CreateFontFace();using var input=dc.CreateCommandList();using var brush=dc.CreateSolidColorBrush(new Color4(1,1,1,1));
@@ -138,12 +186,12 @@ static void Run(string? evidenceDirectory) {
    System.Runtime.InteropServices.Marshal.Copy(new short[]{0,1},0,map,2);
    var glyphs=new GlyphRun{FontFace=face,FontEmSize=40,Indices=face.GetGlyphIndices([65,66]),Advances=[30,30],Offsets=new GlyphOffset[2]};
    var text=new GlyphRunDescription{LocaleName="en-us",Text="AB",TextPosition=0,ClusterMap=map};
-   dc.Target=input;dc.BeginDraw();dc.DrawGlyphRun(new(0,40),glyphs,text,brush,Vortice.DCommon.MeasuringMode.Natural);dc.EndDraw().CheckError();dc.Target=null;input.Close().CheckError();
+   dc.Target=input;dc.BeginDraw();if(withoutMetadata)dc.DrawGlyphRun(new(0,40),glyphs,brush,Vortice.DCommon.MeasuringMode.Natural);else dc.DrawGlyphRun(new(0,40),glyphs,text,brush,Vortice.DCommon.MeasuringMode.Natural);dc.EndDraw().CheckError();dc.Target=null;input.Close().CheckError();
    var effect=Settings();using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(input);processor.Update(description);
    var before=face.AddRef();face.Release();
    for(int i=0;i<100;i++)processor.Update(description);
    var after=face.AddRef();face.Release();
-   Check(before==after,$"callback font-face COM reference count stable after 100 updates ({before}->{after})");
+   Check(before==after,$"callback font-face COM reference count stable after 100 updates ({before}->{after}) withoutMetadata={withoutMetadata}");
   }finally {System.Runtime.InteropServices.Marshal.FreeHGlobal(map);}
  }
  if(evidenceDirectory is not null) {
@@ -165,4 +213,10 @@ static void Run(string? evidenceDirectory) {
 sealed class TestDevices(ID2D1DeviceContext6 context) : IGraphicsDevicesAndContext {
  public ID2D1DeviceContext6 DeviceContext=>context;
  public D3DDevices D3D=>throw new NotSupportedException(); public DXGIDevices DXGI=>throw new NotSupportedException(); public D2DDevices D2D=>throw new NotSupportedException(); public MFDevices MF=>throw new NotSupportedException(); public CacheProvider CacheProvider=>throw new NotSupportedException(); public IGraphicsDevicesAndContext CreateContext()=>throw new NotSupportedException(); public void Dispose(){}
+}
+sealed class MetadataFreeRenderer(ID2D1DeviceContext6 context,ID2D1Brush brush) : TextRendererBase {
+ public override void DrawGlyphRun(IntPtr clientContext,float x,float y,Vortice.DCommon.MeasuringMode mode,GlyphRun glyphs,GlyphRunDescription description,SharpGen.Runtime.IUnknown effect) {
+  try {if(glyphs.Indices is {Length:>0})context.DrawGlyphRun(new Vector2(x,y),glyphs,brush,mode);}
+  finally {glyphs.Dispose();}
+ }
 }

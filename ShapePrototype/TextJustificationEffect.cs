@@ -56,6 +56,11 @@ internal sealed class TextJustificationProcessor(ID2D1DeviceContext6 context, Te
         using var analysis = new TextCommandSink();
         commands.Stream(analysis).CheckError();
         if (analysis.Unsupported is { } reason) { PassThrough("未適用：" + reason); return description.DrawDescription; }
+        if (analysis.HasUnspecifiedImageRectangle)
+        {
+            var bounds = context.GetImageLocalBounds(input);
+            if (bounds.Left >= bounds.Right || bounds.Top >= bounds.Bottom) { PassThrough("文字なし"); return description.DrawDescription; }
+        }
         List<GlyphRunPlan> plans;
         try
         {
@@ -111,7 +116,7 @@ internal sealed class TextJustificationProcessor(ID2D1DeviceContext6 context, Te
         }
         var previous = output;
         output = pending;
-        effect.Status = "適用済み";
+        effect.Status = analysis.UsedGlyphMap ? "適用済み：字形ベース" : "適用済み";
         previous?.Dispose();
         return description.DrawDescription;
     }

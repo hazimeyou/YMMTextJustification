@@ -1,5 +1,7 @@
 # 標準テキスト向け均等配置エフェクト
 
+これはR21時点の記録です。入れ子描画と文字情報なしの入力への追加対応は[R22修正記録](../acceptance/r22-native-text-recovery.md)を参照してください。
+
 ## 実装範囲
 
 `TextJustificationEffect`を既存ShapePrototype.dllへ追加。既存の図形登録・計算器・保存プロパティを維持する。追加のSDK DLL参照・NuGet依存はない。配置計算は既存`Prototype.Justification.Calculate`を直接使う。
