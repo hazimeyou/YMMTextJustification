@@ -4,12 +4,18 @@ on:
     tags: ['v*']
 permissions:
   contents: read
+concurrency:
+  group: draft-release-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   validate:
     uses: ./.github/workflows/ci.yml
+    with:
+      release_version: ${{ github.ref_name }}
   draft:
     needs: validate
     runs-on: windows-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -35,5 +41,5 @@ jobs:
           if ($hash -ne $manifest.ymme_sha256) { throw 'Release asset SHA-256 mismatch' }
           gh release view $tag --json isDraft *> existing-release.json
           if ($LASTEXITCODE -eq 0) { throw 'A release already exists for this tag. Review it manually.' }
-          gh release create $tag $file candidate/package/SHA256SUMS.txt --verify-tag --draft --prerelease --title $tag --notes 'Independent validation completed. YMM4 host acceptance is WAITING_FOR_SHARED_VM.'
+          gh release create $tag $file candidate/package/SHA256SUMS.txt --verify-tag --draft --prerelease --title $tag --notes 'Preview candidate. Independent validation completed. Standard-text effect host acceptance, project reload and video export remain unverified. See README included in the YMMe. Review these gates before publication.'
           if ($LASTEXITCODE -ne 0) { throw 'Draft release creation failed' }
