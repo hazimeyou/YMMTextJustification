@@ -12,7 +12,7 @@ static class ConfigurationTests
   void Test(string name, Action action) {try {action(); Console.WriteLine("PASS R12 "+name);pass++;} catch(Exception e) {Console.WriteLine("FAIL R12 "+name+" "+e.GetType().Name+": "+e.Message);fail++;}}
   void Check(bool value, string message) {if(!value) throw new Exception(message);}
   Test("SDK editor metadata",()=>{
-   var names=new Dictionary<string,(string,string)> { ["Text"]=("テキスト","TextEditorAttribute"),["Font"]=("フォント","FontComboBoxAttribute"),["FontSize"]=("サイズ","AnimationSliderAttribute"),["Mode"]=("配置基準","EnumComboBoxAttribute"),["Width"]=("指定幅","AnimationSliderAttribute"),["MaxSpacing"]=("最大間隔","AnimationSliderAttribute"),["JustifyLast"]=("段落最終行も均等配置","ToggleSliderAttribute") };
+   var names=new Dictionary<string,(string,string)> { ["Text"]=("テキスト","TextEditorAttribute"),["Font"]=("フォント","FontComboBoxAttribute"),["FontSize"]=("サイズ","AnimationSliderAttribute"),["Mode"]=("配置基準","EnumComboBoxAttribute"),["Width"]=("指定幅","AnimationSliderAttribute"),["MaxSpacing"]=("最大間隔","AnimationSliderAttribute"),["JustifyLast"]=("最終行も揃える","ToggleSliderAttribute") };
    foreach(var (name,expected) in names) {var p=typeof(JustificationParameter).GetProperty(name)!; var attrs=p.GetCustomAttributes().ToArray(); Check(p.GetCustomAttribute<DisplayAttribute>()?.Name==expected.Item1,name+" display");Check(attrs.Any(a=>a.GetType().Name==expected.Item2),name+" editor"); Console.WriteLine($"META {name} type={p.PropertyType.Name} display={expected.Item1} editor={expected.Item2}");}
   });
   Test("existing enum values",()=>{Check((int)Mode.Normal==0 && (int)Mode.LongestLine==1 && (int)Mode.FixedWidth==2,"enum ordinals");});

@@ -29,11 +29,11 @@ public sealed class JustificationParameter : ShapeParameterBase
     private string font = "Yu Gothic";
     private Mode mode = Mode.LongestLine;
     private bool justifyLast;
+    private bool keepPunctuation;
     private string segmentData = "";
     private System.Windows.Media.Color textColor = System.Windows.Media.Colors.White;
 
-    [Display(Name="文字グループ")]
-    [SegmentEditor]
+    // Kept for saved projects and internal editing, intentionally absent from the settings UI.
     public string SegmentData { get => segmentData; set => Set(ref segmentData, value ?? ""); }
 
     [Display(Name="全体の文字色")]
@@ -53,8 +53,10 @@ public sealed class JustificationParameter : ShapeParameterBase
     public Animation Width { get; } = new(400, 0, 10000);
     [Display(Name="最大間隔", Description="均等配置によって文字間に追加する間隔の上限です。")][AnimationSlider("F1", "px", 0, 100)]
     public Animation MaxSpacing { get; } = new(100, 0, 1000);
-    [Display(Name="段落最終行も均等配置")][ToggleSlider]
+    [Display(Name="最終行も揃える", Description="空行で区切られた各段落の最終行も均等配置します。")][ToggleSlider]
     public bool JustifyLast { get => justifyLast; set => Set(ref justifyLast, value); }
+    [Display(Name="句読点を離さない", Description="、。！？などの前後には追加の文字間隔を入れません。元のフォントの余白は残します。")][ToggleSlider]
+    public bool KeepPunctuation { get => keepPunctuation; set => Set(ref keepPunctuation, value); }
     public override IShapeSource CreateShapeSource(IGraphicsDevicesAndContext devices) => new JustificationSource(devices, this);
     public override IEnumerable<string> CreateShapeItemExoFilter(int index, ExoOutputDescription desc) => [];
     public override IEnumerable<string> CreateMaskExoFilter(int index, ExoOutputDescription desc, ShapeMaskExoOutputDescription mask) => [];
@@ -70,6 +72,7 @@ public sealed class JustificationParameter : ShapeParameterBase
         public string Font { get; set; } = "Yu Gothic";
         public Mode Mode { get; set; }
         public bool JustifyLast { get; set; }
+        public bool KeepPunctuation { get; set; }
         public Animation FontSize { get; } = new(48, 1, 1000);
         public Animation Width { get; } = new(400, 0, 10000);
         public Animation MaxSpacing { get; } = new(100, 0, 1000);
@@ -83,6 +86,7 @@ public sealed class JustificationParameter : ShapeParameterBase
             Font = parameter.Font;
             Mode = parameter.Mode;
             JustifyLast = parameter.JustifyLast;
+            KeepPunctuation = parameter.KeepPunctuation;
             FontSize.CopyFrom(parameter.FontSize);
             Width.CopyFrom(parameter.Width);
             MaxSpacing.CopyFrom(parameter.MaxSpacing);
@@ -96,6 +100,7 @@ public sealed class JustificationParameter : ShapeParameterBase
             parameter.Font = Font;
             parameter.Mode = Mode;
             parameter.JustifyLast = JustifyLast;
+            parameter.KeepPunctuation = KeepPunctuation;
             parameter.FontSize.CopyFrom(FontSize);
             parameter.Width.CopyFrom(Width);
             parameter.MaxSpacing.CopyFrom(MaxSpacing);
@@ -146,7 +151,7 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
             format = CreateRenderTextFormat(factory, parameter.Font, size);
             format.WordWrapping = WordWrapping.NoWrap;
             var segments = GetSegments();
-            var (lines, runs) = PrepareSegments(factory, format, size, segments, layouts);
+            var (lines, runs) = PrepareSegments(factory, format, size, segments, layouts, parameter.KeepPunctuation);
             var result = Justification.Calculate(lines, parameter.Mode, width, parameter.JustifyLast, max);
             for (int i = 0; i < runs.Count; i++)
             {
@@ -163,10 +168,13 @@ cleanupHook?.Invoke("layout1-use");
 #endif
 
                     int start = 0;
+                    int clusterIndex = run.FirstCluster;
                     foreach (var cluster in run.Clusters.Take(run.Clusters.Length - 1))
                     {
-                        layout1.SetCharacterSpacing(0, (float)adjustment, 0, new TextRange(start, cluster.Text.Length));
+                        if (lines[run.Row].Clusters[clusterIndex].EligibleAfter)
+                            layout1.SetCharacterSpacing(0, (float)adjustment, 0, new TextRange(start, cluster.Text.Length));
                         start += cluster.Text.Length;
+                        clusterIndex++;
                     }
                 }
                 catch (Exception e) { spacingFailure = e; }
@@ -330,7 +338,7 @@ cleanupHook?.Invoke("old-output");
     private sealed record SegmentRun(int Row, int FirstCluster, Cluster[] Clusters, TextSegment Segment);
 
     private static (List<Line> Lines, List<SegmentRun> Runs) PrepareSegments(
-        IDWriteFactory factory, IDWriteTextFormat format, float size, SegmentLayout segments, List<IDWriteTextLayout> layouts)
+        IDWriteFactory factory, IDWriteTextFormat format, float size, SegmentLayout segments, List<IDWriteTextLayout> layouts, bool keepPunctuation = false)
     {
         var parts = Justification.SplitLines(segments.Text);
         var lines = new List<Line>();
@@ -352,7 +360,7 @@ cleanupHook?.Invoke("old-output");
                 runs.Add(new(row, clusters.Count, measured, segment));
                 clusters.AddRange(measured);
             }
-            lines.Add(new Line(part.Text, clusters, part.Break));
+            lines.Add(SpacingPolicy.Apply(new Line(part.Text, clusters, part.Break), keepPunctuation));
             lineStart += part.Text.Length + 1;
         }
         return (lines, runs);
@@ -368,10 +376,10 @@ cleanupHook?.Invoke("old-output");
         var layouts = new List<IDWriteTextLayout>();
         try
         {
-            var (lines, runs) = PrepareSegments(factory, format, size, segments, layouts);
+            var (lines, runs) = PrepareSegments(factory, format, size, segments, layouts, parameter.KeepPunctuation);
             var result = Justification.Calculate(lines, parameter.Mode, width ?? parameter.Width.GetFirstValue(),
                 parameter.JustifyLast, parameter.MaxSpacing.GetFirstValue());
-            return runs.Select(run => new SegmentGeometry(new Vector2((float)result.Lines[run.Row].Positions[run.FirstCluster], run.Row * size * 1.3f), run.Clusters.Sum(c => c.Advance) + result.Lines[run.Row].Adjustment * Math.Max(0, run.Clusters.Length - 1), size * 1.3)).ToArray();
+            return runs.Select(run => new SegmentGeometry(new Vector2((float)result.Lines[run.Row].Positions[run.FirstCluster], run.Row * size * 1.3f), run.Clusters.Sum(c => c.Advance) + result.Lines[run.Row].Adjustment * lines[run.Row].Clusters.Skip(run.FirstCluster).Take(Math.Max(0, run.Clusters.Length - 1)).Count(c => c.EligibleAfter), size * 1.3)).ToArray();
         }
         finally
         {

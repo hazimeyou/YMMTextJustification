@@ -22,4 +22,5 @@
   </Project>
   <Project Path="ShapePrototype/ShapePrototype.csproj" />
   <Project Path="StateTests/StateTests.csproj" />
+  <Project Path="TextEffectTests/TextEffectTests.csproj" />
 </Solution>

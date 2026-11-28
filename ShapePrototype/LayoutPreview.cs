@@ -24,7 +24,7 @@ internal static class LayoutPreview
         var parameter = new JustificationParameter
         {
             Text = layout.Text, SegmentData = layout.Save(), Font = settings.Font,
-            Mode = settings.Mode, JustifyLast = settings.JustifyLast, TextColor = settings.TextColor
+            Mode = settings.Mode, JustifyLast = settings.JustifyLast, TextColor = settings.TextColor, KeepPunctuation = settings.KeepPunctuation
         };
         parameter.FontSize.SetFirstValue(settings.FontSize.GetFirstValue());
         parameter.MaxSpacing.SetFirstValue(settings.MaxSpacing.GetFirstValue());

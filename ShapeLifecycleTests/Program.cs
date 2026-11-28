@@ -31,6 +31,7 @@ static int Run()
   var parameter=new JustificationParameter();
   var timeline=new TimelineSourceDescription(new System.Drawing.Size(640,480),new YukkuriMovieMaker.Player.Video.FrameTime(0,30),new YukkuriMovieMaker.Player.Video.FrameTime(120,30),30,default,Guid.Empty,Array.Empty<ISceneInfo>());
   var time=new TimelineItemSourceDescription(timeline,0,120,0);
+  TextSpacingTests.Run(host, time);
   var incomplete = new JustificationParameter { Text = "未設定のプレビュー", Font = null! };
   incomplete.FontSize.SetFirstValue(double.NaN);
   var incompleteSegments = SegmentLayout.Read("", incomplete.Text);
