@@ -16,6 +16,9 @@ D3D11CreateDevice(IntPtr.Zero,DriverType.Warp,DeviceCreationFlags.BgraSupport,ne
 using(d3d!) using(var dxgi=d3d!.QueryInterface<IDXGIDevice>()) using(var device=D2D1CreateDevice(dxgi,null)) using(var basic=device.CreateDeviceContext()) using(var dc=basic.QueryInterface<ID2D1DeviceContext6>()) {
  var timeline=new TimelineSourceDescription(new System.Drawing.Size(640,480),new YukkuriMovieMaker.Player.Video.FrameTime(0,30),new YukkuriMovieMaker.Player.Video.FrameTime(120,30),30,default,Guid.Empty,Array.Empty<ISceneInfo>());
  var time=new TimelineItemSourceDescription(timeline,0,120,0);
+ TestUninitializedFontSettings(dc, time);
+ var reportedTimeline=new TimelineSourceDescription(new System.Drawing.Size(640,480),new YukkuriMovieMaker.Player.Video.FrameTime(49,30),new YukkuriMovieMaker.Player.Video.FrameTime(300,30),30,default,Guid.Empty,Array.Empty<ISceneInfo>());
+ TestUninitializedFontSettings(dc, new TimelineItemSourceDescription(reportedTimeline,0,300,0));
  var parameter=new JustificationParameter {Text="長い文章です\n短い行",Font="Yu Gothic"};
  using var source=parameter.CreateShapeSource(new TestDevices(dc));
  source.Update(time); var first=dc.GetImageLocalBounds(source.Output);
@@ -72,6 +75,31 @@ using(d3d!) using(var dxgi=d3d!.QueryInterface<IDXGIDevice>()) using(var device=
     throw new Exception($"Segment colors did not inherit or override correctly: {cyan} -> {lime}");
  Console.WriteLine($"PASS R15 rendered override and inherited colors: {cyan} -> {lime}");
 }
+static void TestUninitializedFontSettings(ID2D1DeviceContext6 dc, TimelineItemSourceDescription time)
+{
+ var expected = new JustificationParameter { Text = "初期化テスト", Font = "Yu Gothic" };
+ using var expectedSource = expected.CreateShapeSource(new TestDevices(dc));
+ expectedSource.Update(time);
+ var expectedBounds = dc.GetImageLocalBounds(expectedSource.Output);
+ foreach (string? font in new string?[] { null, "", "   " })
+ {
+  var parameter = new JustificationParameter { Text = expected.Text, Font = font! };
+  using var source = parameter.CreateShapeSource(new TestDevices(dc));
+  source.Update(time);
+  if (!dc.GetImageLocalBounds(source.Output).Equals(expectedBounds) || parameter.Font != font)
+   throw new Exception("Uninitialized font did not use a non-destructive default.");
+  parameter.FontSize.SetFirstValue(double.NaN);
+  source.Update(time);
+  if (!dc.GetImageLocalBounds(source.Output).Equals(expectedBounds) || !double.IsNaN(parameter.FontSize.GetFirstValue()))
+   throw new Exception("Invalid font size did not use a non-destructive default.");
+  parameter.Font = "Arial";
+  parameter.FontSize.SetFirstValue(72);
+  source.Update(time);
+  if (dc.GetImageLocalBounds(source.Output).Equals(expectedBounds)) throw new Exception("Font settings did not recover.");
+ }
+ Console.WriteLine("PASS empty/null font and NaN size use defaults without rewriting inputs; edits recover");
+}
+
 static (int Red, int Inherited, int Green) CountInk(ID2D1DeviceContext6 dc, ID2D1Image image)
 {
     const int width = 640, height = 480;

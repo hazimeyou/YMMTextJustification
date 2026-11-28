@@ -4,6 +4,17 @@ using Vortice.DirectWrite;
 using static Vortice.DirectWrite.DWrite;
 
 using var factory = DWriteCreateFactory<IDWriteFactory>();
+if (args.Contains("--invalid-font-inputs"))
+{
+ foreach (string? font in new string?[] { null, "", " ", "Yu Gothic", "not-installed-synthetic-font", "bad\0font" })
+ foreach (float size in new[] { 48f, 0f, -1f, float.NaN, float.PositiveInfinity })
+ {
+  try { using var format = factory.CreateTextFormat(font!, FontWeight.Normal, FontStyle.Normal, FontStretch.Normal, size);
+   Console.WriteLine($"FONT_INPUT font={(font is null ? "null" : font.Length == 0 ? "empty" : font == " " ? "space" : font.Contains('\0') ? "nul" : "named")} size={size} result=OK"); }
+  catch (SharpGen.Runtime.SharpGenException e) { Console.WriteLine($"FONT_INPUT font={(font is null ? "null" : font.Length == 0 ? "empty" : font == " " ? "space" : font.Contains('\0') ? "nul" : "named")} size={size} HRESULT=0x{e.HResult:X8}"); }
+ }
+ return;
+}
 foreach(var font in new[]{"Yu Gothic", "Arial"}) foreach(float size in new[]{24f, 48f}) {
  using var format = factory.CreateTextFormat(font, FontWeight.Normal, FontStyle.Normal, FontStretch.Normal, size);
  format.WordWrapping = WordWrapping.NoWrap;

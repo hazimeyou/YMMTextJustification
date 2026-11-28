@@ -31,6 +31,18 @@ static int Run()
   var parameter=new JustificationParameter();
   var timeline=new TimelineSourceDescription(new System.Drawing.Size(640,480),new YukkuriMovieMaker.Player.Video.FrameTime(0,30),new YukkuriMovieMaker.Player.Video.FrameTime(120,30),30,default,Guid.Empty,Array.Empty<ISceneInfo>());
   var time=new TimelineItemSourceDescription(timeline,0,120,0);
+  var incomplete = new JustificationParameter { Text = "未設定のプレビュー", Font = null! };
+  incomplete.FontSize.SetFirstValue(double.NaN);
+  var incompleteSegments = SegmentLayout.Read("", incomplete.Text);
+  var geometry = JustificationSource.Preview(incomplete, incompleteSegments, float.NaN);
+  if (geometry.Length == 0 || geometry.Any(g => !double.IsFinite(g.Width) || !double.IsFinite(g.Height)))
+   throw new Exception("Incomplete font settings produced invalid editor geometry.");
+  var incompletePreview = LayoutPreview.Render(incomplete, incompleteSegments, 400);
+  if (incompletePreview.Image.PixelWidth <= 0 || incompletePreview.Image.PixelHeight <= 0)
+   throw new Exception("Incomplete font settings failed editor rendering.");
+  if (incomplete.Font is not null || !double.IsNaN(incomplete.FontSize.GetFirstValue()))
+   throw new Exception("Editor fallback rewrote incomplete settings.");
+  Console.WriteLine("PASS incomplete font settings render editor preview and geometry without rewriting saved values");
   using var previous=dc.CreateCommandList();
   dc.Target=previous;
   int fault=0;

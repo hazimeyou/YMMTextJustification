@@ -129,7 +129,7 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
     public ID2D1Image Output => output ?? throw new InvalidOperationException("Update must run first.");
     public void Update(TimelineItemSourceDescription time)
     {
-        float size = (float)parameter.FontSize.GetValue(time.ItemPosition.Frame, time.ItemDuration.Frame, time.FPS);
+        float size = RenderFontSize(parameter.FontSize.GetValue(time.ItemPosition.Frame, time.ItemDuration.Frame, time.FPS));
         double width = parameter.Width.GetValue(time.ItemPosition.Frame, time.ItemDuration.Frame, time.FPS);
         double max = parameter.MaxSpacing.GetValue(time.ItemPosition.Frame, time.ItemDuration.Frame, time.FPS);
         IDWriteFactory? factory = null;
@@ -143,7 +143,7 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
         try
         {
             factory = DWriteCreateFactory<IDWriteFactory>();
-            format = factory.CreateTextFormat(parameter.Font, FontWeight.Normal, FontStyle.Normal, FontStretch.Normal, size);
+            format = CreateRenderTextFormat(factory, parameter.Font, size);
             format.WordWrapping = WordWrapping.NoWrap;
             var segments = GetSegments();
             var (lines, runs) = PrepareSegments(factory, format, size, segments, layouts);
@@ -361,8 +361,9 @@ cleanupHook?.Invoke("old-output");
     internal sealed record SegmentGeometry(Vector2 Origin, double Width, double Height);
     internal static SegmentGeometry[] Preview(JustificationParameter parameter, SegmentLayout segments, float size, double? width = null)
     {
+        size = RenderFontSize(size);
         using var factory = DWriteCreateFactory<IDWriteFactory>();
-        using var format = factory.CreateTextFormat(parameter.Font, FontWeight.Normal, FontStyle.Normal, FontStretch.Normal, size);
+        using var format = CreateRenderTextFormat(factory, parameter.Font, size);
         format.WordWrapping = WordWrapping.NoWrap;
         var layouts = new List<IDWriteTextLayout>();
         try
@@ -375,6 +376,22 @@ cleanupHook?.Invoke("old-output");
         finally
         {
             foreach (var layout in layouts) layout.Dispose();
+        }
+    }
+
+    // Editors and deserializers may expose incomplete values before the user can correct them.
+    // Use rendering defaults without changing the saved settings or animation control values.
+    private static float RenderFontSize(double value) =>
+        double.IsFinite(value) && value > 0 && value <= float.MaxValue && (float)value > 0 ? (float)value : 48;
+
+    private static IDWriteTextFormat CreateRenderTextFormat(IDWriteFactory factory, string? font, float size)
+    {
+        string family = string.IsNullOrWhiteSpace(font) || font.Contains('\0') ? "Yu Gothic" : font;
+        try { return factory.CreateTextFormat(family, FontWeight.Normal, FontStyle.Normal, FontStretch.Normal, size); }
+        catch (SharpGen.Runtime.SharpGenException e) when (e.HResult == unchecked((int)0x80070057))
+        {
+            throw new InvalidOperationException(
+                "文字の描画用フォントを作成できませんでした。フォントとサイズを設定し直してください。", e);
         }
     }
 
