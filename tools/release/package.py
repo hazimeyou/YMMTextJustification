@@ -48,7 +48,7 @@ else:
     if a.release_dll is None or a.readme is None:
         p.error("Fresh CI packaging requires --release-dll and --readme")
     data = {name: (root / name).read_bytes() for name in ("LICENSE", "THIRD_PARTY_NOTICES.md")}
-    if b"Copyright (c) 2026 hazimeyou" not in data["LICENSE"]:
+    if "Copyright (c) 2026 はじめよう".encode("utf-8") not in data["LICENSE"]:
         raise SystemExit("MIT copyright missing")
 if a.release_dll is not None:
     data.pop("ShapePrototype.dll", None)  # Historical input must never ship alongside the current DLL.

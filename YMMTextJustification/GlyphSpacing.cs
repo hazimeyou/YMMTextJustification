@@ -48,12 +48,27 @@ internal static class GlyphSpacing
             lines.Add(SpacingPolicy.Apply(new(text, clusters, BreakKind.Explicit), keepPunctuation));
         }
         var layout = TextJustificationCalculator.Calculate(lines, mode, width, justifyLast, maxSpacing);
+        // A video effect has no TextItem alignment property. Recognize a shared line anchor
+        // from the original shaped positions; otherwise preserve the existing left/indent policy.
+        bool SharesAnchor(double fraction) {
+            if (rows.Count < 2) return false;
+            double anchor = runs[rows[0][0]].Origin.X + layout.Lines[0].Width * fraction;
+            for (int row = 1; row < rows.Count; row++)
+                if (Math.Abs(runs[rows[row][0]].Origin.X + layout.Lines[row].Width * fraction - anchor) > .05)
+                    return false;
+            return true;
+        }
+        double alignment = 0;
+        if (!SharesAnchor(0)) {
+            if (SharesAnchor(.5)) alignment = .5;
+            else if (SharesAnchor(1)) alignment = 1;
+        }
         var plans = new GlyphRunPlan[runs.Count];
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
         {
             var row = rows[rowIndex];
             float extra = (float)layout.Lines[rowIndex].Adjustment;
-            float shift = 0;
+            float shift = (float)(-alignment * (layout.Lines[rowIndex].FinalWidth - layout.Lines[rowIndex].Width));
             int clusterIndex = 0;
             foreach (int index in row)
             {

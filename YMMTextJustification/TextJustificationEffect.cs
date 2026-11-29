@@ -53,7 +53,9 @@ internal sealed class TextJustificationProcessor(ID2D1DeviceContext6 context, Te
         if (effect.Mode == Mode.Normal) { PassThrough("通常配置"); return description.DrawDescription; }
         using var commands = input.QueryInterfaceOrNull<ID2D1CommandList>();
         if (commands is null) { PassThrough("未適用：文字描画命令なし"); return description.DrawDescription; }
-        using var analysis = new TextCommandSink();
+        using var geometryFactory = context.Factory;
+        using var decorations = new GlyphDecorations(geometryFactory);
+        using var analysis = new TextCommandSink(decorations: decorations);
         TextCommandStream.Stream(commands, analysis);
         if (analysis.Unsupported is { } reason) { PassThrough("未適用：" + reason); return description.DrawDescription; }
         if (analysis.HasNestedImages)
@@ -71,6 +73,14 @@ internal sealed class TextJustificationProcessor(ID2D1DeviceContext6 context, Te
         catch (NotSupportedException ex) { PassThrough("未適用：" + ex.Message); return description.DrawDescription; }
         catch (ArgumentException) { effect.Status = "入力値エラー"; throw; }
         if (plans.Count == 0) { PassThrough("文字なし"); return description.DrawDescription; }
+        if (decorations.HasCommands) {
+            try {
+                using var outlines = new TextCommandSink(plans: plans, decorations: decorations, collectOutlines: true);
+                TextCommandStream.Stream(commands, outlines);
+                if (!decorations.Resolve()) { PassThrough("未適用：文字に対応しない・曖昧な装飾"); return description.DrawDescription; }
+            }
+            catch (NotSupportedException ex) { PassThrough("未適用：" + ex.Message); return description.DrawDescription; }
+        }
 
         ID2D1CommandList? pending = null;
         using var originalTarget = context.Target;
@@ -88,7 +98,7 @@ internal sealed class TextJustificationProcessor(ID2D1DeviceContext6 context, Te
             pending = context.CreateCommandList();
             context.Target = pending;
             context.BeginDraw(); drawing = true;
-            using var replay = new TextCommandSink(context, plans);
+            using var replay = new TextCommandSink(context, plans, decorations);
             TextCommandStream.Stream(commands, replay);
             drawing = false;
             context.EndDraw().CheckError();
@@ -107,6 +117,7 @@ internal sealed class TextJustificationProcessor(ID2D1DeviceContext6 context, Te
             Attempt(() => context.PrimitiveBlend = originalBlend);
             Attempt(() => context.UnitMode = originalUnit);
             Attempt(() => context.SetTags(tag1, tag2));
+            Attempt(decorations.Dispose); // Recorded command lists retain their own geometry references.
         }
         if (failure is not null)
         {

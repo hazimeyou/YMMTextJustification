@@ -12,7 +12,7 @@ namespace YMMTextJustification;
 
 // Deliberately narrow: only ordinary horizontal glyph commands. Unsupported input is passed through intact.
 // No callback brush, cluster-map pointer or GlyphRun is kept after Stream returns.
-internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IReadOnlyList<GlyphRunPlan>? plans = null)
+internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IReadOnlyList<GlyphRunPlan>? plans = null, GlyphDecorations? decorations = null, bool collectOutlines = false)
     : CallbackBase, ID2D1CommandSink
 {
     internal List<GlyphRunMetrics> Runs { get; } = [];
@@ -28,6 +28,7 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
     private readonly HashSet<IntPtr> imagePath = [];
     private readonly Dictionary<IntPtr, GlyphCharacterMap> characterMaps = [];
     private int runIndex;
+    private int decorationIndex;
     private int totalCharacters;
     private void Reject(string reason) => Unsupported ??= reason;
     public void BeginDraw() { } // Stream brackets callbacks; the processor owns the real drawing session.
@@ -72,6 +73,10 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
     {
         if (glyphs.Indices is { Length: 0 }) return;
         hasDrawn = true;
+        if (collectOutlines) {
+            decorations!.AddGlyph(glyphs, origin, transform, plans![runIndex++]);
+            return;
+        }
         if (context is not null)
         {
             var plan = plans![runIndex++];
@@ -118,7 +123,7 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
     }
 
     public void DrawLine(Vector2 a, Vector2 b, ID2D1Brush brush, float width, ID2D1StrokeStyle style) => Reject("線の装飾");
-    public void DrawGeometry(ID2D1Geometry geometry, ID2D1Brush brush, float width, ID2D1StrokeStyle style) => Reject("輪郭の装飾");
+    public void DrawGeometry(ID2D1Geometry geometry, ID2D1Brush brush, float width, ID2D1StrokeStyle style) => Decoration(geometry, brush, width, style);
     public void DrawRectangle(RawRectF rect, ID2D1Brush brush, float width, ID2D1StrokeStyle style) => Reject("矩形の装飾");
     public void DrawBitmap(ID2D1Bitmap bitmap, RawRectF? destination, float opacity, InterpolationMode interpolation, RawRectF? source, Matrix4x4? perspective) => Reject("画像化された文字");
     public void DrawImage(ID2D1Image image, Vector2? offset, RawRectF? rectangle, InterpolationMode interpolation, CompositeMode composite)
@@ -178,7 +183,17 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
     public void DrawGdiMetafile(ID2D1GdiMetafile metafile, Vector2? offset) => Reject("メタファイル");
     public void FillMesh(ID2D1Mesh mesh, ID2D1Brush brush) => Reject("メッシュ");
     public void FillOpacityMask(ID2D1Bitmap mask, ID2D1Brush brush, RawRectF? destination, RawRectF? source) => Reject("画像マスク");
-    public void FillGeometry(ID2D1Geometry geometry, ID2D1Brush brush, ID2D1Brush opacityBrush) => Reject("図形化された文字");
+    public void FillGeometry(ID2D1Geometry geometry, ID2D1Brush brush, ID2D1Brush opacityBrush) {
+        if (opacityBrush is not null && opacityBrush.NativePointer != IntPtr.Zero) { Reject("不透明度マスク付きの装飾"); return; }
+        Decoration(geometry, brush, null, null);
+    }
+    private void Decoration(ID2D1Geometry geometry, ID2D1Brush brush, float? width, ID2D1StrokeStyle? style) {
+        hasDrawn = true;
+        if (decorations is null || (width is float w && (!float.IsFinite(w) || w < 0))) { Reject("未対応の装飾"); return; }
+        if (collectOutlines) return;
+        if (context is not null) decorations.Draw(decorationIndex++, context, geometry, brush, width, style, transform);
+        else if (!decorations.AddRequest(geometry, transform)) Reject("文字に対応しない輪郭の装飾");
+    }
     public void FillRectangle(RawRectF rect, ID2D1Brush brush)
     {
         if (brush.Opacity == 0) { context?.FillRectangle(rect, brush); return; }
