@@ -1,10 +1,14 @@
 param([string]$SdkDirectory, [string]$ResultsDirectory = ".ci/results", [string]$Version = '')
 $ErrorActionPreference = 'Stop'
+if (!$Version) {
+    $Version = (& dotnet msbuild (Join-Path $PSScriptRoot '../ShapePrototype/ShapePrototype.csproj') -nologo -getProperty:Version | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0) { throw 'Could not evaluate project version' }
+}
 if ($Version) {
     if ($Version -notmatch '^v?([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?)$') { throw 'Invalid release version' }
     $Version = $Matches[1]
 }
-$releaseNotesPath = Join-Path $PSScriptRoot '../docs/release/r22-release-notes.md'
+$releaseNotesPath = Join-Path $PSScriptRoot '../docs/release/v0.1.0-release-notes.md'
 $releaseNotesHeading = (Get-Content -LiteralPath $releaseNotesPath -TotalCount 1).Trim()
 if ($Version -and $releaseNotesHeading -ne "# YMMTextJustification $Version") {
     throw 'Release notes version does not match the requested version. Update the release notes before tagging.'
@@ -42,13 +46,16 @@ try {
     Invoke-Dotnet 'rendering-tests' @('run','--project','RenderingTests','-c','Release')
     Invoke-Dotnet 'candidate-build' @('build','ShapePrototype','-c','Release','-t:Rebuild','-p:DebugType=None','-p:DebugSymbols=false')
     $dll = 'ShapePrototype/bin/Release/net10.0-windows/ShapePrototype.dll'
-    Invoke-Dotnet 'inspect-release' @('run','--project','tools/ReleaseInspection','-c','Release','--',$dll,'release')
+    Invoke-Dotnet 'inspect-release' @('run','--project','tools/ReleaseInspection','-c','Release','--',$dll,'release',$Version)
     Invoke-Dotnet 'inspect-test' @('run','--project','tools/ReleaseInspection','-c','Release','--no-build','--','ShapePrototype/bin/ReleaseTest/net10.0-windows/ShapePrototype.dll','test')
     $package = Join-Path $results 'package'
-    & python tools/release/r14c-package.py --output-dir $package --release-dll $dll --readme docs/release/r21-candidate-readme.md
+    $sourceHead = (& git rev-parse HEAD).Trim()
+    if ($LASTEXITCODE -ne 0 -or $sourceHead -notmatch '^[0-9a-f]{40}$') { throw 'Could not resolve source commit' }
+    & python tools/release/r14c-package.py --output-dir $package --release-dll $dll --readme docs/release/v0.1.0-package-readme.md --version $Version --source-head $sourceHead
     if ($LASTEXITCODE -ne 0) { throw 'YMMe packaging failed' }
-    $hash = (Get-FileHash (Join-Path $package 'YMM4-TextJustification.ymme') -Algorithm SHA256).Hash.ToLowerInvariant()
-    "$hash  YMM4-TextJustification.ymme" | Set-Content -Encoding utf8 (Join-Path $package 'SHA256SUMS.txt')
+    $artifactName = "YMMTextJustification-v$Version.ymme"
+    $hash = (Get-FileHash (Join-Path $package $artifactName) -Algorithm SHA256).Hash.ToLowerInvariant()
+    "$hash  $artifactName" | Set-Content -Encoding utf8 (Join-Path $package 'SHA256SUMS.txt')
     $checks.Add([pscustomobject]@{name='ymme';exitCode=0;status='PASS';sha256=$hash})
     Copy-Item -LiteralPath $releaseNotesPath -Destination (Join-Path $package 'RELEASE-NOTES.md')
 }

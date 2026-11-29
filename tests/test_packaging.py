@@ -26,8 +26,8 @@ class PackagingTests(unittest.TestCase):
         self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
         return result
 
-    def contents(self):
-        archive = self.output / 'YMM4-TextJustification.ymme'
+    def contents(self, artifact_name='YMM4-TextJustification.ymme'):
+        archive = self.output / artifact_name
         manifest = json.loads((self.output / 'manifest.json').read_text())
         self.assertEqual(hashlib.sha256(archive.read_bytes()).hexdigest(), manifest['ymme_sha256'])
         with zipfile.ZipFile(archive) as z:
@@ -93,6 +93,40 @@ class PackagingTests(unittest.TestCase):
 
     def test_incomplete_current_arguments_rejected(self):
         self.run_package('--readme', ROOT / 'README.md', success=False)
+        self.assertFalse(self.output.exists())
+
+    def test_versioned_candidate_records_version_and_commit(self):
+        dll = self.folder / 'release.dll'
+        dll.write_bytes(b'synthetic package input')
+        head = 'a' * 40
+        self.run_package('--release-dll', dll, '--readme', ROOT / 'README.md',
+                         '--version', '0.1.0', '--source-head', head)
+        artifact = 'YMMTextJustification-v0.1.0.ymme'
+        self.assertEqual(self.contents(artifact)['ShapePrototype.dll'], dll.read_bytes())
+        manifest = json.loads((self.output / 'manifest.json').read_text())
+        self.assertEqual(manifest['version'], '0.1.0')
+        self.assertEqual(manifest['artifact'], artifact)
+        self.assertEqual(manifest['sourceHead'], head)
+        self.assertEqual(manifest['purpose'], 'initial-public-candidate-not-published')
+
+    def test_invalid_version_or_commit_rejected_before_output(self):
+        dll = self.folder / 'release.dll'
+        dll.write_bytes(b'synthetic package input')
+        for version, head in [('../escape', 'a' * 40), ('0.1.0', 'short'), ('v0.1.0', 'a' * 40)]:
+            with self.subTest(version=version, head=head):
+                self.run_package('--release-dll', dll, '--readme', ROOT / 'README.md',
+                                 '--version', version, '--source-head', head, success=False)
+                self.assertFalse(self.output.exists())
+
+    def test_legacy_archive_cannot_be_relabeled_as_new_release(self):
+        self.run_package('--source-zip', SOURCE, '--version', '0.1.0', success=False)
+        self.assertFalse(self.output.exists())
+
+    def test_versioned_candidate_requires_source_commit(self):
+        dll = self.folder / 'release.dll'
+        dll.write_bytes(b'synthetic package input')
+        self.run_package('--release-dll', dll, '--readme', ROOT / 'README.md',
+                         '--version', '0.1.0', success=False)
         self.assertFalse(self.output.exists())
 
 

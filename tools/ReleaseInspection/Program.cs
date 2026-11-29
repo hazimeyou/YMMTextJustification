@@ -2,10 +2,36 @@ using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Text;
 
-if (args.Length != 2 || args[1] is not ("release" or "test")) throw new ArgumentException("Usage: ReleaseInspection <dll> <release|test>");
+if (args.Length is not (2 or 3) || args[1] is not ("release" or "test")) throw new ArgumentException("Usage: ReleaseInspection <dll> <release|test> [expected-version]");
 using var stream = File.OpenRead(args[0]);
 using var pe = new PEReader(stream);
 var md = pe.GetMetadataReader();
+if (args.Length == 3)
+{
+    string expected = args[2];
+    if (!System.Text.RegularExpressions.Regex.IsMatch(expected, @"^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$")) throw new ArgumentException("Invalid expected version");
+    string AttributeValue(string attributeName)
+    {
+        foreach (var handle in md.GetAssemblyDefinition().GetCustomAttributes())
+        {
+            var attribute = md.GetCustomAttribute(handle);
+            if (attribute.Constructor.Kind != HandleKind.MemberReference) continue;
+            var member = md.GetMemberReference((MemberReferenceHandle)attribute.Constructor);
+            if (member.Parent.Kind != HandleKind.TypeReference || md.GetString(md.GetTypeReference((TypeReferenceHandle)member.Parent).Name) != attributeName) continue;
+            var value = md.GetBlobReader(attribute.Value);
+            if (value.ReadUInt16() != 1) throw new BadImageFormatException("Invalid assembly attribute");
+            return value.ReadSerializedString() ?? "";
+        }
+        return "";
+    }
+    string fileVersion = AttributeValue("AssemblyFileVersionAttribute");
+    string infoVersion = AttributeValue("AssemblyInformationalVersionAttribute");
+    string numeric = expected.Split('-')[0];
+    if (md.GetAssemblyDefinition().Version != new Version(1, 0, 0, 0) || fileVersion != numeric + ".0" ||
+        !(infoVersion == expected || infoVersion.StartsWith(expected + "+", StringComparison.Ordinal)))
+        throw new Exception($"Version mismatch assembly={md.GetAssemblyDefinition().Version} file={fileVersion} info={infoVersion}");
+    Console.WriteLine($"PASS version product={expected} assembly={md.GetAssemblyDefinition().Version} file={fileVersion} info={infoVersion}");
+}
 var names = md.TypeDefinitions.Select(h => md.GetTypeDefinition(h)).ToArray();
 var source = names.Single(t => md.GetString(t.Name) == "JustificationSource");
 var fields = source.GetFields().Select(h => md.GetString(md.GetFieldDefinition(h).Name)).ToArray();

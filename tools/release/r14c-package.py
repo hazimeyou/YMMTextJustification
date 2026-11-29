@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import zipfile
 
@@ -11,7 +12,15 @@ p.add_argument("--source-zip", type=Path)
 p.add_argument("--output-dir", type=Path, required=True)
 p.add_argument("--release-dll", type=Path, help="Use a newly inspected Release DLL instead of the R14-A DLL.")
 p.add_argument("--readme", type=Path, help="Instructions for the newly inspected Release DLL.")
+p.add_argument("--version", help="Version of a new candidate; legacy reproduction keeps its original name.")
+p.add_argument("--source-head", help="Full source commit SHA for a new candidate.")
 a = p.parse_args()
+if a.version is not None and (a.release_dll is None or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?", a.version)):
+    p.error("--version requires a new Release DLL and a valid release version")
+if a.source_head is not None and (a.version is None or not re.fullmatch(r"[0-9a-f]{40}", a.source_head)):
+    p.error("--source-head requires --version and a full lowercase commit SHA")
+if a.version is not None and a.source_head is None:
+    p.error("A versioned candidate requires --source-head")
 if (a.release_dll is None) != (a.readme is None):
     p.error("--release-dll and --readme must be supplied together")
 root = Path(__file__).resolve().parents[2]
@@ -56,7 +65,8 @@ for name, contents in data.items():
            for marker in markers for encoding in ("utf-8", "utf-16le")):
         raise SystemExit("known profile path found in " + name)
 a.output_dir.mkdir(parents=True, exist_ok=False)
-archive = a.output_dir / "YMM4-TextJustification.ymme"
+archive_name = f"YMMTextJustification-v{a.version}.ymme" if a.version else "YMM4-TextJustification.ymme"
+archive = a.output_dir / archive_name
 with zipfile.ZipFile(archive, "x") as z:
     for name, contents in sorted(data.items()):
         info = zipfile.ZipInfo("YMM4TextJustification/" + name, (2020, 1, 1, 0, 0, 0))
@@ -74,6 +84,9 @@ with zipfile.ZipFile(archive) as z:
         if z.read(n) != data[path.name]:
             raise SystemExit("archive content mismatch: " + n)
 manifest = {n: {"size": len(b), "sha256": sha(b)} for n, b in sorted(data.items())}
-(a.output_dir / "manifest.json").write_text(json.dumps({"purpose": "unverified-internal-test", "files": manifest, "ymme_sha256": sha(archive.read_bytes())}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+report = {"purpose": "initial-public-candidate-not-published" if a.version == "0.1.0" else "unverified-internal-test", "files": manifest, "ymme_sha256": sha(archive.read_bytes())}
+if a.version:
+    report.update({"schemaVersion": 2, "version": a.version, "artifact": archive_name, "sourceHead": a.source_head})
+(a.output_dir / "manifest.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 print("PASS archive CRC, allowlist, contents, source and DLL SHA256, known profile path scan")
 print("YMME_SHA256 " + sha(archive.read_bytes()))
