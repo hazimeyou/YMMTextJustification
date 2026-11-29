@@ -6,9 +6,11 @@ using YukkuriMovieMaker.Controls;
 using YukkuriMovieMaker.Exo;
 using YukkuriMovieMaker.Player.Video;
 using YukkuriMovieMaker.Plugin.Effects;
+using YukkuriMovieMaker.Plugin;
 
 namespace YMMTextJustification;
 
+[PluginDetails(AuthorName = "はじめよう", ContentId = "nc518379")]
 [VideoEffect("YMMTextJustification（文字の均等配置）", ["テキスト"], ["均等割付", "字間"], false, false)]
 public sealed class TextJustificationEffect : VideoEffectBase
 {
