@@ -6,7 +6,6 @@
 
 YMMTextJustificationはMIT Licenseで提供します。著作権表示と許諾条件の全文は、同梱の[LICENSE](LICENSE)を参照してください。
 
-- Copyright (c) 2026 hazimeyou
 - Copyright (c) 2026 はじめよう
 
 本プラグインのMITライセンスは、YMM4本体や第三者のライブラリ、フォント、素材のライセンスを変更するものではありません。
