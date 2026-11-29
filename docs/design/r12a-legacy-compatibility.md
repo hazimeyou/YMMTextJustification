@@ -1,5 +1,0 @@
-# R12-A 旧設定互換性
-
-LEGACY_FIXTURE_UNAVAILABLE。リポジトリ内tracked files、R5/R6/R7/R12 test/artifacts、Git履歴の*.ymmp/*.ymmpx、公式 YukkuriMovieMaker4PluginSamples master tree 110 paths（commit b5d4631762566ba29a7492928ea6d4a5a3d5fff3）、Community master tree 1704 paths（commit a6462c30568f333e16b770a4b56551fa3b294129）を名称で探索。各GitHub API treeはtruncated=false。リポジトリには調査用JSONやテストfixtureがあるが、このプラグインの旧project fixtureではない。公開sampleにはShape sourceがあるが旧projectとは扱わない。探索は内容全件監査ではなく指定名称範囲であり、網羅性は保証しない。
-
-現行合成JSONを再読込する試験は実施したが旧データではない。指定本番project/設定フォルダーは探索していない。旧型識別、欠損時のhost設定、plugin未導入時、過去バージョンmigrationはUNVERIFIED。fixture出典・利用許諾・SDK時点が確認できるまで旧互換をPASSにしない。

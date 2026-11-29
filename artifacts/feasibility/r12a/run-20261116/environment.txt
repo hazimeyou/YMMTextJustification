@@ -1,7 +1,0 @@
-Run ID: run-20261116
-Start HEAD: 590a8aa4cc1e452888c1789c24d3dab858a9f5d0
-Branch: codex/ymm4-text-justification-r12a-persistence-contract
-SDK: .NET 10.0.404; Windows; YMM4 Lite 4.57.0.1; Plugin and Controls assemblies 1.0.0.0.
-SDK public sample tree: b5d4631762566ba29a7492928ea6d4a5a3d5fff3, 110 entries, truncated=false.
-Community tree: a6462c30568f333e16b770a4b56551fa3b294129, 1704 entries, truncated=false.
-All input text/settings are synthetic; YMM4 is not launched; real projects and settings are not read.

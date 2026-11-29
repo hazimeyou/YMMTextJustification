@@ -1,5 +1,0 @@
-# 公開 Animation 契約
-
-対象 YukkuriMovieMaker 4.57.0.1、YukkuriMovieMaker.Plugin assembly 1.0.0.0、.NET SDK 10.0.404。公開 metadata ../../artifacts/feasibility/r7/api.txt。IAnimatable と Animatable は SetKeyFrames(KeyFrames)、SetAnimationParameters(int,int) を公開し、ShapeParameterBase → SharedParameterBase → Animatable の継承関係を確認。Animation は CopyFrom、DeepEquals、Values、KeyFrames、Length、AnimationType、Bezier、GetValue を公開。SharedDataStore は Save(object)、Load<T>()。
-
-公式 sample [ShapePlugin](https://github.com/manju-summoner/YukkuriMovieMaker4PluginSamples/blob/master/YMM4SamplePlugin/Shape/SampleShape/SampleShapePlugin.cs) は sharedData を ShapeParameter の作成に渡し、[ShapeParameter](https://github.com/manju-summoner/YukkuriMovieMaker4PluginSamples/blob/master/YMM4SamplePlugin/Shape/SampleShape/SampleShapeParameter.cs) は Animation の列挙と shared data の使用例を示す。Community の [NumberText](https://github.com/manju-summoner/YukkuriMovieMaker.Plugin.Community/blob/master/YukkuriMovieMaker.Plugin.Community/Shape/NumberText/NumberTextParameter.cs) は snapshot に CopyFrom を使う。これらは host がいつ context を供給するか、DeepEquals の全比較条件、serialization の仕様を明示しない。公開 API の存在、独立実験、host 契約の実証を区別する。

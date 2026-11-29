@@ -1,0 +1,53 @@
+using System.Globalization;
+using Vortice.DirectWrite;
+
+namespace YMMTextJustification;
+
+// YMM4's foreground renderer can omit GlyphRunDescription. Recover only simple cmap-backed
+// Japanese/ASCII and standard Latin ligature glyph identities for spacing, never the user's original text
+// or a serialized replacement. A cmap-backed ligature stays one indivisible spacing cluster.
+internal sealed class GlyphCharacterMap
+{
+    private static readonly int[] CodePoints = Enumerable.Range(0x20, 0x7f - 0x20)
+        .Concat(Enumerable.Range(0x3000, 0x3100 - 0x3000))
+        .Concat(Enumerable.Range(0x3400, 0xa000 - 0x3400))
+        // ff, fi, fl, ffi, ffl and st presentation forms. Do not split a shaped ligature into letters.
+        .Concat(Enumerable.Range(0xfb00, 7))
+        .Concat(Enumerable.Range(0xff01, 0xffef - 0xff01))
+        .Where(c => CharUnicodeInfo.GetUnicodeCategory((char)c) is not
+            (UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark or UnicodeCategory.OtherNotAssigned))
+        .ToArray();
+    private readonly Dictionary<ushort, char> characters = [];
+
+    internal GlyphCharacterMap(IDWriteFontFace face)
+    {
+        var glyphs = face.GetGlyphIndices(CodePoints);
+        var ambiguous = new HashSet<ushort>();
+        for (int i = 0; i < glyphs.Length; i++)
+        {
+            ushort glyph = glyphs[i];
+            if (glyph == 0 || ambiguous.Contains(glyph)) continue;
+            char value = (char)CodePoints[i];
+            if (characters.TryGetValue(glyph, out var previous))
+            {
+                if (SpacingClass(previous) != SpacingClass(value)) { characters.Remove(glyph); ambiguous.Add(glyph); }
+            }
+            else characters.Add(glyph, value);
+        }
+    }
+
+    private static int SpacingClass(char c) => char.IsWhiteSpace(c) ? 2 : "、。，．！？!?：:；;".Contains(c) ? 1 : 0;
+
+    internal string? Read(GlyphRun run)
+    {
+        if (run.Indices is null || run.Advances is null || run.Indices.Length > ushort.MaxValue || run.Indices.Length != run.Advances.Length) return null;
+        var text = new char[run.Indices.Length];
+        for (int i = 0; i < text.Length; i++)
+        {
+            // A zero-advance or displaced glyph could be a combining component. Do not invent its cluster boundary.
+            if (run.Advances[i] <= 0 || !characters.TryGetValue(run.Indices[i], out text[i])) return null;
+            if (run.Offsets is { } offsets && (i >= offsets.Length || offsets[i].AdvanceOffset != 0 || offsets[i].AscenderOffset != 0)) return null;
+        }
+        return new string(text);
+    }
+}

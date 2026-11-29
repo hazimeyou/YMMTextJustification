@@ -5,6 +5,11 @@ on:
     branches: [main]
   workflow_dispatch:
   workflow_call:
+    inputs:
+      release_version:
+        type: string
+        required: false
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -21,9 +26,11 @@ jobs:
           python-version: '3.13'
       - name: Prepare pinned SDK and validate
         shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ inputs.release_version }}
         run: |
           ./scripts/prepare-sdk.ps1
-          ./scripts/validate.ps1
+          ./scripts/validate.ps1 -Version $env:RELEASE_VERSION
       - name: Preserve candidate and results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

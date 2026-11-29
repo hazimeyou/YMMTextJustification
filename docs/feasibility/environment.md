@@ -1,2 +1,0 @@
-# 環境
-Windows 10.0.26300 x64、.NET SDK 10.0.404。YMM4 Lite のローカル DLL を読み取り専用で調査。YukkuriMovieMaker 4.57.0.1、Plugin 1.0.0.0、Controls 1.0.0.0（assembly version）。Windows/WPF、Direct2D/DirectWrite (Vortice) が既存環境にある。YMM4を起動・変更していない。既存の community リポジトリは origin https://github.com/hazimeyou/YukkuriMovieMaker.Plugin.Community 、master、dde4279e2bbaadcbe7444cd694a8c13d7bd9def0、status clean（2026-11-13 調査時）。目的固有の実装先ではないため参照のみ。新規独立ディレクトリを使用し、初期 HEAD はなし。追加パッケージなし。ビルドとコンソールテストは .NET SDK にて実行。

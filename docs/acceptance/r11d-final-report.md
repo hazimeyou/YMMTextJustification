@@ -1,7 +1,0 @@
-# R11-D 最終報告
-
-PARTIAL。R11-C基点の専用worktreeで実ShapeSourceを試験。layout1使用例外とDispose後hook例外が同時発生すると主例外を失う問題を再現し、両方と後続cleanupを保持する局所修正。7 project Releaseおよび計算器39、状態21、DirectWrite、独立Direct2D10回帰成功。
-
-旧Output実Dispose完了直後hookがthrowする場合、旧新wrapperの双方が解放されOutputが解放済みwrapperを指す独立再現が残る。同様にSource.Disposeの実Dispose直後hookでOutputが解放済みwrapperを指す。いずれも実COM Dispose途中失敗ではない。公開順序の見直しはhost参照期間と例外時仕様に影響するため推測で変更していない。hostと実COM途中失敗、Target復元setterの実失敗・遅延エラー検出は未確認。
-
-R12 NO_GO。独立試験で再現可能なOutput所有権の重大な状態不整合が残る。R9-B NOT_READY。本番YMM4起動、ACL・設定変更なし。次工程は旧Output Dispose失敗後の状態を明文化し、host互換を維持するcommit/ownershipの方法を小規模実験とテストで確定する。

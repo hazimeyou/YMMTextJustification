@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
 <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><YmmDir Condition="'$(YmmDir)' == ''">$(YMM4_DIR)</YmmDir></PropertyGroup>
-<ItemGroup><ProjectReference Include="..\ShapePrototype\ShapePrototype.csproj"/><Reference Include="$(YmmDir)\YukkuriMovieMaker.Plugin.dll"/><Reference Include="$(YmmDir)\YukkuriMovieMaker.Controls.dll"/></ItemGroup>
+<ItemGroup><ProjectReference Include="..\YMMTextJustification\YMMTextJustification.csproj"/><Reference Include="$(YmmDir)\YukkuriMovieMaker.Plugin.dll"/><Reference Include="$(YmmDir)\YukkuriMovieMaker.Controls.dll"/></ItemGroup>
 </Project>

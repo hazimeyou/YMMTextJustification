@@ -1,8 +1,8 @@
 using System.Reflection;
 using System.Text.Json;
 using System.Windows.Media;
-using JustificationShape;
-using Prototype;
+using YMMTextJustification;
+using YMMTextJustification.Layout;
 using YukkuriMovieMaker.Plugin.Shape;
 
 static class AdvancedLayoutTests
@@ -62,25 +62,25 @@ static class AdvancedLayoutTests
                 Line[] lines = [new("abc", [new("a", 2), new("b", 2), new("c", 2)], BreakKind.Explicit),
                     new("de", [new("d", 1), new("e", 1)], BreakKind.Explicit),
                     new("f", [new("f", 10)], BreakKind.ParagraphEnd)];
-                var result = Justification.Calculate(lines, Mode.FirstLine, null, true, 3);
+                var result = TextJustificationCalculator.Calculate(lines, Mode.FirstLine, null, true, 3);
                 Check(result.Target == 6 && result.Lines[1].FinalWidth == 5 && result.Lines[2].FinalWidth == 10);
             }),
             ("SDK JSON and shared state preserve edits and default white", () =>
             {
-                var parameter = new JustificationParameter { Text = "分割", TextColor = Colors.AliceBlue, Mode = Mode.FirstLine };
+                var parameter = new TextJustificationShapeParameter { Text = "分割", TextColor = Colors.AliceBlue, Mode = Mode.FirstLine };
                 var model = SegmentLayout.Read("", parameter.Text).SplitCharacters(0);
                 model.Groups[0] = model.Groups[0] with { X = 12, Y = 20, ScaleX = 2, ScaleY = 3, Rotation = 23, Color = 0xff00ff00 };
                 parameter.SegmentData = model.Save();
                 var jsonType = typeof(IShapeParameter).Assembly.GetType("YukkuriMovieMaker.Json.Json")!;
-                var encode = jsonType.GetMethods().Single(m => m.Name == "GetJsonText" && m.IsGenericMethodDefinition).MakeGenericMethod(typeof(JustificationParameter));
-                var decode = jsonType.GetMethods().Single(m => m.Name == "LoadFromText" && m.IsGenericMethodDefinition).MakeGenericMethod(typeof(JustificationParameter));
-                var restored = (JustificationParameter)decode.Invoke(null, [encode.Invoke(null, [parameter, null])])!;
-                foreach (var item in new[] { restored, new JustificationParameter(parameter.GetSharedData()) })
+                var encode = jsonType.GetMethods().Single(m => m.Name == "GetJsonText" && m.IsGenericMethodDefinition).MakeGenericMethod(typeof(TextJustificationShapeParameter));
+                var decode = jsonType.GetMethods().Single(m => m.Name == "LoadFromText" && m.IsGenericMethodDefinition).MakeGenericMethod(typeof(TextJustificationShapeParameter));
+                var restored = (TextJustificationShapeParameter)decode.Invoke(null, [encode.Invoke(null, [parameter, null])])!;
+                foreach (var item in new[] { restored, new TextJustificationShapeParameter(parameter.GetSharedData()) })
                 {
                     Check(item.Text == parameter.Text && item.Mode == Mode.FirstLine && item.TextColor == Colors.AliceBlue);
                     Check(SegmentLayout.Read(item.SegmentData, item.Text).Groups.SequenceEqual(model.Groups));
                 }
-                var legacy = (JustificationParameter)decode.Invoke(null, ["{\"Text\":\"old\",\"Mode\":2}"])!;
+                var legacy = (TextJustificationShapeParameter)decode.Invoke(null, ["{\"Text\":\"old\",\"Mode\":2}"])!;
                 Check(legacy.TextColor == Colors.White && legacy.SegmentData == "" && legacy.Mode == Mode.FixedWidth);
             }),
         };

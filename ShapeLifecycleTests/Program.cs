@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
 using System.IO;
-using JustificationShape;
+using YMMTextJustification;
 using Vortice.Direct2D1;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
@@ -28,13 +28,27 @@ static int Run()
  using (var dc=basic.QueryInterface<ID2D1DeviceContext6>())
  {
   var host=new TestDevices(dc);
-  var parameter=new JustificationParameter();
+  var parameter=new TextJustificationShapeParameter();
   var timeline=new TimelineSourceDescription(new System.Drawing.Size(640,480),new YukkuriMovieMaker.Player.Video.FrameTime(0,30),new YukkuriMovieMaker.Player.Video.FrameTime(120,30),30,default,Guid.Empty,Array.Empty<ISceneInfo>());
   var time=new TimelineItemSourceDescription(timeline,0,120,0);
+  TextSpacingTests.Run(host, time);
+  FontSelectionTests.Run(host, time);
+  var incomplete = new TextJustificationShapeParameter { Text = "未設定のプレビュー", Font = null! };
+  incomplete.FontSize.SetFirstValue(double.NaN);
+  var incompleteSegments = SegmentLayout.Read("", incomplete.Text);
+  var geometry = TextJustificationShapeSource.Preview(incomplete, incompleteSegments, float.NaN);
+  if (geometry.Length == 0 || geometry.Any(g => !double.IsFinite(g.Width) || !double.IsFinite(g.Height)))
+   throw new Exception("Incomplete font settings produced invalid editor geometry.");
+  var incompletePreview = LayoutPreview.Render(incomplete, incompleteSegments, 400);
+  if (incompletePreview.Image.PixelWidth <= 0 || incompletePreview.Image.PixelHeight <= 0)
+   throw new Exception("Incomplete font settings failed editor rendering.");
+  if (incomplete.Font is not null || !double.IsNaN(incomplete.FontSize.GetFirstValue()))
+   throw new Exception("Editor fallback rewrote incomplete settings.");
+  Console.WriteLine("PASS incomplete font settings render editor preview and geometry without rewriting saved values");
   using var previous=dc.CreateCommandList();
   dc.Target=previous;
   int fault=0;
-  var source=new JustificationSource(host, parameter, context => {
+  var source=new TextJustificationShapeSource(host, parameter, context => {
    if(fault==1) throw new InvalidOperationException("injected after BeginDraw");
    if(fault==2) context.BeginDraw();
    if(fault==3) { context.BeginDraw(); throw new InvalidOperationException("injected primary"); }
@@ -77,9 +91,9 @@ static int Run()
   TargetIsPrevious("pre-draw exception");
   if(source.Output.NativePointer!=old) throw new Exception("output changed on pre-draw error");
   parameter.Text="日本語\n短い";
-  var unused=new JustificationSource(host,parameter);
+  var unused=new TextJustificationShapeSource(host,parameter);
   unused.Dispose(); unused.Dispose(); Console.WriteLine("PASS initial dispose twice");
-  var failed=new JustificationSource(host,parameter, _ => throw new InvalidOperationException("dispose test"));
+  var failed=new TextJustificationShapeSource(host,parameter, _ => throw new InvalidOperationException("dispose test"));
   try {failed.Update(time); throw new Exception("fault not injected");} catch(InvalidOperationException e) when (e.Message == "dispose test") { }
   failed.Dispose(); failed.Dispose(); TargetIsPrevious("dispose after failure");
   Console.WriteLine("PASS dispose after failed update");
@@ -97,7 +111,7 @@ static int Run()
   TargetIsPrevious("after Dispose");
   source.Update(time); Console.WriteLine("OBSERVATION Update after Dispose currently succeeds"); source.Dispose();
   bool forceActualCloseFailure=false;
-  using (var closeSource=new JustificationSource(host, parameter, null, (stage, _, next) => {
+  using (var closeSource=new TextJustificationShapeSource(host, parameter, null, (stage, _, next) => {
    if(stage=="before-close" && forceActualCloseFailure) next.Close().CheckError();
   })) {
    closeSource.Update(time); var existing=closeSource.Output.NativePointer; forceActualCloseFailure=true;
@@ -118,7 +132,7 @@ static int Run()
    (name:"draw+end+restore", draw:true, end:true, restore:true, close:false, dispose:false)
   }) {
    bool active=false, disposed=false; ID2D1CommandList? attempted=null;
-   using var subject=new JustificationSource(host, parameter, context => {
+   using var subject=new TextJustificationShapeSource(host, parameter, context => {
     if (!active) return;
     if (scenario.end) context.BeginDraw();
     if (scenario.draw) throw new InvalidOperationException("fault:render");
@@ -160,12 +174,12 @@ static int Run()
    active=false; subject.Update(time); TargetIsPrevious(scenario.name+" redraw");
    Console.WriteLine("PASS fault boundary "+scenario.name);
   }
-  using (var firstFailure=new JustificationSource(host, parameter, null, (stage, _, _) => { if(stage=="before-close") throw new InvalidOperationException("first-close-boundary"); })) {
+  using (var firstFailure=new TextJustificationShapeSource(host, parameter, null, (stage, _, _) => { if(stage=="before-close") throw new InvalidOperationException("first-close-boundary"); })) {
    try { firstFailure.Update(time); throw new Exception("first close unexpectedly succeeded"); } catch(InvalidOperationException e) when(e.Message=="first-close-boundary") { }
    try { _=firstFailure.Output; throw new Exception("first failed output published"); } catch(InvalidOperationException) {Console.WriteLine("PASS first failed output not published");}
   }
   bool commitFault=false; ID2D1CommandList? pending=null;
-  using (var commitSource=new JustificationSource(host, parameter, null, (stage, _, next) => {
+  using (var commitSource=new TextJustificationShapeSource(host, parameter, null, (stage, _, next) => {
    if(stage=="before-output-commit" && commitFault) { pending=next; throw new InvalidOperationException("fault:output-commit"); }
   })) {
    commitSource.Update(time); var oldCommitOutput=commitSource.Output.NativePointer; commitFault=true;
@@ -175,7 +189,7 @@ static int Run()
    Console.WriteLine("PASS commit failure releases pending output");
   }
   int layoutDisposals=0;
-  using(var cleanupSource=new JustificationSource(host,parameter,_=>throw new InvalidOperationException("primary-draw"),null, stage=>{
+  using(var cleanupSource=new TextJustificationShapeSource(host,parameter,_=>throw new InvalidOperationException("primary-draw"),null, stage=>{
    if(stage=="layout" && ++layoutDisposals==1) throw new InvalidOperationException("layout-cleanup");
   })) {
    Exception? found=null;
@@ -187,7 +201,7 @@ static int Run()
   }
   parameter.Text="一\n二\n三";
   int cleanupCount=0; bool injectCleanup=false;
-  using(var multipleCleanup=new JustificationSource(host,parameter,null,null,stage=>{
+  using(var multipleCleanup=new TextJustificationShapeSource(host,parameter,null,null,stage=>{
    if(stage=="layout" && injectCleanup) { cleanupCount++; if(cleanupCount!=3) throw new InvalidOperationException("layout-"+cleanupCount); }
   })) {
    multipleCleanup.Update(time); var beforeCleanup=multipleCleanup.Output.NativePointer; injectCleanup=true;
@@ -212,7 +226,7 @@ static int Run()
    Console.WriteLine("PASS actual cross-domain Target failure reported at EndDraw");
   }
   var stages=new List<string>(); bool injectAll=false;
-  using(var allCleanup=new JustificationSource(host,parameter,_=>{if(injectAll) throw new InvalidOperationException("draw-original");},null,stage=>{
+  using(var allCleanup=new TextJustificationShapeSource(host,parameter,_=>{if(injectAll) throw new InvalidOperationException("draw-original");},null,stage=>{
    if(!injectAll) return; stages.Add(stage);
    if(stage is "brush" or "format" or "factory") throw new InvalidOperationException("cleanup-"+stage);
   })) {
@@ -227,7 +241,7 @@ static int Run()
   }
   foreach(var failureStage in new[]{"end","close","restore"}) {
    bool active=false; int released=0;
-   using var subject=new JustificationSource(host,parameter,context=>{if(active && failureStage=="end") context.BeginDraw();},(stage,_,_)=>{
+   using var subject=new TextJustificationShapeSource(host,parameter,context=>{if(active && failureStage=="end") context.BeginDraw();},(stage,_,_)=>{
     if(active && failureStage=="close" && stage=="before-close") throw new InvalidOperationException("fault-close");
     if(active && failureStage=="restore" && stage=="before-target-restore") throw new InvalidOperationException("fault-restore");
    },stage=>{if(active && stage=="layout") {released++; if(released==1) throw new InvalidOperationException("layout-post-dispose");}});
@@ -241,9 +255,9 @@ static int Run()
    active=false; subject.Update(time);
    Console.WriteLine($"PASS {failureStage}+layout post-dispose preserved both, attempted={released}, redraw=pass");
   }
-  parameter.Mode=Prototype.Mode.FixedWidth; parameter.JustifyLast=true;
+  parameter.Mode=YMMTextJustification.Layout.Mode.FixedWidth; parameter.JustifyLast=true;
   var layout1Stages=new List<string>();
-  using(var layout1Subject=new JustificationSource(host,parameter,null,null,stage=>{
+  using(var layout1Subject=new TextJustificationShapeSource(host,parameter,null,null,stage=>{
    layout1Stages.Add(stage);
    if(stage=="layout1-use") throw new InvalidOperationException("layout1-operation");
    if(stage=="layout1") throw new InvalidOperationException("layout1-dispose-after");
@@ -254,9 +268,9 @@ static int Run()
    if(!errors.Contains("layout1-operation") || !errors.Contains("layout1-dispose-after")) throw new Exception("layout1 primary error lost");
    Console.WriteLine("PASS layout1 primary and cleanup preserved");
   }
-  parameter.Mode=Prototype.Mode.LongestLine; parameter.JustifyLast=false;
+  parameter.Mode=YMMTextJustification.Layout.Mode.LongestLine; parameter.JustifyLast=false;
   bool injectOld=false; ID2D1CommandList? newCandidate=null;
-  using(var oldDisposeSubject=new JustificationSource(host,parameter,null,(stage,_,next)=>{
+  using(var oldDisposeSubject=new TextJustificationShapeSource(host,parameter,null,(stage,_,next)=>{
    if(injectOld && stage=="before-output-commit") newCandidate=next;
   },stage=>{if(injectOld && stage=="old-output") throw new InvalidOperationException("old-output-after-dispose");})) {
    oldDisposeSubject.Update(time); var oldWrapper=oldDisposeSubject.Output; injectOld=true;
@@ -270,7 +284,7 @@ static int Run()
    injectOld=false; oldDisposeSubject.Update(time); Console.WriteLine("PASS redraw after old-output boundary failure");
   }
   bool sourceDisposeFault=false;
-  var disposeSubject=new JustificationSource(host,parameter,null,null,stage=>{
+  var disposeSubject=new TextJustificationShapeSource(host,parameter,null,null,stage=>{
    if(sourceDisposeFault && stage=="source-output") throw new InvalidOperationException("source-output-after-dispose");
   });
   disposeSubject.Update(time); sourceDisposeFault=true;
@@ -283,14 +297,14 @@ static int Run()
   try { _=disposeSubject.Output; throw new Exception("disposed output was exposed on repeat"); }
   catch(InvalidOperationException e) when(e.Message=="Update must run first.") { Console.WriteLine("PASS repeat Dispose does not expose or retry old wrapper"); }
   bool failBeforeSource=false;
-  var beforeSubject=new JustificationSource(host,parameter,null,null,stage=>{if(failBeforeSource && stage=="source-before-dispose") throw new InvalidOperationException("source-before");});
+  var beforeSubject=new TextJustificationShapeSource(host,parameter,null,null,stage=>{if(failBeforeSource && stage=="source-before-dispose") throw new InvalidOperationException("source-before");});
   beforeSubject.Update(time); var beforeOutput=beforeSubject.Output; failBeforeSource=true;
   try {beforeSubject.Dispose(); throw new Exception("source-before fault missing");} catch(InvalidOperationException e) when(e.Message=="source-before") { }
   if(!ReferenceEquals(beforeOutput,beforeSubject.Output) || beforeOutput.NativePointer==IntPtr.Zero) throw new Exception("pre-dispose failure lost old Output");
   Console.WriteLine("PASS source before-dispose failure retains live output");
   failBeforeSource=false; beforeSubject.Dispose();
   bool failBeforeOld=false; ID2D1Image? retainedOld=null;
-  using(var beforeOldSubject=new JustificationSource(host,parameter,null,null,stage=>{
+  using(var beforeOldSubject=new TextJustificationShapeSource(host,parameter,null,null,stage=>{
    if(failBeforeOld && stage=="before-old-output-dispose") throw new InvalidOperationException("old-before-dispose");
   })) {
    beforeOldSubject.Update(time); retainedOld=beforeOldSubject.Output; failBeforeOld=true;
@@ -300,42 +314,42 @@ static int Run()
    // The fixture owns the retained reference after this simulated pre-Dispose fault.
    retainedOld.Dispose();
   }
-  var configParameter=new JustificationParameter { Text="MMMMM\nab", Font="Arial", Mode=Prototype.Mode.Normal, JustifyLast=true };
+  var configParameter=new TextJustificationShapeParameter { Text="MMMMM\nab", Font="Arial", Mode=YMMTextJustification.Layout.Mode.Normal, JustifyLast=true };
   using(var configSource=configParameter.CreateShapeSource(host)) {
    configSource.Update(time); var normalOutput=configSource.Output; var normalBounds=dc.GetImageLocalBounds(normalOutput);
-   configParameter.Mode=Prototype.Mode.FixedWidth; configParameter.Width.SetFirstValue(300); configParameter.MaxSpacing.SetFirstValue(100);
+   configParameter.Mode=YMMTextJustification.Layout.Mode.FixedWidth; configParameter.Width.SetFirstValue(300); configParameter.MaxSpacing.SetFirstValue(100);
    configSource.Update(time); var fixedOutput=configSource.Output; var fixedBounds=dc.GetImageLocalBounds(fixedOutput);
    Console.WriteLine($"R12 bounds normal={normalBounds} fixed={fixedBounds} oldDisposed={normalOutput.NativePointer==IntPtr.Zero}");
    if(ReferenceEquals(normalOutput,fixedOutput) || normalOutput.NativePointer!=IntPtr.Zero) throw new Exception("configuration update did not replace old output");
    if(fixedBounds.Right <= normalBounds.Right+1) throw new Exception("fixed width did not enlarge actual command-list bounds");
-   var held=fixedOutput.NativePointer; configParameter.Mode=(Prototype.Mode)999;
+   var held=fixedOutput.NativePointer; configParameter.Mode=(YMMTextJustification.Layout.Mode)999;
    try {configSource.Update(time); throw new Exception("undefined mode accepted");} catch(ArgumentException) { }
    if(configSource.Output.NativePointer!=held) throw new Exception("invalid configuration changed output");
    Console.WriteLine("PASS R12 configuration changes affect command list; invalid mode preserves output");
-   configParameter.Mode=Prototype.Mode.Normal; configParameter.FontSize.SetFirstValue(72); configSource.Update(time); var largeBounds=dc.GetImageLocalBounds(configSource.Output);
+   configParameter.Mode=YMMTextJustification.Layout.Mode.Normal; configParameter.FontSize.SetFirstValue(72); configSource.Update(time); var largeBounds=dc.GetImageLocalBounds(configSource.Output);
    if(largeBounds.Right<=normalBounds.Right) throw new Exception("font size did not change rendered bounds");
    configParameter.Text="A"; configSource.Update(time); var shortBounds=dc.GetImageLocalBounds(configSource.Output);
    if(shortBounds.Right>=largeBounds.Right) throw new Exception("text change did not change rendered bounds");
    Console.WriteLine($"PASS R12 font size and text redraw bounds size72={largeBounds.Right} textA={shortBounds.Right}");
-   configParameter.Font="Arial"; configParameter.Mode=Prototype.Mode.FixedWidth;
+   configParameter.Font="Arial"; configParameter.Mode=YMMTextJustification.Layout.Mode.FixedWidth;
    foreach(double v in new[]{-1d,0d,10001d,double.NaN,double.PositiveInfinity,double.NegativeInfinity}) {
     configParameter.Width.SetFirstValue(v); Console.WriteLine($"OBS animation width input={v} evaluated={configParameter.Width.GetValue(time.ItemPosition.Frame,time.ItemDuration.Frame,time.FPS)}"); var oldPointer=configSource.Output.NativePointer;
     try {configSource.Update(time); Console.WriteLine($"OBS actual Update fixed width input={v} success");}
     catch(Exception e) {if(configSource.Output.NativePointer!=oldPointer) throw new Exception("width failure changed output"); Console.WriteLine($"OBS actual Update fixed width input={v} exception={e.GetType().Name} oldOutputPreserved=true");}
    }
-   configParameter.Mode=Prototype.Mode.Normal;
+   configParameter.Mode=YMMTextJustification.Layout.Mode.Normal;
    configParameter.Font="__R12_missing_font_for_test__";
    try {configSource.Update(time); Console.WriteLine("OBS missing font update succeeded; actual fallback face unverified");}
    catch(Exception e) {Console.WriteLine("OBS missing font update failed type="+e.GetType().Name);}
   }
   var jsonType=typeof(YukkuriMovieMaker.Plugin.Shape.IShapeParameter).Assembly.GetType("YukkuriMovieMaker.Json.Json")!;
-  var encode=jsonType.GetMethods(System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.Static).Single(m=>m.Name=="GetJsonText" && m.IsGenericMethodDefinition).MakeGenericMethod(typeof(JustificationParameter));
-  var decode=jsonType.GetMethods(System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.Static).Single(m=>m.Name=="LoadFromText" && m.IsGenericMethodDefinition).MakeGenericMethod(typeof(JustificationParameter));
-  foreach(var mode in new[]{Prototype.Mode.Normal,Prototype.Mode.LongestLine,Prototype.Mode.FixedWidth}) {
-   var original=new JustificationParameter {Text="日本語の長い文章\n短い行\n\n最終行",Font="Yu Gothic",Mode=mode,JustifyLast=false};
+  var encode=jsonType.GetMethods(System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.Static).Single(m=>m.Name=="GetJsonText" && m.IsGenericMethodDefinition).MakeGenericMethod(typeof(TextJustificationShapeParameter));
+  var decode=jsonType.GetMethods(System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.Static).Single(m=>m.Name=="LoadFromText" && m.IsGenericMethodDefinition).MakeGenericMethod(typeof(TextJustificationShapeParameter));
+  foreach(var mode in new[]{YMMTextJustification.Layout.Mode.Normal,YMMTextJustification.Layout.Mode.LongestLine,YMMTextJustification.Layout.Mode.FixedWidth}) {
+   var original=new TextJustificationShapeParameter {Text="日本語の長い文章\n短い行\n\n最終行",Font="Yu Gothic",Mode=mode,JustifyLast=false};
    original.Width.SetFirstValue(280);original.FontSize.SetFirstValue(36);original.MaxSpacing.SetFirstValue(40);
    string synthetic=(string)encode.Invoke(null,[original,null])!;
-   var restored=(JustificationParameter)decode.Invoke(null,[synthetic])!;
+   var restored=(TextJustificationShapeParameter)decode.Invoke(null,[synthetic])!;
    using var src=original.CreateShapeSource(host);using var dst=restored.CreateShapeSource(host);
    src.Update(time);dst.Update(time);
    var before=dc.GetImageLocalBounds(src.Output);var after=dc.GetImageLocalBounds(dst.Output);
