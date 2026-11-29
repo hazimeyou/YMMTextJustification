@@ -5,7 +5,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using System.Windows.Input;
 using System.Windows.Media;
-using JustificationShape;
+using YMMTextJustification;
 
 static class AdvancedEditorTests
 {
@@ -39,7 +39,7 @@ static class AdvancedEditorTests
 
     private static void TestWindow()
     {
-        var parameter = new JustificationParameter { Text = "AV office\nあe\u0301👩‍💻", Mode = Prototype.Mode.FixedWidth };
+        var parameter = new TextJustificationShapeParameter { Text = "AV office\nあe\u0301👩‍💻", Mode = YMMTextJustification.Layout.Mode.FixedWidth };
         var window = new SegmentEditorWindow(parameter) { Opacity = 0, ShowActivated = false, ShowInTaskbar = false };
         Exception? error = null;
         window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
@@ -97,18 +97,18 @@ static class AdvancedEditorTests
         }));
         window.ShowDialog();
         if (error is not null) throw error;
-        var empty = new SegmentEditorWindow(new JustificationParameter { Text = "" });
+        var empty = new SegmentEditorWindow(new TextJustificationShapeParameter { Text = "" });
         empty.Close();
     }
 
     private static void TestSdkBinding()
     {
-        var parameter = new JustificationParameter { Text = "日本語", Mode = Prototype.Mode.FixedWidth };
+        var parameter = new TextJustificationShapeParameter { Text = "日本語", Mode = YMMTextJustification.Layout.Mode.FixedWidth };
         var editorAttribute = new SegmentEditorAttribute();
         var editor = (SegmentEditorButton)editorAttribute.Create();
         var cache = new YukkuriMovieMaker.Commons.PropertiesCache();
         var property = new YukkuriMovieMaker.Commons.ItemProperty(parameter, parameter,
-            typeof(JustificationParameter).GetProperty(nameof(JustificationParameter.SegmentData))!, cache);
+            typeof(TextJustificationShapeParameter).GetProperty(nameof(TextJustificationShapeParameter.SegmentData))!, cache);
         editorAttribute.SetBindings(editor, [property]);
         int begin = 0, end = 0;
         editor.BeginEdit += (_, _) => begin++;
@@ -152,7 +152,7 @@ static class AdvancedEditorTests
         foreach (var (name, text) in new[] { ("japanese", "日本語の長い文章\n短い行"),
             ("mixed", "AV office e\u0301 👩‍💻\n全角ＡとASCII"), ("empty", ""), ("long", new string('あ', 1200)) })
         {
-            var parameter = new JustificationParameter { Text = text, Mode = Prototype.Mode.FixedWidth, JustifyLast = true };
+            var parameter = new TextJustificationShapeParameter { Text = text, Mode = YMMTextJustification.Layout.Mode.FixedWidth, JustifyLast = true };
             var layout = SegmentLayout.Read("", text);
             if (layout.Groups.Length > 0)
             {

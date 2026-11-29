@@ -1,5 +1,5 @@
 using System.Globalization;
-using Prototype;
+using YMMTextJustification.Layout;
 using Vortice.DirectWrite;
 using static Vortice.DirectWrite.DWrite;
 
@@ -28,7 +28,7 @@ foreach(var font in new[]{"Yu Gothic", "Arial"}) foreach(float size in new[]{24f
   Console.WriteLine($"MEASURE font={font} size={size} text={text} clusters={metrics.Length} shaped={original:F3} cluster_sum={sum:F3} isolated_sum={individual:F3} difference={individual-original:F3} grapheme_safe={safe} rtl={metrics.Any(m=>m.IsRightToLeft)}");
   if(Math.Abs(sum-original)>0.05) throw new Exception("cluster width mismatch");
   if(safe && !metrics.Any(m=>m.IsRightToLeft) && clusters.Count>1) {
-   var result=Justification.Calculate([new Line(text,clusters,BreakKind.ParagraphEnd)],Mode.FixedWidth,original+20,true,100).Lines[0];
+   var result=TextJustificationCalculator.Calculate([new Line(text,clusters,BreakKind.ParagraphEnd)],Mode.FixedWidth,original+20,true,100).Lines[0];
    using var layout1=layout.QueryInterface<IDWriteTextLayout1>(); int i=0; foreach(var m in metrics.Take(metrics.Length-1)) {layout1.SetCharacterSpacing(0,(float)result.Adjustment,0,new TextRange(i,m.Length)); i+=m.Length;}
    double actual=layout.Metrics.WidthIncludingTrailingWhitespace; if (Math.Abs(actual - original - 20) > 0.05) throw new Exception("spacing measurement mismatch"); Console.WriteLine($"JUSTIFY target={original+20:F3} actual={actual:F3} delta={actual-original-20:F3}");
   }

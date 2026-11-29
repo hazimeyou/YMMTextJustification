@@ -1,5 +1,5 @@
 using System.Globalization;
-namespace Prototype;
+namespace YMMTextJustification.Layout;
 
 public enum Mode
 {
@@ -14,7 +14,7 @@ public record Line(string Text, IReadOnlyList<Cluster> Clusters, BreakKind Break
 public record LineResult(double Width, double Adjustment, double FinalWidth, double[] Positions, string? Diagnostic);
 public record LayoutResult(double Target, IReadOnlyList<LineResult> Lines);
 
-public static class Justification
+public static class TextJustificationCalculator
 {
     // Measurement and shaping belong to the caller. Clusters must match the original line.
     public static LayoutResult Calculate(IReadOnlyList<Line> lines, Mode mode, double? fixedWidth, bool justifyLast, double maxSpacing)

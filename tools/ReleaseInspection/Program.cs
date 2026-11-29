@@ -33,10 +33,18 @@ if (args.Length >= 3)
     if (args.Length == 4 &&
         (!System.Text.RegularExpressions.Regex.IsMatch(args[3], "^[0-9a-f]{40}$") || infoVersion != expected + "+" + args[3]))
         throw new Exception("Binary informational version does not match the expected source commit");
+    if (AttributeValue("AssemblyTitleAttribute") != "YMMTextJustification" || AttributeValue("AssemblyProductAttribute") != "YMMTextJustification")
+        throw new Exception("Assembly title and product must use YMMTextJustification");
     Console.WriteLine($"PASS version product={expected} assembly={md.GetAssemblyDefinition().Version} file={fileVersion} info={infoVersion}");
 }
 var names = md.TypeDefinitions.Select(h => md.GetTypeDefinition(h)).ToArray();
-var source = names.Single(t => md.GetString(t.Name) == "JustificationSource");
+if (md.GetString(md.GetAssemblyDefinition().Name) != "YMMTextJustification" ||
+    names.Any(t => md.GetString(t.Namespace) is "JustificationShape" or "Prototype") ||
+    names.Any(t => md.GetString(t.Name) is "JustificationPlugin" or "JustificationParameter" or "JustificationSource") ||
+    md.AssemblyReferences.Any(h => md.GetString(md.GetAssemblyReference(h).Name) is "ShapePrototype" or "Prototype"))
+    throw new Exception("Legacy product identity found in assembly metadata");
+Console.WriteLine("PASS product identity YMMTextJustification; no legacy product types or assembly references");
+var source = names.Single(t => md.GetString(t.Name) == "TextJustificationShapeSource");
 var fields = source.GetFields().Select(h => md.GetString(md.GetFieldDefinition(h).Name)).ToArray();
 var ctors = source.GetMethods().Select(h => md.GetMethodDefinition(h)).Where(m => md.GetString(m.Name) == ".ctor").ToArray();
 var parameters = ctors.Single().GetParameters().Select(h => md.GetParameter(h)).Where(p => p.SequenceNumber != 0).Select(p => md.GetString(p.Name)).ToArray();
@@ -49,7 +57,7 @@ var allBytes = File.ReadAllBytes(args[0]);
 bool strings = new[] { "before-target-restore", "before-output-commit", "layout1-use", "source-before-dispose" }.Any(s => allBytes.AsSpan().IndexOf(Encoding.Unicode.GetBytes(s)) >= 0);
 bool hooks = parameters.Any(x => x is "afterBegin" or "testHook" or "cleanupHook") || fields.Any(x => x.Contains("Hook") || x.Contains("afterBegin"));
 bool test = args[1] == "test";
-if (hooks != test || friend != test || strings != test || !names.Any(t => md.GetString(t.Name) == "JustificationPlugin")) throw new Exception($"inspection failed hooks={hooks} friend={friend} strings={strings}");
+if (hooks != test || friend != test || strings != test || !names.Any(t => md.GetString(t.Name) == "TextJustificationShapePlugin")) throw new Exception($"inspection failed hooks={hooks} friend={friend} strings={strings}");
 Console.WriteLine($"PASS {args[1]} hooks={hooks} friend={friend} injected-user-strings={strings} constructor-parameters={string.Join(",",parameters)}");
 
 // Decode the complete managed method bodies, including two-byte opcodes and switch tables.

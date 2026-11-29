@@ -25,6 +25,9 @@ if (a.release_dll is None) != (a.readme is None):
     p.error("--release-dll and --readme must be supplied together")
 root = Path(__file__).resolve().parents[2]
 sha = lambda b: hashlib.sha256(b).hexdigest()
+current = a.release_dll is not None
+dll_name = "YMMTextJustification.dll" if current else "ShapePrototype.dll"
+package_folder = "YMMTextJustification" if current else "YMM4TextJustification"
 if a.source_zip is not None:
     source = a.source_zip.read_bytes()
     if sha(source) != "87ce3aa2d0d5488d8ce23b4b0978271d78319e512e88e95b25f381c9b362bdd4":
@@ -45,15 +48,15 @@ else:
     if a.release_dll is None or a.readme is None:
         p.error("Fresh CI packaging requires --release-dll and --readme")
     data = {name: (root / name).read_bytes() for name in ("LICENSE", "THIRD_PARTY_NOTICES.md")}
-    data["ShapePrototype.dll"] = a.release_dll.read_bytes()
-    allowed = {"ShapePrototype.dll", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md"}
     if b"Copyright (c) 2026 hazimeyou" not in data["LICENSE"]:
         raise SystemExit("MIT copyright missing")
 if a.release_dll is not None:
-    data["ShapePrototype.dll"] = a.release_dll.read_bytes()
+    data.pop("ShapePrototype.dll", None)  # Historical input must never ship alongside the current DLL.
+    data[dll_name] = a.release_dll.read_bytes()
     # A new DLL is a current candidate, even when an old source ZIP was supplied.
     for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
         data[name] = (root / name).read_bytes()
+allowed = {dll_name, "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md"}
 readme = (a.readme or root / "tests/fixtures/r14c-readme.md").read_bytes().replace(b"\r\n", b"\n")
 # R14-C shipped with a single trailing CRLF. Keep the original archive reproducible.
 data["README.md"] = readme.rstrip(b"\n") + b"\r\n" if a.readme is None else readme
@@ -65,16 +68,16 @@ for name, contents in data.items():
            for marker in markers for encoding in ("utf-8", "utf-16le")):
         raise SystemExit("known profile path found in " + name)
 a.output_dir.mkdir(parents=True, exist_ok=False)
-archive_name = f"YMMTextJustification-v{a.version}.ymme" if a.version else "YMM4-TextJustification.ymme"
+archive_name = "YMMTextJustification.ymme" if current else "YMM4-TextJustification.ymme"
 archive = a.output_dir / archive_name
 with zipfile.ZipFile(archive, "x") as z:
     for name, contents in sorted(data.items()):
-        info = zipfile.ZipInfo("YMM4TextJustification/" + name, (2020, 1, 1, 0, 0, 0))
+        info = zipfile.ZipInfo(package_folder + "/" + name, (2020, 1, 1, 0, 0, 0))
         info.compress_type = zipfile.ZIP_DEFLATED
         z.writestr(info, contents)
 with zipfile.ZipFile(archive) as z:
     names = z.namelist()
-    expected = {"YMM4TextJustification/" + n for n in allowed}
+    expected = {package_folder + "/" + n for n in allowed}
     if set(names) != expected or len(names) != len(set(names)) or z.testzip() is not None:
         raise SystemExit("archive structure or CRC mismatch")
     for n in names:
@@ -85,6 +88,8 @@ with zipfile.ZipFile(archive) as z:
             raise SystemExit("archive content mismatch: " + n)
 manifest = {n: {"size": len(b), "sha256": sha(b)} for n, b in sorted(data.items())}
 report = {"purpose": "initial-public-candidate-not-published" if a.version == "0.1.0" else "unverified-internal-test", "files": manifest, "ymme_sha256": sha(archive.read_bytes())}
+if current:
+    report.update({"artifact": archive_name, "packageFolder": package_folder, "assemblyName": "YMMTextJustification"})
 if a.version:
     report.update({"schemaVersion": 2, "version": a.version, "artifact": archive_name, "sourceHead": a.source_head})
 (a.output_dir / "manifest.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

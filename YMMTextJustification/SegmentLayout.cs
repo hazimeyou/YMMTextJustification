@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 
-namespace JustificationShape;
+namespace YMMTextJustification;
 
 public sealed record TextSegment(int Start, int Length, double X = 0, double Y = 0,
     double Rotation = 0, double ScaleX = 1, double ScaleY = 1, uint? Color = null, Guid Id = default)

@@ -1,15 +1,18 @@
 using System.Globalization;
 using Vortice.DirectWrite;
 
-namespace JustificationShape;
+namespace YMMTextJustification;
 
 // YMM4's foreground renderer can omit GlyphRunDescription. Recover only simple cmap-backed
-// Japanese/ASCII glyph identities for spacing, never the user's original text or a serialized replacement.
+// Japanese/ASCII and standard Latin ligature glyph identities for spacing, never the user's original text
+// or a serialized replacement. A cmap-backed ligature stays one indivisible spacing cluster.
 internal sealed class GlyphCharacterMap
 {
     private static readonly int[] CodePoints = Enumerable.Range(0x20, 0x7f - 0x20)
         .Concat(Enumerable.Range(0x3000, 0x3100 - 0x3000))
         .Concat(Enumerable.Range(0x3400, 0xa000 - 0x3400))
+        // ff, fi, fl, ffi, ffl and st presentation forms. Do not split a shaped ligature into letters.
+        .Concat(Enumerable.Range(0xfb00, 7))
         .Concat(Enumerable.Range(0xff01, 0xffef - 0xff01))
         .Where(c => CharUnicodeInfo.GetUnicodeCategory((char)c) is not
             (UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark or UnicodeCategory.OtherNotAssigned))

@@ -4,7 +4,7 @@
 
 ## 同梱物
 
-YMMeの内容はShapePrototype.dll、README.md、LICENSE、本書のみです。YMM4本体、SDK、Vortice/SharpGenのDLL、.NETランタイム、フォント、画像、音声、テストEXEは同梱しません。第三者DLLを将来同梱する場合は、対応するライセンス本文・著作権表示等を改めて確認します。
+YMMeの内容はYMMTextJustification.dll、README.md、LICENSE、本書のみです。YMM4本体、SDK、Vortice/SharpGenのDLL、.NETランタイム、フォント、画像、音声、テストEXEは同梱しません。第三者DLLを将来同梱する場合は、対応するライセンス本文・著作権表示等を改めて確認します。
 
 ## ホスト提供の参照DLL
 

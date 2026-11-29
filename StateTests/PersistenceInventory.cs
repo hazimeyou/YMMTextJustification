@@ -1,5 +1,5 @@
 using System.Reflection;
-using JustificationShape;
+using YMMTextJustification;
 using YukkuriMovieMaker.Commons;
 using YukkuriMovieMaker.Player.Video;
 using YukkuriMovieMaker.Plugin.Shape;
@@ -9,7 +9,7 @@ static class PersistenceInventory
 {
  public static void Run()
  {
-  Type[] types=[typeof(IShapePlugin),typeof(IShapeParameter),typeof(IShapeSource),typeof(ShapeParameterBase),typeof(SharedDataStore),typeof(Animation),typeof(KeyFrames),typeof(JustificationParameter),typeof(IShapeParameter).Assembly.GetType("YukkuriMovieMaker.Json.Json")!,typeof(IShapeParameter).Assembly.GetType("YukkuriMovieMaker.Json.AnimationJsonConverter")!];
+  Type[] types=[typeof(IShapePlugin),typeof(IShapeParameter),typeof(IShapeSource),typeof(ShapeParameterBase),typeof(SharedDataStore),typeof(Animation),typeof(KeyFrames),typeof(TextJustificationShapeParameter),typeof(IShapeParameter).Assembly.GetType("YukkuriMovieMaker.Json.Json")!,typeof(IShapeParameter).Assembly.GetType("YukkuriMovieMaker.Json.AnimationJsonConverter")!];
   foreach(var t in types) {
    Console.WriteLine($"TYPE {t.FullName} assembly={t.Assembly.GetName().Name} version={t.Assembly.GetName().Version} public={t.IsPublic}");
    foreach(var attr in CustomAttributeData.GetCustomAttributes(t)) Console.WriteLine(" TYPE_ATTRIBUTE "+attr.AttributeType.FullName);

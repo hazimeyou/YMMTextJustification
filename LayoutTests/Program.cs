@@ -1,12 +1,12 @@
 using System.Globalization;
 using System.Diagnostics;
-using Prototype;
+using YMMTextJustification.Layout;
 
 int failed = 0, passed = 0;
 void Test(string name, Action test) { try { test(); Console.WriteLine($"PASS {name}"); passed++; } catch (Exception e) { Console.WriteLine($"FAIL {name}: {e.Message}"); failed++; } }
 void Check(bool ok) { if (!ok) throw new Exception("assertion failed"); }
 Line L(string s, BreakKind b = BreakKind.ParagraphEnd) => new(s, StringInfo.GetTextElementEnumerator(s).AsElements().Select(x => new Cluster(x, x == "W" ? 2 : 1)).ToArray(), b);
-LayoutResult Calc(Line[] l, Mode mode = Mode.LongestLine, bool last = true, double? width = null, double max = 100) => Justification.Calculate(l, mode, width, last, max);
+LayoutResult Calc(Line[] l, Mode mode = Mode.LongestLine, bool last = true, double? width = null, double max = 100) => TextJustificationCalculator.Calculate(l, mode, width, last, max);
 Test("T01 one line", () => Check(Calc([L("abc")]).Target == 3));
 Test("T02 equal", () => Check(Calc([L("ab"), L("cd")]).Lines[0].Adjustment == 0));
 Test("T03 short long", () => Check(Calc([L("ab"), L("abcd")]).Lines[0].FinalWidth == 4));
@@ -20,7 +20,7 @@ Test("T10 proportional simulated advances", () => Check(Calc([L("Wi"), L("iii")]
 Test("T11 full half", () => Check(L("ＡA").Clusters.Count == 2));
 Test("T12 emoji ZWJ", () => Check(L("👩‍💻😀").Clusters.Count == 2));
 Test("T13 combining", () => Check(L("e\u0301x").Clusters.Count == 2));
-Test("T14 explicit newline", () => Check(Justification.SplitLines("a\r\nb")[0].Break == BreakKind.Explicit));
+Test("T14 explicit newline", () => Check(TextJustificationCalculator.SplitLines("a\r\nb")[0].Break == BreakKind.Explicit));
 Test("T15 trailing spaces", () => Check(L("a  ").Clusters.Count == 3));
 Test("T16 fixed", () => Check(Calc([L("ab")], Mode.FixedWidth, width: 6).Lines[0].FinalWidth == 6));
 Test("T17 longest", () => Check(Calc([L("ab"), L("abc")]).Target == 3));
@@ -29,14 +29,14 @@ Test("T19 limit", () => Check(Calc([L("ab")], Mode.FixedWidth, width: 20, max: 2
 Test("T20 negative", () => Check(Calc([L("abcd")], Mode.FixedWidth, width: 2).Lines[0].Diagnostic!.StartsWith("overflow")));
 Test("T22 repeated", () => Check(Calc([L("ab")], Mode.FixedWidth, width: 5).Lines[0].FinalWidth == Calc([L("ab")], Mode.FixedWidth, width: 5).Lines[0].FinalWidth));
 Test("T23 changed", () => Check(Calc([L("abc")]).Target != Calc([L("ab")]).Target));
-Test("paragraph blank separator", () => { var p = Justification.SplitLines("a\nb\n\nc\nd"); Check(p[0].Break == BreakKind.Explicit && p[1].Break == BreakKind.ParagraphEnd && p[3].Break == BreakKind.Explicit && p[4].Break == BreakKind.ParagraphEnd); });
+Test("paragraph blank separator", () => { var p = TextJustificationCalculator.SplitLines("a\nb\n\nc\nd"); Check(p[0].Break == BreakKind.Explicit && p[1].Break == BreakKind.ParagraphEnd && p[3].Break == BreakKind.Explicit && p[4].Break == BreakKind.ParagraphEnd); });
 Test("soft wrap intermediate", () => Check(Calc([L("ab", BreakKind.SoftWrap), L("abc")], last:false).Lines[0].FinalWidth == 3));
 Test("single-line paragraph", () => Check(Calc([L("ab"), L("abcd")], last:false).Lines[0].FinalWidth == 2));
 Test("reject broken grapheme", () => { try { Calc([new Line("e\u0301", [new("e", 1), new("\u0301", 1)], BreakKind.ParagraphEnd)]); throw new Exception("accepted"); } catch (ArgumentException) { } });
 Test("normal", () => Check(Calc([L("ab")], Mode.Normal).Lines[0].FinalWidth == 2));
 Test("R10 overflow finite advances", () => { try { Calc([new Line("ab", [new("a", double.MaxValue),new("b",double.MaxValue)], BreakKind.ParagraphEnd)]); throw new Exception("overflow accepted"); } catch (ArgumentException) { } });
-Test("R10 explicit LF and CRLF", () => { var a=Justification.SplitLines("a\nb"); var b=Justification.SplitLines("a\r\nb"); Check(a.SequenceEqual(b) && a[0].Break==BreakKind.Explicit); });
-Test("R10 final newline and blank paragraphs", () => {var p=Justification.SplitLines("a\n\nb\n"); Check(p.Count==4 && p[0].Break==BreakKind.ParagraphEnd && p[2].Break==BreakKind.ParagraphEnd && p[3].Text=="");});
+Test("R10 explicit LF and CRLF", () => { var a=TextJustificationCalculator.SplitLines("a\nb"); var b=TextJustificationCalculator.SplitLines("a\r\nb"); Check(a.SequenceEqual(b) && a[0].Break==BreakKind.Explicit); });
+Test("R10 final newline and blank paragraphs", () => {var p=TextJustificationCalculator.SplitLines("a\n\nb\n"); Check(p.Count==4 && p[0].Break==BreakKind.ParagraphEnd && p[2].Break==BreakKind.ParagraphEnd && p[3].Text=="");});
 Test("R10 original spaces preserved", () => {var x="  日本 A　 ";var l=L(x);Check(string.Concat(l.Clusters.Select(c=>c.Text))==x);});
 Test("R10 ZWJ and combining not split", () => {var l=L("👩‍💻e\u0301😀");Check(l.Clusters.Count==3 && string.Concat(l.Clusters.Select(c=>c.Text))==l.Text);});
 Test("R10 fixed width overflow no compression", () => {var r=Calc([L("abcd")],Mode.FixedWidth,width:1);Check(r.Lines[0].FinalWidth==4 && r.Lines[0].Adjustment==0 && r.Lines[0].Diagnostic=="overflow: compression disabled");});

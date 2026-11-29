@@ -1,7 +1,7 @@
 using System.Numerics;
-using Prototype;
+using YMMTextJustification.Layout;
 
-namespace JustificationShape;
+namespace YMMTextJustification;
 
 internal sealed record GlyphRunMetrics(Vector2 Origin, string Text, int TextPosition, float[] Advances, int[] Ends);
 internal sealed record GlyphRunPlan(float Shift, float[] Advances);
@@ -47,7 +47,7 @@ internal static class GlyphSpacing
             foreach (var cluster in clusters) { offset += cluster.Text.Length; if (!valid.Contains(offset)) throw new NotSupportedException("フォントをまたぐ結合文字"); }
             lines.Add(SpacingPolicy.Apply(new(text, clusters, BreakKind.Explicit), keepPunctuation));
         }
-        var layout = Justification.Calculate(lines, mode, width, justifyLast, maxSpacing);
+        var layout = TextJustificationCalculator.Calculate(lines, mode, width, justifyLast, maxSpacing);
         var plans = new GlyphRunPlan[runs.Count];
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
         {

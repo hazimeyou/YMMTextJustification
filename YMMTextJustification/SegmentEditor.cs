@@ -7,7 +7,7 @@ using System.Windows.Media;
 using YukkuriMovieMaker.Commons;
 using YukkuriMovieMaker.Views.Converters;
 
-namespace JustificationShape;
+namespace YMMTextJustification;
 
 internal sealed class SegmentEditorAttribute : PropertyEditorAttribute2
 {
@@ -17,7 +17,7 @@ internal sealed class SegmentEditorAttribute : PropertyEditorAttribute2
     {
         var button = (SegmentEditorButton)control;
         ClearBindings(button);
-        if (itemProperties.Length != 1 || itemProperties[0].PropertyOwner is not JustificationParameter parameter) return;
+        if (itemProperties.Length != 1 || itemProperties[0].PropertyOwner is not TextJustificationShapeParameter parameter) return;
         button.Parameter = parameter;
         button.SetBinding(SegmentEditorButton.ValueProperty, ItemPropertiesBinding.Create2(itemProperties));
         button.IsEnabled = true;
@@ -38,7 +38,7 @@ internal sealed class SegmentEditorButton : Button, IPropertyEditorControl
         typeof(SegmentEditorButton), new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
     public event EventHandler? BeginEdit;
     public event EventHandler? EndEdit;
-    internal JustificationParameter? Parameter { get; set; }
+    internal TextJustificationShapeParameter? Parameter { get; set; }
 
     public SegmentEditorButton()
     {
@@ -80,7 +80,7 @@ internal sealed class SegmentEditorButton : Button, IPropertyEditorControl
 
 internal sealed class SegmentEditorWindow : Window
 {
-    private readonly JustificationParameter parameter;
+    private readonly TextJustificationShapeParameter parameter;
     private readonly Canvas canvas = new() { Background = Brushes.Black, ClipToBounds = true };
     private readonly ListBox groups = new();
     private readonly TextBlock status = new() { TextWrapping = TextWrapping.Wrap };
@@ -101,7 +101,7 @@ internal sealed class SegmentEditorWindow : Window
     public string? Result { get; private set; }
     public double ResultWidth => draftWidth;
 
-    public SegmentEditorWindow(JustificationParameter parameter)
+    public SegmentEditorWindow(TextJustificationShapeParameter parameter)
     {
         this.parameter = parameter;
         initial = draft = SegmentLayout.Read(parameter.SegmentData, parameter.Text);
@@ -131,7 +131,7 @@ internal sealed class SegmentEditorWindow : Window
         actions.Children.Add(Button("確定", () =>
         {
             if (Selected >= 0) ApplyFields();
-            if (parameter.Mode == Prototype.Mode.FixedWidth)
+            if (parameter.Mode == YMMTextJustification.Layout.Mode.FixedWidth)
             {
                 double width = double.Parse(widthInput.Text, CultureInfo.CurrentCulture);
                 if (!double.IsFinite(width) || width < 0 || width > 10000) throw new ArgumentException("幅は 0～10000 px を指定してください。");
@@ -148,14 +148,14 @@ internal sealed class SegmentEditorWindow : Window
         side.Children.Add(new TextBlock { Text = "指定幅 (px) — 固定幅モードで編集" });
         widthInput.Uid = "TargetWidth";
         widthInput.Text = draftWidth.ToString("G17", CultureInfo.CurrentCulture);
-        widthInput.IsEnabled = parameter.Mode == Prototype.Mode.FixedWidth;
+        widthInput.IsEnabled = parameter.Mode == YMMTextJustification.Layout.Mode.FixedWidth;
         side.Children.Add(widthInput);
         side.Children.Add(Button("指定幅を反映", () =>
         {
             double value = double.Parse(widthInput.Text, CultureInfo.CurrentCulture);
             if (!double.IsFinite(value) || value < 0 || value > 10000)
                 throw new ArgumentException("幅は 0～10000 px を指定してください。");
-            if (parameter.Mode != Prototype.Mode.FixedWidth || value == draftWidth) return;
+            if (parameter.Mode != YMMTextJustification.Layout.Mode.FixedWidth || value == draftWidth) return;
             undo.Push((draft, draftWidth));
             draftWidth = value;
             Refresh(Selected);
@@ -268,7 +268,7 @@ internal sealed class SegmentEditorWindow : Window
             ScaleX = Number(3), ScaleY = Number(4), Color = color };
         if (!next.IsValid) throw new ArgumentException("座標は ±100000、回転は ±3600°、倍率は 0.01～20 の有限値を指定してください。");
         double width = draftWidth;
-        if (parameter.Mode == Prototype.Mode.FixedWidth)
+        if (parameter.Mode == YMMTextJustification.Layout.Mode.FixedWidth)
         {
             width = double.Parse(widthInput.Text, CultureInfo.CurrentCulture);
             if (!double.IsFinite(width) || width < 0 || width > 10000)
@@ -330,7 +330,7 @@ internal sealed class SegmentEditorWindow : Window
         try
         {
             double size = parameter.FontSize.GetFirstValue();
-            var geometry = JustificationSource.Preview(parameter, draft, (float)size, draftWidth);
+            var geometry = TextJustificationShapeSource.Preview(parameter, draft, (float)size, draftWidth);
             var nextFrame = LayoutPreview.Render(parameter, draft, draftWidth, drag is null ? null : frame);
             frame = nextFrame;
             canvas.Children.Clear();
@@ -364,7 +364,7 @@ internal sealed class SegmentEditorWindow : Window
                 selectedHandles.Add(() => AddHandle(index, GestureKind.ScaleY, origin + (Vector)matrix.Transform(new Point(box.Width / 2, box.Height)), origin));
             }
             foreach (var addHandle in selectedHandles) addHandle();
-            if (parameter.Mode == Prototype.Mode.FixedWidth)
+            if (parameter.Mode == YMMTextJustification.Layout.Mode.FixedWidth)
             {
                 double x = frame.Left + draftWidth * Zoom;
                 canvas.Children.Add(new System.Windows.Shapes.Line

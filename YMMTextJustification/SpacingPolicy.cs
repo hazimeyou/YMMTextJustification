@@ -1,6 +1,6 @@
-using Prototype;
+using YMMTextJustification.Layout;
 
-namespace JustificationShape;
+namespace YMMTextJustification;
 
 internal static class SpacingPolicy
 {

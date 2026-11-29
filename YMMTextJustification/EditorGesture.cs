@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace JustificationShape;
+namespace YMMTextJustification;
 
 internal enum GestureKind { Move, Rotate, Scale, ScaleX, ScaleY, Width }
 

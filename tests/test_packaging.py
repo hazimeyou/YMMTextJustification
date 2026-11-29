@@ -26,14 +26,15 @@ class PackagingTests(unittest.TestCase):
         self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
         return result
 
-    def contents(self, artifact_name='YMM4-TextJustification.ymme'):
-        archive = self.output / artifact_name
+    def contents(self, artifact_name=None):
         manifest = json.loads((self.output / 'manifest.json').read_text())
+        archive = self.output / (artifact_name or manifest.get('artifact', 'YMM4-TextJustification.ymme'))
         self.assertEqual(hashlib.sha256(archive.read_bytes()).hexdigest(), manifest['ymme_sha256'])
         with zipfile.ZipFile(archive) as z:
             self.assertIsNone(z.testzip())
             self.assertEqual(len(z.namelist()), 4)
-            self.assertEqual(set(z.namelist()), {'YMM4TextJustification/' + n for n in manifest['files']})
+            folder = manifest.get('packageFolder', 'YMM4TextJustification')
+            self.assertEqual(set(z.namelist()), {folder + '/' + n for n in manifest['files']})
             data = {Path(n).name: z.read(n) for n in z.namelist()}
         for name, value in data.items():
             self.assertEqual(hashlib.sha256(value).hexdigest(), manifest['files'][name]['sha256'])
@@ -79,7 +80,8 @@ class PackagingTests(unittest.TestCase):
         self.run_package('--release-dll', dll, '--readme', ROOT / 'docs/release/v0.1.0-package-readme.md')
         data = self.contents()
         self.assertEqual(data['LICENSE'], (ROOT / 'LICENSE').read_bytes())
-        self.assertEqual(data['ShapePrototype.dll'], dll.read_bytes())
+        self.assertEqual(data['YMMTextJustification.dll'], dll.read_bytes())
+        self.assertNotIn('ShapePrototype.dll', data)
         self.run_package('--release-dll', dll, '--readme', ROOT / 'README.md', success=False)
         self.assertEqual(self.contents(), data)  # Re-running must not overwrite the candidate.
 
@@ -90,24 +92,41 @@ class PackagingTests(unittest.TestCase):
         data = self.contents()
         self.assertEqual(data['LICENSE'], (ROOT / 'LICENSE').read_bytes())
         self.assertEqual(data['THIRD_PARTY_NOTICES.md'], (ROOT / 'THIRD_PARTY_NOTICES.md').read_bytes())
+        self.assertEqual(data['YMMTextJustification.dll'], dll.read_bytes())
+        self.assertNotIn('ShapePrototype.dll', data)
 
     def test_incomplete_current_arguments_rejected(self):
         self.run_package('--readme', ROOT / 'README.md', success=False)
         self.assertFalse(self.output.exists())
 
-    def test_versioned_candidate_records_version_and_commit(self):
+    def test_fixed_filename_candidate_records_version_and_commit(self):
         dll = self.folder / 'release.dll'
         dll.write_bytes(b'synthetic package input')
         head = 'a' * 40
         self.run_package('--release-dll', dll, '--readme', ROOT / 'README.md',
                          '--version', '0.1.0', '--source-head', head)
-        artifact = 'YMMTextJustification-v0.1.0.ymme'
-        self.assertEqual(self.contents(artifact)['ShapePrototype.dll'], dll.read_bytes())
+        artifact = 'YMMTextJustification.ymme'
+        self.assertEqual(self.contents(artifact)['YMMTextJustification.dll'], dll.read_bytes())
         manifest = json.loads((self.output / 'manifest.json').read_text())
         self.assertEqual(manifest['version'], '0.1.0')
         self.assertEqual(manifest['artifact'], artifact)
         self.assertEqual(manifest['sourceHead'], head)
+        self.assertEqual(manifest['packageFolder'], 'YMMTextJustification')
+        self.assertEqual(manifest['assemblyName'], 'YMMTextJustification')
         self.assertEqual(manifest['purpose'], 'initial-public-candidate-not-published')
+
+    def test_filename_stays_fixed_across_versions(self):
+        dll = self.folder / 'release.dll'
+        dll.write_bytes(b'synthetic package input')
+        for version in ('0.1.0', '0.1.1', '0.2.0-preview.1'):
+            with self.subTest(version=version):
+                self.output = self.folder / version
+                self.run_package('--release-dll', dll, '--readme', ROOT / 'README.md',
+                                 '--version', version, '--source-head', 'a' * 40)
+                self.contents('YMMTextJustification.ymme')
+                manifest = json.loads((self.output / 'manifest.json').read_text())
+                self.assertEqual(manifest['version'], version)
+                self.assertEqual(manifest['artifact'], 'YMMTextJustification.ymme')
 
     def test_invalid_version_or_commit_rejected_before_output(self):
         dll = self.folder / 'release.dll'

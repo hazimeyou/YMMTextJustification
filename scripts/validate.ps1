@@ -1,7 +1,7 @@
 param([string]$SdkDirectory, [string]$ResultsDirectory = ".ci/results", [string]$Version = '')
 $ErrorActionPreference = 'Stop'
 if (!$Version) {
-    $Version = (& dotnet msbuild (Join-Path $PSScriptRoot '../ShapePrototype/ShapePrototype.csproj') -nologo -getProperty:Version | Out-String).Trim()
+    $Version = (& dotnet msbuild (Join-Path $PSScriptRoot '../YMMTextJustification/YMMTextJustification.csproj') -nologo -getProperty:Version | Out-String).Trim()
     if ($LASTEXITCODE -ne 0) { throw 'Could not evaluate project version' }
 }
 if ($Version) {
@@ -34,26 +34,26 @@ try {
     & python tests/test_packaging.py *> (Join-Path $results 'packaging-tests.log')
     if ($LASTEXITCODE -ne 0) { throw 'Packaging regression failed' }
     $checks.Add([pscustomobject]@{name='sdk-cache-and-packaging';exitCode=0;status='PASS'})
-    Invoke-Dotnet 'release-build' @('build','ShapePrototype','-c','Release','-p:DebugType=None','-p:DebugSymbols=false')
+    Invoke-Dotnet 'release-build' @('build','YMMTextJustification','-c','Release','-p:DebugType=None','-p:DebugSymbols=false')
     Invoke-Dotnet 'release-test-build' @('build','ShapeLifecycleTests','-c','ReleaseTest')
     Invoke-Dotnet 'lifecycle' @('run','--project','ShapeLifecycleTests','-c','ReleaseTest','--no-build')
     Invoke-Dotnet 'state' @('run','--project','StateTests','-c','Release')
     Invoke-Dotnet 'smoke' @('run','--project','ReleaseSmokeTests','-c','Release','-p:DebugType=None','-p:DebugSymbols=false')
     Invoke-Dotnet 'text-effect' @('run','--project','TextEffectTests','-c','Release','-p:DebugType=None','-p:DebugSymbols=false','--',(Join-Path $results 'text-effect-renders'))
-    Invoke-Dotnet 'layout' @('run','--project','Prototype','-c','Release')
+    Invoke-Dotnet 'layout' @('run','--project','LayoutTests','-c','Release')
     Invoke-Dotnet 'directwrite' @('run','--project','DirectWriteProbe','-c','Release')
     Invoke-Dotnet 'render' @('run','--project','RenderHarness','-c','Release','--',(Join-Path $results 'renders'))
     Invoke-Dotnet 'rendering-tests' @('run','--project','RenderingTests','-c','Release')
-    Invoke-Dotnet 'candidate-build' @('build','ShapePrototype','-c','Release','-t:Rebuild','-p:DebugType=None','-p:DebugSymbols=false')
-    $dll = 'ShapePrototype/bin/Release/net10.0-windows/ShapePrototype.dll'
+    Invoke-Dotnet 'candidate-build' @('build','YMMTextJustification','-c','Release','-t:Rebuild','-p:DebugType=None','-p:DebugSymbols=false')
+    $dll = 'YMMTextJustification/bin/Release/net10.0-windows/YMMTextJustification.dll'
     $sourceHead = (& git rev-parse HEAD).Trim()
     if ($LASTEXITCODE -ne 0 -or $sourceHead -notmatch '^[0-9a-f]{40}$') { throw 'Could not resolve source commit' }
     Invoke-Dotnet 'inspect-release' @('run','--project','tools/ReleaseInspection','-c','Release','--',$dll,'release',$Version,$sourceHead)
-    Invoke-Dotnet 'inspect-test' @('run','--project','tools/ReleaseInspection','-c','Release','--no-build','--','ShapePrototype/bin/ReleaseTest/net10.0-windows/ShapePrototype.dll','test')
+    Invoke-Dotnet 'inspect-test' @('run','--project','tools/ReleaseInspection','-c','Release','--no-build','--','YMMTextJustification/bin/ReleaseTest/net10.0-windows/YMMTextJustification.dll','test')
     $package = Join-Path $results 'package'
     & python tools/release/package.py --output-dir $package --release-dll $dll --readme docs/release/v0.1.0-package-readme.md --version $Version --source-head $sourceHead
     if ($LASTEXITCODE -ne 0) { throw 'YMMe packaging failed' }
-    $artifactName = "YMMTextJustification-v$Version.ymme"
+    $artifactName = 'YMMTextJustification.ymme'
     $hash = (Get-FileHash (Join-Path $package $artifactName) -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  $artifactName" | Set-Content -Encoding utf8 (Join-Path $package 'SHA256SUMS.txt')
     $checks.Add([pscustomobject]@{name='ymme';exitCode=0;status='PASS';sha256=$hash})

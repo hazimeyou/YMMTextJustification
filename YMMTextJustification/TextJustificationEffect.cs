@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using Prototype;
+using YMMTextJustification.Layout;
 using Vortice.Direct2D1;
 using YukkuriMovieMaker.Commons;
 using YukkuriMovieMaker.Controls;
@@ -7,16 +7,16 @@ using YukkuriMovieMaker.Exo;
 using YukkuriMovieMaker.Player.Video;
 using YukkuriMovieMaker.Plugin.Effects;
 
-namespace JustificationShape;
+namespace YMMTextJustification;
 
-[VideoEffect("文字の均等配置（試作）", ["テキスト"], ["均等割付", "字間"], false, false)]
+[VideoEffect("YMMTextJustification（文字の均等配置）", ["テキスト"], ["均等割付", "字間"], false, false)]
 public sealed class TextJustificationEffect : VideoEffectBase
 {
     private Mode mode = Mode.LongestLine;
     private bool justifyLast = true;
     private bool keepPunctuation;
     internal string Status = "未評価";
-    public override string Label => $"文字の均等配置（{Status}）";
+    public override string Label => $"YMMTextJustification（{Status}）";
 
     [Display(Name = "配置基準")][EnumComboBox]
     public Mode Mode { get => mode; set => Set(ref mode, value); }
@@ -54,9 +54,9 @@ internal sealed class TextJustificationProcessor(ID2D1DeviceContext6 context, Te
         using var commands = input.QueryInterfaceOrNull<ID2D1CommandList>();
         if (commands is null) { PassThrough("未適用：文字描画命令なし"); return description.DrawDescription; }
         using var analysis = new TextCommandSink();
-        commands.Stream(analysis).CheckError();
+        TextCommandStream.Stream(commands, analysis);
         if (analysis.Unsupported is { } reason) { PassThrough("未適用：" + reason); return description.DrawDescription; }
-        if (analysis.HasUnspecifiedImageRectangle)
+        if (analysis.HasNestedImages)
         {
             var bounds = context.GetImageLocalBounds(input);
             if (bounds.Left >= bounds.Right || bounds.Top >= bounds.Bottom) { PassThrough("文字なし"); return description.DrawDescription; }
@@ -89,7 +89,7 @@ internal sealed class TextJustificationProcessor(ID2D1DeviceContext6 context, Te
             context.Target = pending;
             context.BeginDraw(); drawing = true;
             using var replay = new TextCommandSink(context, plans);
-            commands.Stream(replay).CheckError();
+            TextCommandStream.Stream(commands, replay);
             drawing = false;
             context.EndDraw().CheckError();
             pending.Close().CheckError();

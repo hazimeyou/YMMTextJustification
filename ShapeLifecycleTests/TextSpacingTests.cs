@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
-using JustificationShape;
-using Prototype;
+using YMMTextJustification;
+using YMMTextJustification.Layout;
 using Vortice.Direct2D1;
 using YukkuriMovieMaker.Commons;
 using YukkuriMovieMaker.Player.Video;
@@ -13,15 +13,15 @@ internal static class TextSpacingTests
         void Check(bool value, string name) { if (!value) throw new Exception(name); Console.WriteLine("PASS R21 " + name); }
         var line = new Line("春は桜、夏は海。", "春は桜、夏は海。".Select(c => new Cluster(c.ToString(), 10)).ToArray(), BreakKind.Explicit);
         var protectedLine = SpacingPolicy.Apply(line, true);
-        var result = Justification.Calculate([protectedLine], Mode.FixedWidth, 400, true, 100);
+        var result = TextJustificationCalculator.Calculate([protectedLine], Mode.FixedWidth, 400, true, 100);
         Check(result.Lines[0].Positions[3] - result.Lines[0].Positions[2] == 10 &&
               result.Lines[0].Positions[4] - result.Lines[0].Positions[3] == 10 &&
               result.Lines[0].Positions[7] - result.Lines[0].Positions[6] == 10, "punctuation neighbors retain original advances");
         Check(result.Lines[0].FinalWidth == 400 && line.Clusters.All(c => c.EligibleAfter), "spacing redistributes without modifying original clusters");
-        var parameter = new JustificationParameter { Text = "春は海。", Mode = Mode.FixedWidth, JustifyLast = true, KeepPunctuation = true };
+        var parameter = new TextJustificationShapeParameter { Text = "春は海。", Mode = Mode.FixedWidth, JustifyLast = true, KeepPunctuation = true };
         parameter.Width.SetFirstValue(500);
         var segments = SegmentLayout.Read("", parameter.Text).SplitCharacters(0);
-        var geometry = JustificationSource.Preview(parameter, segments, 48);
+        var geometry = TextJustificationShapeSource.Preview(parameter, segments, 48);
         parameter.SegmentData = segments.Save();
         Check(Math.Abs(geometry[3].Origin.X - geometry[2].Origin.X - geometry[2].Width) < .001, "punctuation policy crosses saved group boundaries");
         using (var source = parameter.CreateShapeSource(devices))
@@ -33,9 +33,9 @@ internal static class TextSpacingTests
                 Check(parameter.FontSize.GetFirstValue() == 48, "shape font change keeps size setting " + font);
             }
         }
-        var restored = new JustificationParameter(parameter.GetSharedData());
+        var restored = new TextJustificationShapeParameter(parameter.GetSharedData());
         Check(restored.KeepPunctuation && restored.SegmentData == parameter.SegmentData, "shared store retains punctuation and hidden segment data");
-        Check(typeof(JustificationParameter).GetProperty(nameof(parameter.SegmentData))!.GetCustomAttribute<DisplayAttribute>() is null,
+        Check(typeof(TextJustificationShapeParameter).GetProperty(nameof(parameter.SegmentData))!.GetCustomAttribute<DisplayAttribute>() is null,
             "segment setting hidden without removing property or editor implementation");
         var run = new GlyphRunMetrics(new(0, 0), "海。", 0, [40, 40], [1, 1, 2, 2]);
         var plan = GlyphSpacing.Plan([run], Mode.FixedWidth, 400, 500, true, true).Single();

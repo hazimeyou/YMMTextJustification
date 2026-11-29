@@ -12,16 +12,16 @@ using YukkuriMovieMaker.Plugin;
 using static Vortice.Direct3D11.D3D11;
 using static Vortice.Direct2D1.D2D1;
 
-namespace JustificationShape;
+namespace YMMTextJustification;
 
 internal sealed record PreviewFrame(BitmapSource Image, double Zoom, double Left, double Top);
 
 internal static class LayoutPreview
 {
     // The editor owns this independent WARP device. The real shape path supplies all glyph drawing.
-    internal static PreviewFrame Render(JustificationParameter settings, SegmentLayout layout, double width, PreviewFrame? viewport = null)
+    internal static PreviewFrame Render(TextJustificationShapeParameter settings, SegmentLayout layout, double width, PreviewFrame? viewport = null)
     {
-        var parameter = new JustificationParameter
+        var parameter = new TextJustificationShapeParameter
         {
             Text = layout.Text, SegmentData = layout.Save(), Font = settings.Font,
             Mode = settings.Mode, JustifyLast = settings.JustifyLast, TextColor = settings.TextColor, KeepPunctuation = settings.KeepPunctuation
@@ -46,7 +46,7 @@ internal static class LayoutPreview
             bool empty = layout.Groups.Length == 0;
             double minX = empty ? 0 : Math.Min(0, ink.Left), minY = empty ? 0 : Math.Min(0, ink.Top);
             double maxX = empty ? 1 : Math.Max(1, ink.Right), maxY = empty ? 1 : Math.Max(1, ink.Bottom);
-            if (parameter.Mode == Prototype.Mode.FixedWidth) maxX = Math.Max(maxX, width);
+            if (parameter.Mode == YMMTextJustification.Layout.Mode.FixedWidth) maxX = Math.Max(maxX, width);
             double zoom = Math.Min(.75, Math.Min(1800 / (maxX - minX), 1000 / (maxY - minY)));
             if (!double.IsFinite(zoom) || zoom <= 0) throw new ArgumentException("Invalid preview dimensions.");
             double left = 70 - minX * zoom, top = 70 - minY * zoom;

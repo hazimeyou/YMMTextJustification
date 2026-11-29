@@ -38,9 +38,12 @@ jobs:
           }
           $manifest = Get-Content candidate/package/manifest.json -Raw | ConvertFrom-Json
           $version = $tag.Substring(1)
-          $artifactName = "YMMTextJustification-v$version.ymme"
+          $artifactName = 'YMMTextJustification.ymme'
           if ($manifest.version -ne $version -or $manifest.artifact -ne $artifactName -or $manifest.sourceHead -notmatch '^[0-9a-f]{40}$' -or $manifest.sourceHead -ne $env:RELEASE_COMMIT) {
             throw 'Candidate version, filename or source commit is invalid.'
+          }
+          if ($manifest.assemblyName -ne 'YMMTextJustification' -or $manifest.packageFolder -ne 'YMMTextJustification') {
+            throw 'Candidate assembly or package folder uses an outdated product name.'
           }
           $file = Join-Path 'candidate/package' $artifactName
           $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()

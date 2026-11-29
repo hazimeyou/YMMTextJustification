@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Numerics;
-using Prototype;
+using YMMTextJustification.Layout;
 using Vortice.Direct2D1;
 using Vortice.DirectWrite;
 using Vortice.Mathematics;
@@ -13,17 +13,17 @@ using YukkuriMovieMaker.Plugin.Shape;
 using YukkuriMovieMaker.Project;
 using static Vortice.DirectWrite.DWrite;
 
-namespace JustificationShape;
+namespace YMMTextJustification;
 
-public sealed class JustificationPlugin : IShapePlugin
+public sealed class TextJustificationShapePlugin : IShapePlugin
 {
-    public string Name => "均等配置 (試作)";
+    public string Name => "YMMTextJustification（図形）";
     public bool IsExoShapeSupported => false;
     public bool IsExoMaskSupported => false;
-    public IShapeParameter CreateShapeParameter(SharedDataStore? sharedData) => new JustificationParameter(sharedData);
+    public IShapeParameter CreateShapeParameter(SharedDataStore? sharedData) => new TextJustificationShapeParameter(sharedData);
 }
 
-public sealed class JustificationParameter : ShapeParameterBase
+public sealed class TextJustificationShapeParameter : ShapeParameterBase
 {
     private string text = "日本語の文章\n短い行";
     private string font = "Yu Gothic";
@@ -39,8 +39,8 @@ public sealed class JustificationParameter : ShapeParameterBase
     [Display(Name="全体の文字色")]
     [ColorPicker]
     public System.Windows.Media.Color TextColor { get => textColor; set => Set(ref textColor, value); }
-    public JustificationParameter() : this(null) { }
-    public JustificationParameter(SharedDataStore? sharedData) : base(sharedData) { }
+    public TextJustificationShapeParameter() : this(null) { }
+    public TextJustificationShapeParameter(SharedDataStore? sharedData) : base(sharedData) { }
     [Display(Name="テキスト")][TextEditor(AcceptsReturn=true)]
     public string Text { get => text; set => Set(ref text, value); }
     [Display(Name="フォント")][FontComboBox]
@@ -57,7 +57,7 @@ public sealed class JustificationParameter : ShapeParameterBase
     public bool JustifyLast { get => justifyLast; set => Set(ref justifyLast, value); }
     [Display(Name="句読点を離さない", Description="、。！？などの前後には追加の文字間隔を入れません。元のフォントの余白は残します。")][ToggleSlider]
     public bool KeepPunctuation { get => keepPunctuation; set => Set(ref keepPunctuation, value); }
-    public override IShapeSource CreateShapeSource(IGraphicsDevicesAndContext devices) => new JustificationSource(devices, this);
+    public override IShapeSource CreateShapeSource(IGraphicsDevicesAndContext devices) => new TextJustificationShapeSource(devices, this);
     public override IEnumerable<string> CreateShapeItemExoFilter(int index, ExoOutputDescription desc) => [];
     public override IEnumerable<string> CreateMaskExoFilter(int index, ExoOutputDescription desc, ShapeMaskExoOutputDescription mask) => [];
     protected override IEnumerable<IAnimatable> GetAnimatables() => [FontSize, Width, MaxSpacing];
@@ -78,7 +78,7 @@ public sealed class JustificationParameter : ShapeParameterBase
         public Animation MaxSpacing { get; } = new(100, 0, 1000);
 
         public SharedData() { }
-        public SharedData(JustificationParameter parameter)
+        public SharedData(TextJustificationShapeParameter parameter)
         {
             Text = parameter.Text;
             SegmentData = parameter.SegmentData;
@@ -92,7 +92,7 @@ public sealed class JustificationParameter : ShapeParameterBase
             MaxSpacing.CopyFrom(parameter.MaxSpacing);
         }
 
-        public void ApplyTo(JustificationParameter parameter)
+        public void ApplyTo(TextJustificationShapeParameter parameter)
         {
             parameter.Text = Text;
             parameter.SegmentData = SegmentData;
@@ -109,9 +109,9 @@ public sealed class JustificationParameter : ShapeParameterBase
 }
 
 #if SHAPE_TEST_HOOKS
-internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, JustificationParameter parameter, Action<ID2D1DeviceContext6>? afterBegin = null, Action<string, ID2D1DeviceContext6, ID2D1CommandList>? testHook = null, Action<string>? cleanupHook = null) : IShapeSource
+internal sealed class TextJustificationShapeSource(IGraphicsDevicesAndContext devices, TextJustificationShapeParameter parameter, Action<ID2D1DeviceContext6>? afterBegin = null, Action<string, ID2D1DeviceContext6, ID2D1CommandList>? testHook = null, Action<string>? cleanupHook = null) : IShapeSource
 #else
-internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, JustificationParameter parameter) : IShapeSource
+internal sealed class TextJustificationShapeSource(IGraphicsDevicesAndContext devices, TextJustificationShapeParameter parameter) : IShapeSource
 #endif
 {
     private ID2D1CommandList? output;
@@ -152,7 +152,7 @@ internal sealed class JustificationSource(IGraphicsDevicesAndContext devices, Ju
             format.WordWrapping = WordWrapping.NoWrap;
             var segments = GetSegments();
             var (lines, runs) = PrepareSegments(factory, format, size, segments, layouts, parameter.KeepPunctuation);
-            var result = Justification.Calculate(lines, parameter.Mode, width, parameter.JustifyLast, max);
+            var result = TextJustificationCalculator.Calculate(lines, parameter.Mode, width, parameter.JustifyLast, max);
             for (int i = 0; i < runs.Count; i++)
             {
                 var run = runs[i];
@@ -340,7 +340,7 @@ cleanupHook?.Invoke("old-output");
     private static (List<Line> Lines, List<SegmentRun> Runs) PrepareSegments(
         IDWriteFactory factory, IDWriteTextFormat format, float size, SegmentLayout segments, List<IDWriteTextLayout> layouts, bool keepPunctuation = false)
     {
-        var parts = Justification.SplitLines(segments.Text);
+        var parts = TextJustificationCalculator.SplitLines(segments.Text);
         var lines = new List<Line>();
         var runs = new List<SegmentRun>();
         int lineStart = 0;
@@ -367,7 +367,7 @@ cleanupHook?.Invoke("old-output");
     }
 
     internal sealed record SegmentGeometry(Vector2 Origin, double Width, double Height);
-    internal static SegmentGeometry[] Preview(JustificationParameter parameter, SegmentLayout segments, float size, double? width = null)
+    internal static SegmentGeometry[] Preview(TextJustificationShapeParameter parameter, SegmentLayout segments, float size, double? width = null)
     {
         size = RenderFontSize(size);
         using var factory = DWriteCreateFactory<IDWriteFactory>();
@@ -377,7 +377,7 @@ cleanupHook?.Invoke("old-output");
         try
         {
             var (lines, runs) = PrepareSegments(factory, format, size, segments, layouts, parameter.KeepPunctuation);
-            var result = Justification.Calculate(lines, parameter.Mode, width ?? parameter.Width.GetFirstValue(),
+            var result = TextJustificationCalculator.Calculate(lines, parameter.Mode, width ?? parameter.Width.GetFirstValue(),
                 parameter.JustifyLast, parameter.MaxSpacing.GetFirstValue());
             return runs.Select(run => new SegmentGeometry(new Vector2((float)result.Lines[run.Row].Positions[run.FirstCluster], run.Row * size * 1.3f), run.Clusters.Sum(c => c.Advance) + result.Lines[run.Row].Adjustment * lines[run.Row].Clusters.Skip(run.FirstCluster).Take(Math.Max(0, run.Clusters.Length - 1)).Count(c => c.EligibleAfter), size * 1.3)).ToArray();
         }
@@ -395,7 +395,7 @@ cleanupHook?.Invoke("old-output");
     private static IDWriteTextFormat CreateRenderTextFormat(IDWriteFactory factory, string? font, float size)
     {
         string family = string.IsNullOrWhiteSpace(font) || font.Contains('\0') ? "Yu Gothic" : font;
-        try { return factory.CreateTextFormat(family, FontWeight.Normal, FontStyle.Normal, FontStretch.Normal, size); }
+        try { return TextFontResolver.CreateTextFormat(factory, family, size); }
         catch (SharpGen.Runtime.SharpGenException e) when (e.HResult == unchecked((int)0x80070057))
         {
             throw new InvalidOperationException(

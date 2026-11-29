@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
-using JustificationShape;
+using YMMTextJustification;
 
 static class SegmentEditorTests
 {
@@ -12,7 +12,7 @@ static class SegmentEditorTests
         {
             try
             {
-                var parameter = new JustificationParameter { Text = "日本語" };
+                var parameter = new TextJustificationShapeParameter { Text = "日本語" };
                 var cancel = Exercise(parameter, "キャンセル");
                 if (cancel is not null || parameter.SegmentData != "")
                     throw new Exception("Canceled editor changed the original layout.");
@@ -32,7 +32,7 @@ static class SegmentEditorTests
         Console.WriteLine("PASS R15 WPF editor split, undo, cancel and confirm draft");
     }
 
-    private static string? Exercise(JustificationParameter parameter, string finish, bool undo = false)
+    private static string? Exercise(TextJustificationShapeParameter parameter, string finish, bool undo = false)
     {
         var window = new SegmentEditorWindow(parameter)
         {
