@@ -108,7 +108,7 @@ static void Run(string? evidenceDirectory) {
   Check(effect.Label.Contains("字形ベース") && changed.Right>590 && changed.Top==original.Top && changed.Bottom==original.Bottom,"native-format nested glyphs without text metadata reflow, size unchanged");
  }
  using(var text=Input("今日はとてもいい天気です\n青い空に白い雲が浮かんでいます\n窓を開けると、涼しい風が入ってきました\n少し散歩に出かけよう",font:"Meiryo",metadataFree:true,fontSize:34))
- using(var empty=dc.CreateCommandList()) using(var composed=dc.CreateCommandList()) using(var transparent=dc.CreateSolidColorBrush(new Color4(0,0,0,0))) {
+ using(var empty=dc.CreateCommandList()) using(var composed=dc.CreateCommandList()) {
   dc.Target=empty;dc.BeginDraw();dc.Clear(null);dc.EndDraw().CheckError();dc.Target=null;empty.Close().CheckError();
   dc.Target=composed;dc.BeginDraw();dc.DrawImage(empty);dc.DrawImage(text);dc.EndDraw().CheckError();dc.Target=null;composed.Close().CheckError();
   var effect=Settings();effect.Mode=Mode.LongestLine;effect.KeepPunctuation=true;using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(composed);processor.Update(description);

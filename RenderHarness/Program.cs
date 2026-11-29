@@ -24,7 +24,7 @@ var cases = new[] {
  ("long", new string('あ', 100) + "\n" + new string('A', 80), Mode.LongestLine, true, 0d),
  ("trailing", "ABC   \nABC", Mode.Normal, false, 0d)
 };
-string outputDir=args.Length>0 ? args[0] : "artifacts/feasibility/r3";
+string outputDir=args.Length>0 ? args[0] : ".ci/renders";
 Directory.CreateDirectory(outputDir);
 using var writeFactory=DWriteCreateFactory<IDWriteFactory>();
 using var wic=new IWICImagingFactory();

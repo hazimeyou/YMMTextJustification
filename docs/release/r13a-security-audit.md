@@ -1,7 +1,0 @@
-# R13-A security audit
-
-限定的静的検索: ShapePrototypeとリンク済み計算器に明示的なHTTP、Process起動、Registry、File/Directoryアクセスは見つからない。SDKと外部ライブラリの動的挙動、native依存、全間接通信は監査していない。R12-AのJSON probeはテストprojectにあり、packageへ含めない。
-
-重大な配布準備課題: Release DLLには内部fault hookの文字列と `InternalsVisibleTo("ShapeLifecycleTests")` が含まれる。型はinternalで通常host生成時hook=null、環境変数/設定の有効化経路は見当たらないが、internalであることだけでは安全性を証明しない。assemblyはstrong-name tokenなし。外部からの利用可能性とhost loader環境を評価し、正式配布前にtest専用経路の除外または妥当性を検証する。内部監査ZIPはこれらを含み外部公開しない。
-
-通常DLLでユーザー名を含むdebug pathが検出されたため非PDBビルドを候補とした。既知パターンだけのscanで完全なsecret除去は保証しない。正式配布可否とは別に実hostロード、障害診断用symbolの安全な管理、パッケージ検証が必要。

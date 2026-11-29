@@ -7,10 +7,6 @@
   <Folder Name="/tools/">
     <Project Path="tools/ReleaseInspection/ReleaseInspection.csproj" />
   </Folder>
-  <Folder Name="/tools/acceptance/" />
-  <Folder Name="/tools/acceptance/r9a4/">
-    <Project Path="tools/acceptance/r9a4/AccessProbe/AccessProbe.csproj" />
-  </Folder>
   <Project Path="DirectWriteProbe/DirectWriteProbe.csproj" />
   <Project Path="Prototype/Prototype.csproj" />
   <Project Path="ReleaseSmokeTests/ReleaseSmokeTests.csproj" />

@@ -1,5 +1,0 @@
-# R11-E commit 契約
-
-準備/描画失敗時は旧Outputを維持し新command listを破棄。before-output-commit境界失敗も旧Outputを維持。準備成功後、`output = pending`が公開・所有権移行の確定点。旧wrapperを切り離しDisposeする。旧DisposeがthrowしたらUpdateは例外を伝播するが、新Outputは有効な公開済み状態を保ち、旧へロールバックしない。旧wrapperの実COM Dispose途中失敗は未実測で、解放完了/保持される外部参照を推測しない。
-
-Source.Disposeは処理前hook通過後、旧outputをローカルへ移しoutput=nullにしてからDispose。一度切り離したwrapperを無条件に再Disposeしない。Dispose後Updateの既存動作は変更していない。Output getterはnull時に既存のInvalidOperationExceptionを投げる。

@@ -1,7 +1,0 @@
-# R11-C 最終報告
-
-PARTIAL。ShapeSource 本体で layout 解放後の模擬例外による主例外消失・後続解放中断を再現し、各一時資源を個別解放して例外順を保持するよう修正した。解放失敗前に新Outputが公開される挙動も再現し、commitを一時資源解放後へ移動。WARPで実SetTargetの異なるresource domainによる遅延EndDrawエラーを実測。実ホスト・実COM Dispose途中失敗・元Target復元setterの失敗は未検証。
-
-全既存回帰と7 project Release build成功。layout1 QueryInterface wrapperのusing、Source.Disposeと旧Outputの実Dispose途中失敗、Target復元setterの遅延失敗処理、host参照契約は未解決。R9-B NOT_READY。
-
-R12 NO_GO。重要な独立異常系が未解決。次に layout1等の例外と旧Output Dispose途中の状態遷移を安全な限定テストで検証し、Target復元後の遅延エラー検出方法を公開契約に基づき確認する。

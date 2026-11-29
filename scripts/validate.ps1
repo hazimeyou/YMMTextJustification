@@ -51,7 +51,7 @@ try {
     Invoke-Dotnet 'inspect-release' @('run','--project','tools/ReleaseInspection','-c','Release','--',$dll,'release',$Version,$sourceHead)
     Invoke-Dotnet 'inspect-test' @('run','--project','tools/ReleaseInspection','-c','Release','--no-build','--','ShapePrototype/bin/ReleaseTest/net10.0-windows/ShapePrototype.dll','test')
     $package = Join-Path $results 'package'
-    & python tools/release/r14c-package.py --output-dir $package --release-dll $dll --readme docs/release/v0.1.0-package-readme.md --version $Version --source-head $sourceHead
+    & python tools/release/package.py --output-dir $package --release-dll $dll --readme docs/release/v0.1.0-package-readme.md --version $Version --source-head $sourceHead
     if ($LASTEXITCODE -ne 0) { throw 'YMMe packaging failed' }
     $artifactName = "YMMTextJustification-v$Version.ymme"
     $hash = (Get-FileHash (Join-Path $package $artifactName) -Algorithm SHA256).Hash.ToLowerInvariant()

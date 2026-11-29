@@ -9,7 +9,7 @@ import zipfile
 import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / 'tools/release/r14c-package.py'
+SCRIPT = ROOT / 'tools/release/package.py'
 SOURCE = ROOT / 'tests/fixtures/r14a-source.zip'
 
 
@@ -76,7 +76,7 @@ class PackagingTests(unittest.TestCase):
         # Synthetic bytes test packaging only; actual Release inspection is a separate CI step.
         dll = self.folder / 'release.dll'
         dll.write_bytes(b'synthetic package input')
-        self.run_package('--release-dll', dll, '--readme', ROOT / 'docs/release/r15-advanced-layout.md')
+        self.run_package('--release-dll', dll, '--readme', ROOT / 'docs/release/v0.1.0-package-readme.md')
         data = self.contents()
         self.assertEqual(data['LICENSE'], (ROOT / 'LICENSE').read_bytes())
         self.assertEqual(data['ShapePrototype.dll'], dll.read_bytes())

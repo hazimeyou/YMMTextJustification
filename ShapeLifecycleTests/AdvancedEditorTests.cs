@@ -147,7 +147,7 @@ static class AdvancedEditorTests
 
     private static void RenderCases()
     {
-        var folder = Path.GetFullPath("artifacts/release-audit/r16/run-01/images");
+        var folder = Path.GetFullPath(".ci/editor-preview");
         Directory.CreateDirectory(folder);
         foreach (var (name, text) in new[] { ("japanese", "日本語の長い文章\n短い行"),
             ("mixed", "AV office e\u0301 👩‍💻\n全角ＡとASCII"), ("empty", ""), ("long", new string('あ', 1200)) })

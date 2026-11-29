@@ -178,14 +178,13 @@ YMM4本体、SDK、フォント、Vortice／SharpGenなどの参照DLLは本パ�
 毎回、新しい結果ディレクトリを指定してください。
 Release／ReleaseTestを分離し、回帰テストと製品DLL検査後にYMMe・CRC検証・SHA-256出力を行います。
 
-- [CI/CD](docs/release/r17-cicd.md)
-- [公開前チェック](docs/release/r21-release-readiness.md)
-- [独立テスト結果](docs/acceptance/r21-test-results.md)
-- [標準テキストの未適用修正](docs/acceptance/r22-native-text-recovery.md)
+- [開発・テスト・CI/CD](docs/development.md)
+- [公開前チェックと監査](docs/release/public-release-checklist.md)
+- [実機受入の残件](docs/acceptance/host-acceptance.md)
+- [ソースの由来](docs/legal/source-provenance.md)
 - [v0.1.0 リリース説明](docs/release/v0.1.0-release-notes.md)
-- [R20 公開前監査](docs/release/r20-public-audit.md)
-- [実機受入の残件](docs/acceptance/r20-v0.1.0-host-acceptance.md)
 - [公開後1か月の計画](docs/planning/v0.1.0-first-month.md)
+- [紹介動画・告知案](docs/promotion/v0.1.0-video-and-social.md)
 
 タグからの自動生成は常にDraftです。ハイフンを含むプレリリース版のみPrereleaseを付けます。v0.1.0も自動公開しません。公開には実機確認とユーザー承認が必要です。
 

@@ -1,2 +1,0 @@
-# C 図形
-判定 CONDITIONAL。公開 IShapePlugin/IShapeParameter/IShapeSource と community の NumberTextSource は DirectWrite による text layout と Direct2D 描画の実装例を示す。 https://github.com/manju-summoner/YukkuriMovieMaker.Plugin.Community/tree/master/YukkuriMovieMaker.Plugin.Community/Shape/NumberText 。図形としてタイムラインに組み込む拡張点であり、標準テキスト item と同じものではない。入力欄・複数行、字形単位の安全な配置、輪郭/影、fallback、アニメーション、シリアライズと reload の完全な動作は本調査では未実証。標準装飾や編集体験の互換性を仮定しない。最小 YMM4 図形自体は未作成。

@@ -1,4 +1,0 @@
-DOUBLE_BEGIN EndDraw=Result: -2003238911
-PASS EndDraw reports invalid draw state: Result: -2003238911
-PASS repeated_draw iterations=500 mean_ms=0.1096 private_warm=12840960 private_end=21704704 private_gc=21712896 handles_warm=312 handles_end=312 handles_gc=312
-PASS transparent clear alpha and colour
