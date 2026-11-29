@@ -2,11 +2,11 @@ using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Text;
 
-if (args.Length is not (2 or 3) || args[1] is not ("release" or "test")) throw new ArgumentException("Usage: ReleaseInspection <dll> <release|test> [expected-version]");
+if (args.Length is not (2 or 3 or 4) || args[1] is not ("release" or "test")) throw new ArgumentException("Usage: ReleaseInspection <dll> <release|test> [expected-version [expected-source-head]]");
 using var stream = File.OpenRead(args[0]);
 using var pe = new PEReader(stream);
 var md = pe.GetMetadataReader();
-if (args.Length == 3)
+if (args.Length >= 3)
 {
     string expected = args[2];
     if (!System.Text.RegularExpressions.Regex.IsMatch(expected, @"^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$")) throw new ArgumentException("Invalid expected version");
@@ -30,6 +30,9 @@ if (args.Length == 3)
     if (md.GetAssemblyDefinition().Version != new Version(1, 0, 0, 0) || fileVersion != numeric + ".0" ||
         !(infoVersion == expected || infoVersion.StartsWith(expected + "+", StringComparison.Ordinal)))
         throw new Exception($"Version mismatch assembly={md.GetAssemblyDefinition().Version} file={fileVersion} info={infoVersion}");
+    if (args.Length == 4 &&
+        (!System.Text.RegularExpressions.Regex.IsMatch(args[3], "^[0-9a-f]{40}$") || infoVersion != expected + "+" + args[3]))
+        throw new Exception("Binary informational version does not match the expected source commit");
     Console.WriteLine($"PASS version product={expected} assembly={md.GetAssemblyDefinition().Version} file={fileVersion} info={infoVersion}");
 }
 var names = md.TypeDefinitions.Select(h => md.GetTypeDefinition(h)).ToArray();

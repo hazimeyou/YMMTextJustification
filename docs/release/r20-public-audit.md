@@ -41,6 +41,6 @@ MITと既存の同一権利者の別名を維持。Vortice/SharpGen/Mathematics�
 
 ## 公開判断
 
-公開作業は未実施。Public化にはHM-01の履歴露出判断と由来/権利の確認が必要。Release公開には加えて実機保存・再読込、Animation、短い動画出力、正常終了と候補hash固定が必要。未承認のVM/本番操作は行わない。最終結果・CI・候補hashはR20受入結果を参照。
+公開作業は未実施。Public化にはHM-01の履歴露出判断と由来/権利の確認が必要。Release公開には加えて実機保存・再読込、Animation、短い動画出力、正常終了と候補hash固定が必要。未承認のVM/本番操作は行わない。最終結果・CI・候補hashはR20受入結果を参照。製品DLLのInformationalVersion内の完全SHAもmanifest.sourceHeadと同じコミットに照合し、同じ版の古いDLL取り違えを拒否する。
 
 生ログ・機械台帳はGit対象外の専用 .ci/r20-public-release/ と各監査scratchに保管する。秘密情報の値を監査報告へ転載しない。

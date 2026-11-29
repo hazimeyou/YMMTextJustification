@@ -26,13 +26,14 @@ SDK ZIP SHA-256: 47837e0aa514533bdeb3d018ff28fbac8d2a57e8d6a5665ddfb72e9329ec055
 |SDKキャッシュ|正しいhash/安全パス/重複等8ケース|PASS|
 |packager|過去fixture再現/現行MIT/追加物拒否/不正version/SHA/元ZIP再ラベル拒否/上書き拒否、10 tests|PASS|
 |版不一致ガード|validate -Version 0.1.1を0.1.0 notesで実行、結果folder作成前に拒否|PASS|
+|DLLソースSHA照合|ReleaseInspectionでInfoVersionの完全SHAを期待ソースと照合。別SHA指定で拒否を実測|PASS|
 |YAML|両workflowの構文解析。外部Action完全SHA固定/最小権限/needs確認|PASS（タグイベントの実行ではない）|
 |配布YMMe|4file allowlist、全entry読出し/CRC/hash/相対パス/SDK・PDB・EXE不在/既知profile path走査|PASS（開発時候補）|
 |15工程回帰|scripts/validate.ps1が15件すべてexit 0|PASS（commit前実行）|
 |実ホストの保存/再読込/Animation/動画出力/正常終了|未承認のため操作なし|NOT_RUN|
 |タグからDraft生成/公開|タグもReleaseも作成していない|NOT_RUN|
 
-commit前の検査は先行検証であり、そのmanifestのsourceHeadを最終のcleanなソース対応として採用しない。最終コミット後に同じ15工程を新しいfinal-validationディレクトリで実行し、sourceHeadとInformationalVersion、YMMe hashを固定する。最終HEADのGitHub Actions結果とURLはPR checks、および専用run証跡のfinal-state.json/CI結果に記録する。成功していないCIを成功扱いしない。
+commit前の検査は先行検証であり、そのmanifestのsourceHeadを最終のcleanなソース対応として採用しない。最終コミット後に同じ15工程を新しいfinal-validationディレクトリで実行し、sourceHeadとInformationalVersion内の完全SHAの一致を検査し、YMMe hashを固定する。最終HEADのGitHub Actions結果とURLはPR checks、および専用run証跡のfinal-state.json/CI結果に記録する。成功していないCIを成功扱いしない。
 
 ## CI/CDの契約
 

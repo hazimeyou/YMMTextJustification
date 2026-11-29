@@ -46,11 +46,11 @@ try {
     Invoke-Dotnet 'rendering-tests' @('run','--project','RenderingTests','-c','Release')
     Invoke-Dotnet 'candidate-build' @('build','ShapePrototype','-c','Release','-t:Rebuild','-p:DebugType=None','-p:DebugSymbols=false')
     $dll = 'ShapePrototype/bin/Release/net10.0-windows/ShapePrototype.dll'
-    Invoke-Dotnet 'inspect-release' @('run','--project','tools/ReleaseInspection','-c','Release','--',$dll,'release',$Version)
-    Invoke-Dotnet 'inspect-test' @('run','--project','tools/ReleaseInspection','-c','Release','--no-build','--','ShapePrototype/bin/ReleaseTest/net10.0-windows/ShapePrototype.dll','test')
-    $package = Join-Path $results 'package'
     $sourceHead = (& git rev-parse HEAD).Trim()
     if ($LASTEXITCODE -ne 0 -or $sourceHead -notmatch '^[0-9a-f]{40}$') { throw 'Could not resolve source commit' }
+    Invoke-Dotnet 'inspect-release' @('run','--project','tools/ReleaseInspection','-c','Release','--',$dll,'release',$Version,$sourceHead)
+    Invoke-Dotnet 'inspect-test' @('run','--project','tools/ReleaseInspection','-c','Release','--no-build','--','ShapePrototype/bin/ReleaseTest/net10.0-windows/ShapePrototype.dll','test')
+    $package = Join-Path $results 'package'
     & python tools/release/r14c-package.py --output-dir $package --release-dll $dll --readme docs/release/v0.1.0-package-readme.md --version $Version --source-head $sourceHead
     if ($LASTEXITCODE -ne 0) { throw 'YMMe packaging failed' }
     $artifactName = "YMMTextJustification-v$Version.ymme"
