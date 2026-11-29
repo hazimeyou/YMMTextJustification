@@ -4,7 +4,7 @@ using System.Numerics;
 using System.Diagnostics;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using Prototype;
+using YMMTextJustification.Layout;
 using Vortice.Direct2D1;
 using Vortice.DirectWrite;
 using Vortice.WIC;
@@ -24,7 +24,7 @@ var cases = new[] {
  ("long", new string('あ', 100) + "\n" + new string('A', 80), Mode.LongestLine, true, 0d),
  ("trailing", "ABC   \nABC", Mode.Normal, false, 0d)
 };
-string outputDir=args.Length>0 ? args[0] : "artifacts/feasibility/r3";
+string outputDir=args.Length>0 ? args[0] : ".ci/renders";
 Directory.CreateDirectory(outputDir);
 using var writeFactory=DWriteCreateFactory<IDWriteFactory>();
 using var wic=new IWICImagingFactory();
@@ -35,7 +35,7 @@ foreach (var sample in cases)
  var watch=Stopwatch.StartNew();
  using var format=writeFactory.CreateTextFormat(font,FontWeight.Normal,FontStyle.Normal,FontStretch.Normal,size);
  format.WordWrapping=WordWrapping.NoWrap;
- var parts=Justification.SplitLines(sample.Item2); var layouts=new List<IDWriteTextLayout>(); var lines=new List<Line>();
+ var parts=TextJustificationCalculator.SplitLines(sample.Item2); var layouts=new List<IDWriteTextLayout>(); var lines=new List<Line>();
  try {
   foreach(var part in parts) {
    var layout=writeFactory.CreateTextLayout(part.Text,format,10000,100); layouts.Add(layout);
@@ -44,7 +44,7 @@ foreach (var sample in cases)
    if(pos!=part.Text.Length) throw new Exception("Incomplete cluster coverage");
    lines.Add(new(part.Text,clusters,part.Break));
   }
-  var result=Justification.Calculate(lines,sample.Item3,sample.Item5,sample.Item4,100);
+  var result=TextJustificationCalculator.Calculate(lines,sample.Item3,sample.Item5,sample.Item4,100);
   for(int i=0;i<lines.Count;i++) if(result.Lines[i].Adjustment>0) {using var layout1=layouts[i].QueryInterface<IDWriteTextLayout1>(); int start=0; foreach(var c in lines[i].Clusters.Take(Math.Max(0,lines[i].Clusters.Count-1))) { layout1.SetCharacterSpacing(0,(float)result.Lines[i].Adjustment,0,new TextRange(start,c.Text.Length)); start+=c.Text.Length; }}
     if (sample.Item1 == "normal" && result.Lines.Any(x => x.Adjustment != 0)) throw new Exception("Normal mode changed spacing");
   if (sample.Item1 == "longest" && Math.Abs(result.Lines[1].FinalWidth-result.Target)>0.05) throw new Exception("Longest mode failed");
@@ -83,6 +83,6 @@ using(var format=writeFactory.CreateTextFormat("Yu Gothic",FontWeight.Normal,Fon
  for(int i=0;i<count;i++) { _=reused.ClusterMetrics; }
  timer.Stop(); Console.WriteLine($"REUSE_METRICS chars=1000 iterations={count} mean_ms={timer.Elapsed.TotalMilliseconds/count:F3} note=not_shape_cache");
 }
-try { Justification.Calculate([],Mode.FixedWidth,-1,true,2); throw new Exception("invalid width accepted"); } catch(ArgumentException) { Console.WriteLine("PASS invalid negative width rejected"); }
-try { Justification.Calculate([new Line("x",[new Cluster("x",double.NaN)],BreakKind.ParagraphEnd)],Mode.Normal,null,false,2); throw new Exception("NaN accepted"); } catch(ArgumentException) { Console.WriteLine("PASS invalid NaN advance rejected"); }
+try { TextJustificationCalculator.Calculate([],Mode.FixedWidth,-1,true,2); throw new Exception("invalid width accepted"); } catch(ArgumentException) { Console.WriteLine("PASS invalid negative width rejected"); }
+try { TextJustificationCalculator.Calculate([new Line("x",[new Cluster("x",double.NaN)],BreakKind.ParagraphEnd)],Mode.Normal,null,false,2); throw new Exception("NaN accepted"); } catch(ArgumentException) { Console.WriteLine("PASS invalid NaN advance rejected"); }
 Console.WriteLine("PASS independent Direct2D/DirectWrite rendering");

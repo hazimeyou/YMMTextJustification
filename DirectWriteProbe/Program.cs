@@ -1,9 +1,20 @@
 using System.Globalization;
-using Prototype;
+using YMMTextJustification.Layout;
 using Vortice.DirectWrite;
 using static Vortice.DirectWrite.DWrite;
 
 using var factory = DWriteCreateFactory<IDWriteFactory>();
+if (args.Contains("--invalid-font-inputs"))
+{
+ foreach (string? font in new string?[] { null, "", " ", "Yu Gothic", "not-installed-synthetic-font", "bad\0font" })
+ foreach (float size in new[] { 48f, 0f, -1f, float.NaN, float.PositiveInfinity })
+ {
+  try { using var format = factory.CreateTextFormat(font!, FontWeight.Normal, FontStyle.Normal, FontStretch.Normal, size);
+   Console.WriteLine($"FONT_INPUT font={(font is null ? "null" : font.Length == 0 ? "empty" : font == " " ? "space" : font.Contains('\0') ? "nul" : "named")} size={size} result=OK"); }
+  catch (SharpGen.Runtime.SharpGenException e) { Console.WriteLine($"FONT_INPUT font={(font is null ? "null" : font.Length == 0 ? "empty" : font == " " ? "space" : font.Contains('\0') ? "nul" : "named")} size={size} HRESULT=0x{e.HResult:X8}"); }
+ }
+ return;
+}
 foreach(var font in new[]{"Yu Gothic", "Arial"}) foreach(float size in new[]{24f, 48f}) {
  using var format = factory.CreateTextFormat(font, FontWeight.Normal, FontStyle.Normal, FontStretch.Normal, size);
  format.WordWrapping = WordWrapping.NoWrap;
@@ -17,7 +28,7 @@ foreach(var font in new[]{"Yu Gothic", "Arial"}) foreach(float size in new[]{24f
   Console.WriteLine($"MEASURE font={font} size={size} text={text} clusters={metrics.Length} shaped={original:F3} cluster_sum={sum:F3} isolated_sum={individual:F3} difference={individual-original:F3} grapheme_safe={safe} rtl={metrics.Any(m=>m.IsRightToLeft)}");
   if(Math.Abs(sum-original)>0.05) throw new Exception("cluster width mismatch");
   if(safe && !metrics.Any(m=>m.IsRightToLeft) && clusters.Count>1) {
-   var result=Justification.Calculate([new Line(text,clusters,BreakKind.ParagraphEnd)],Mode.FixedWidth,original+20,true,100).Lines[0];
+   var result=TextJustificationCalculator.Calculate([new Line(text,clusters,BreakKind.ParagraphEnd)],Mode.FixedWidth,original+20,true,100).Lines[0];
    using var layout1=layout.QueryInterface<IDWriteTextLayout1>(); int i=0; foreach(var m in metrics.Take(metrics.Length-1)) {layout1.SetCharacterSpacing(0,(float)result.Adjustment,0,new TextRange(i,m.Length)); i+=m.Length;}
    double actual=layout.Metrics.WidthIncludingTrailingWhitespace; if (Math.Abs(actual - original - 20) > 0.05) throw new Exception("spacing measurement mismatch"); Console.WriteLine($"JUSTIFY target={original+20:F3} actual={actual:F3} delta={actual-original-20:F3}");
   }

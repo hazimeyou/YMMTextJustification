@@ -1,2 +1,0 @@
-# B 映像エフェクト
-判定 NOT_RECOMMENDED（文字組み用途）。public IVideoEffectProcessor は SetInput(ID2D1Image)、Update(EffectDescription) を持つ。公式サンプル https://github.com/manju-summoner/YukkuriMovieMaker4PluginSamples/blob/master/YMM4SamplePlugin/VideoEffect/SampleD2DVideoEffect/SampleD2DVideoEffectProcessor.cs は画像入力、frame/duration/FPS と Direct2D 効果を示す。文字列、フォント、文字境界や字形位置を取得できることは確認できない。custom values の内容、入力 item type、順序、キャッシュ無効化および CPU/GPU 実際の費用は未検証。画像処理は文字組みと等価ではなく、境界抽出は行わない。ビルド可能な実機 effect プロトタイプも未作成。

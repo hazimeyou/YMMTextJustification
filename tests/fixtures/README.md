@@ -15,3 +15,9 @@ original R14-C YMMe (archive SHA-256
 d1901d6ac97ed7025fe624683478347432cf3731c437485af6e1c9d7a44922ae).
 Tests require these exact contents and CRC; compressed ZIP bytes may differ
 between Python/zlib implementations. The input R14-A ZIP hash remains exact.
+
+
+r14c-readme.md preserves the exact historical packaging instructions needed by
+that reproduction test. It is fixture data, not current installation guidance.
+The active packager is tools/release/package.py. The test suite authenticates
+the historical ZIP and all four output entries; it never executes its DLL.

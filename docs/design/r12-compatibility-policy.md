@@ -1,3 +1,0 @@
-# R12 互換性方針
-
-Text、Font、FontSize、Mode、Width、MaxSpacing、JustifyLastの名前、型、初期値、Modeの整数値0/1/2と共有データのコピー経路を維持。Display名の変更は設定識別子や保存形式の変更ではないが、ホストがDisplayを識別子に使わないことは公式契約として未検証。実YMM4で作成された過去projectは使わず、独立の既定値とSharedDataStoreの実測に限定する。古いproject reloadはUNVERIFIED、migrationは実装しない。

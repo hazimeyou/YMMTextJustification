@@ -1,0 +1,66 @@
+using System.Globalization;
+namespace YMMTextJustification.Layout;
+
+public enum Mode
+{
+    [System.ComponentModel.DataAnnotations.Display(Name = "通常配置")] Normal = 0,
+    [System.ComponentModel.DataAnnotations.Display(Name = "最長行に合わせる")] LongestLine = 1,
+    [System.ComponentModel.DataAnnotations.Display(Name = "指定幅に合わせる")] FixedWidth = 2,
+    [System.ComponentModel.DataAnnotations.Display(Name = "先頭行に合わせる")] FirstLine = 3,
+}
+public enum BreakKind { Explicit, SoftWrap, ParagraphEnd }
+public record Cluster(string Text, double Advance, bool EligibleAfter = true);
+public record Line(string Text, IReadOnlyList<Cluster> Clusters, BreakKind Break);
+public record LineResult(double Width, double Adjustment, double FinalWidth, double[] Positions, string? Diagnostic);
+public record LayoutResult(double Target, IReadOnlyList<LineResult> Lines);
+
+public static class TextJustificationCalculator
+{
+    // Measurement and shaping belong to the caller. Clusters must match the original line.
+    public static LayoutResult Calculate(IReadOnlyList<Line> lines, Mode mode, double? fixedWidth, bool justifyLast, double maxSpacing)
+    {
+        if (!Enum.IsDefined(mode) || !double.IsFinite(maxSpacing) || maxSpacing < 0) throw new ArgumentException("Invalid mode or spacing limit");
+        if (mode == Mode.FixedWidth && (fixedWidth is null || !double.IsFinite(fixedWidth.Value) || fixedWidth < 0)) throw new ArgumentException("Invalid fixed width");
+        foreach (var line in lines)
+        {
+            if (string.Concat(line.Clusters.Select(c => c.Text)) != line.Text ||
+                line.Clusters.Any(c => string.IsNullOrEmpty(c.Text) || !double.IsFinite(c.Advance) || c.Advance < 0))
+                throw new ArgumentException("Invalid measured clusters");
+            // Never accept a boundary within a Unicode text element, even if a caller supplies one.
+            var boundaries = StringInfo.ParseCombiningCharacters(line.Text).Append(line.Text.Length).ToHashSet();
+            int offset = 0;
+            foreach (var c in line.Clusters) { offset += c.Text.Length; if (!boundaries.Contains(offset)) throw new ArgumentException("Cluster splits a text element"); }
+        }
+        var widths = lines.Select(l => l.Clusters.Sum(c => c.Advance)).ToArray();
+        if (widths.Any(width => !double.IsFinite(width)))
+            throw new ArgumentException("Measured line width exceeds the supported numeric range", nameof(lines));
+        double target = mode switch { Mode.FixedWidth => fixedWidth!.Value, Mode.LongestLine => widths.DefaultIfEmpty(0).Max(), Mode.FirstLine => widths.FirstOrDefault(), _ => 0 };
+        var results = new List<LineResult>();
+        for (int i = 0; i < lines.Count; i++)
+        {
+            var line = lines[i]; var width = widths[i];
+            int eligible = line.Clusters.Take(Math.Max(0, line.Clusters.Count - 1)).Count(c => c.EligibleAfter);
+            double extra = 0; string? diagnostic = null;
+            bool last = line.Break == BreakKind.ParagraphEnd || i == lines.Count - 1;
+            if (mode != Mode.Normal && (justifyLast || !last))
+            {
+                double delta = target - width;
+                if (delta < -1e-9) diagnostic = "overflow: compression disabled";
+                else if (delta > 1e-9 && eligible == 0) diagnostic = "no eligible boundaries";
+                else if (delta > 1e-9) { extra = Math.Min(delta / eligible, maxSpacing); if (extra * eligible < delta - 1e-9) diagnostic = "spacing limit reached"; }
+            }
+            var positions = new double[line.Clusters.Count]; double x = 0;
+            for (int j = 0; j < positions.Length; j++) { positions[j] = x; x += line.Clusters[j].Advance; if (j + 1 < positions.Length && line.Clusters[j].EligibleAfter) x += extra; }
+            results.Add(new(width, extra, x, positions, diagnostic));
+        }
+        return new(target, results);
+    }
+
+    // A single newline is a hard line break within a paragraph; an empty line ends a paragraph.
+    // This parser does not infer soft wrapping; a renderer must supply those lines explicitly.
+    public static IReadOnlyList<(string Text, BreakKind Break)> SplitLines(string text)
+    {
+        var parts = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+        return parts.Select((s, i) => (s, i == parts.Length - 1 || parts[i + 1].Length == 0 || s.Length == 0 ? BreakKind.ParagraphEnd : BreakKind.Explicit)).ToArray();
+    }
+}
