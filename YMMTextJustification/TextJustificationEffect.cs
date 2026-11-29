@@ -16,7 +16,7 @@ public sealed class TextJustificationEffect : VideoEffectBase
     private bool justifyLast = true;
     private bool keepPunctuation;
     internal string Status = "未評価";
-    public override string Label => $"YMMTextJustification（{Status}）";
+    public override string Label => $"YMMTextJustification";
 
     [Display(Name = "配置基準")][EnumComboBox]
     public Mode Mode { get => mode; set => Set(ref mode, value); }
