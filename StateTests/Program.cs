@@ -1,6 +1,106 @@
 using System.IO;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
+using System.Text.Json.Nodes;
+using YMMTextJustification;
+using YMMTextJustification.Layout;
+using YukkuriMovieMaker.Commons;
 
-var dir=Environment.GetEnvironmentVariable("YMM4_DIR") ?? throw new InvalidOperationException("Set YMM4_DIR");
-AssemblyLoadContext.Default.Resolving += (_, name) => { var path=Path.Combine(dir,name.Name+".dll"); return File.Exists(path) ? AssemblyLoadContext.Default.LoadFromAssemblyPath(path) : null; };
-PersistenceInventory.Run(); var jsonProbe=PublicJsonProbe.Run(); var config=ConfigurationTests.Run(); var first=Tests.Run(); var second=AnimationTests.Run(); var third=ContractTests.Run(); var advanced=AdvancedLayoutTests.Run(); return advanced == 0 && jsonProbe == 0 && config == 0 && first == 0 && second == 0 && third == 0 ? 0 : 1;
+var dir = Environment.GetEnvironmentVariable("YMM4_DIR") ?? throw new InvalidOperationException("Set YMM4_DIR");
+AssemblyLoadContext.Default.Resolving += (_, name) => {
+    var path = Path.Combine(dir, name.Name + ".dll");
+    return File.Exists(path) ? AssemblyLoadContext.Default.LoadFromAssemblyPath(path) : null;
+};
+return Run();
+
+[MethodImpl(MethodImplOptions.NoInlining)]
+static int Run()
+{
+    int passed = 0, failed = 0;
+    void Test(string name, Action action) {
+        try { action(); Console.WriteLine("PASS " + name); passed++; }
+        catch (Exception ex) { Console.WriteLine("FAIL " + name + ": " + ex); failed++; }
+    }
+    void Check(bool condition) { if (!condition) throw new Exception("Assertion failed"); }
+    var type = typeof(TextJustificationEffect);
+    var api = type.BaseType!.Assembly.GetType("YukkuriMovieMaker.Json.Json")!;
+    var encode = api.GetMethods().Single(m => m.Name == "GetJsonText" && m.IsGenericMethodDefinition).MakeGenericMethod(type);
+    var decode = api.GetMethods().Single(m => m.Name == "LoadFromText" && m.IsGenericMethodDefinition).MakeGenericMethod(type);
+    string Save(TextJustificationEffect effect) => (string)encode.Invoke(null, [effect, null])!;
+    TextJustificationEffect Load(string json) => (TextJustificationEffect)decode.Invoke(null, [json])!;
+
+    Test("only the video effect is exported as a plugin", () => {
+        Check(!type.Assembly.GetTypes().Any(t => t.GetInterfaces().Any(i => i.FullName == "YukkuriMovieMaker.Plugin.Shape.IShapePlugin")));
+        Check(!type.Assembly.GetTypes().Any(t => t.Name is "TextJustificationShapeParameter" or "SegmentEditorWindow"));
+        Check(type.GetCustomAttributesData().Any(a => a.AttributeType.Name == "VideoEffectAttribute"));
+    });
+    Test("effect identity and settings unchanged", () => {
+        Check(type.FullName == "YMMTextJustification.TextJustificationEffect");
+        Check(type.GetProperties(BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.Instance)
+            .Select(p => p.Name).Order().SequenceEqual(new[] { "Label", "Mode", "Width", "MaxSpacing", "JustifyLast", "KeepPunctuation" }.Order()));
+        Check((int)Mode.Normal == 0 && (int)Mode.LongestLine == 1 && (int)Mode.FixedWidth == 2 && (int)Mode.FirstLine == 3);
+    });
+    Test("effect defaults", () => {
+        var p = new TextJustificationEffect();
+        Check(p.Mode == Mode.LongestLine && p.JustifyLast && !p.KeepPunctuation && p.Width.GetFirstValue() == 400 && p.MaxSpacing.GetFirstValue() == 100);
+    });
+    Test("instance independence", () => {
+        var p = new TextJustificationEffect(); var q = new TextJustificationEffect();
+        p.Mode = Mode.FixedWidth; p.Width.SetFirstValue(723); p.KeepPunctuation = true;
+        Check(q.Mode == Mode.LongestLine && q.Width.GetFirstValue() == 400 && !q.KeepPunctuation);
+    });
+    foreach (var mode in Enum.GetValues<Mode>()) Test("SDK synthetic JSON all settings: " + mode, () => {
+        var p = new TextJustificationEffect { Mode = mode, KeepPunctuation = true, JustifyLast = false };
+        p.Width.SetFirstValue(723); p.MaxSpacing.SetFirstValue(37);
+        var q = Load(Save(p));
+        Check(q.Mode == mode && q.KeepPunctuation && !q.JustifyLast && q.Width.GetFirstValue() == 723 && q.MaxSpacing.GetFirstValue() == 37);
+        p.Width.SetFirstValue(200); Check(q.Width.GetFirstValue() == 723);
+    });
+    Test("missing and unknown settings retain SDK defaults", () => {
+        var node = JsonNode.Parse(Save(new TextJustificationEffect()))!.AsObject();
+        node.Remove("Width"); node.Remove("Mode"); node.Remove("KeepPunctuation"); node["UnknownSetting"] = 42;
+        var q = Load(node.ToJsonString());
+        Check(q.Width.GetFirstValue() == 400 && q.Mode == Mode.LongestLine && !q.KeepPunctuation);
+    });
+    Test("malformed JSON is rejected without changing original", () => {
+        var p = new TextJustificationEffect(); var original = Save(p); bool rejected = false;
+        try { Load("{"); } catch (TargetInvocationException) { rejected = true; }
+        Check(rejected && Save(p) == original);
+    });
+    Test("enum values survive synthetic roundtrip without mutation", () => {
+        var p = new TextJustificationEffect { Mode = (Mode)999 }; var q = Load(Save(p));
+        Check((int)q.Mode == 999); // The renderer/calculator validates undefined modes separately.
+    });
+    Test("repeated independent restores", () => {
+        var p = new TextJustificationEffect(); p.Width.SetFirstValue(456); p.MaxSpacing.SetFirstValue(22);
+        for (int i = 0; i < 10; i++) p = Load(Save(p));
+        Check(p.Width.GetFirstValue() == 456 && p.MaxSpacing.GetFirstValue() == 22);
+    });
+    foreach (var kind in new[] { AnimationType.直線移動, AnimationType.加減速移動 }) Test("SDK JSON Animation and manual context reconnect: " + kind, () => {
+        var p = new TextJustificationEffect();
+        var keys = new KeyFrames();
+        p.SetKeyFrames(keys);
+        foreach (int frame in new[] { 20, 60, 100 }) keys.Insert(frame);
+        p.SetAnimationParameters(120, 30);
+        p.BeginEdit();
+        p.Width.AnimationType = kind; p.MaxSpacing.AnimationType = kind;
+        p.EndEditAsync().GetAwaiter().GetResult();
+        for (int i = 0; i < p.Width.Values.Count; i++) p.Width.Values[i].Value = 200 + 100 * i;
+        for (int i = 0; i < p.MaxSpacing.Values.Count; i++) p.MaxSpacing.Values[i].Value = 10 + 10 * i;
+        var q = Load(Save(p));
+        q.SetKeyFrames(keys); q.SetAnimationParameters(120, 30);
+        foreach (var pair in new[] { (p.Width, q.Width), (p.MaxSpacing, q.MaxSpacing) }) {
+            Check(pair.Item1.AnimationType == pair.Item2.AnimationType && pair.Item1.Values.Select(v => v.Value).SequenceEqual(pair.Item2.Values.Select(v => v.Value)));
+            var samples = new List<double>();
+            foreach (int frame in new[] { 0, 15, 30, 60, 90, 119 }) {
+                double original = pair.Item1.GetValue(frame, 120, 30), restored = pair.Item2.GetValue(frame, 120, 30);
+                Check(double.IsFinite(original) && double.IsFinite(restored) && Math.Abs(original - restored) < 1e-9);
+                samples.Add(original);
+            }
+            Check(samples.Distinct().Count() > 1);
+        }
+    });
+    Console.WriteLine($"TOTAL {passed} passed {failed} failed; synthetic SDK contract only; YMM4 save/reload NOT_RUN");
+    return failed == 0 ? 0 : 1;
+}

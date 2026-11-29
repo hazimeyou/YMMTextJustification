@@ -248,11 +248,29 @@ static void Run(string? evidenceDirectory) {
  var decode=api.GetMethods().Single(m=>m.Name=="LoadFromText"&&m.IsGenericMethodDefinition).MakeGenericMethod(typeof(TextJustificationEffect));
  var restoredEffect=(TextJustificationEffect)decode.Invoke(null,[encode.Invoke(null,[saved,null])])!;
  Check(restoredEffect.Mode==saved.Mode && restoredEffect.KeepPunctuation && !restoredEffect.JustifyLast && restoredEffect.Width.GetFirstValue()==400,"public SDK synthetic JSON effect roundtrip");
- var shape=new TextJustificationShapeParameter{KeepPunctuation=true,SegmentData=SegmentLayout.Read("","保存テスト").Save()};
- var shapeEncode=api.GetMethods().Single(m=>m.Name=="GetJsonText"&&m.IsGenericMethodDefinition).MakeGenericMethod(typeof(TextJustificationShapeParameter));
- var shapeDecode=api.GetMethods().Single(m=>m.Name=="LoadFromText"&&m.IsGenericMethodDefinition).MakeGenericMethod(typeof(TextJustificationShapeParameter));
- var shapeRestored=(TextJustificationShapeParameter)shapeDecode.Invoke(null,[shapeEncode.Invoke(null,[shape,null])])!;
- Check(shapeRestored.KeepPunctuation && shapeRestored.SegmentData==shape.SegmentData,"shape JSON keeps new option and hidden group data");
+ using(var input=Input("ABCDE\nAB\nABC")) {
+  using var original=saved.CreateVideoEffect(new TestDevices(dc));using var restored=restoredEffect.CreateVideoEffect(new TestDevices(dc));
+  original.SetInput(input);restored.SetInput(input);original.Update(description);restored.Update(description);
+  Check(Pixels(original.Output).SequenceEqual(Pixels(restored.Output)),"SDK JSON restored effect produces identical rendered pixels");
+ }
+ {
+  var animated=Settings();var keys=new KeyFrames();animated.SetKeyFrames(keys);foreach(var frame in new[]{20,60,100})keys.Insert(frame);animated.SetAnimationParameters(120,30);
+  animated.BeginEdit();animated.Width.AnimationType=AnimationType.直線移動;animated.EndEditAsync().GetAwaiter().GetResult();
+  for(int i=0;i<animated.Width.Values.Count;i++)animated.Width.Values[i].Value=300+100*i;
+  var restored=(TextJustificationEffect)decode.Invoke(null,[encode.Invoke(null,[animated,null])])!;restored.SetKeyFrames(keys);restored.SetAnimationParameters(120,30);
+  using var input=Input("ABC");using var processor=animated.CreateVideoEffect(new TestDevices(dc));using var restoredProcessor=restored.CreateVideoEffect(new TestDevices(dc));processor.SetInput(input);restoredProcessor.SetInput(input);
+  var rights=new List<float>();
+  foreach(var frame in new[]{0,90}) {
+   var frameTimeline=new TimelineSourceDescription(new System.Drawing.Size(640,480),new YukkuriMovieMaker.Player.Video.FrameTime(frame,30),new YukkuriMovieMaker.Player.Video.FrameTime(120,30),30,default,Guid.Empty,Array.Empty<ISceneInfo>());
+   var frameTime=new TimelineItemSourceDescription(frameTimeline,frame,120,0);
+   var frameDescription=new EffectDescription(frameTime,description.DrawDescription,0,1,0,1);
+   if(frameDescription.ItemPosition.Frame!=frame)throw new Exception("Test frame context mismatch");
+   processor.Update(frameDescription);restoredProcessor.Update(frameDescription);
+   Check(Pixels(processor.Output).SequenceEqual(Pixels(restoredProcessor.Output)),"restored Animation changes rendered width at frame "+frame);
+   rights.Add(dc.GetImageLocalBounds(processor.Output).Right);
+  }
+  Check(rights[1]>rights[0]+50,"Animation evaluated frame affects actual glyph placement");
+ }
  using(var input=Input("ABC")) {var effect=Settings();using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(input);for(int i=0;i<100;i++){effect.Width.SetFirstValue(300+i);processor.Update(description);} Check(dc.GetImageLocalBounds(processor.Output).Right>390,"100 updates keep context usable");processor.ClearInput();}
  using(var good=Input("ABC")) using(var foreignDevice=D2D1CreateDevice(dxgi,null)) using(var foreignBasic=foreignDevice.CreateDeviceContext())
  using(var foreign=foreignBasic.QueryInterface<ID2D1DeviceContext6>()) using(var bad=foreign.CreateCommandList())

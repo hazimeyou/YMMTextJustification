@@ -9,13 +9,8 @@
   </Folder>
   <Project Path="DirectWriteProbe/DirectWriteProbe.csproj" />
   <Project Path="LayoutTests/LayoutTests.csproj" />
-  <Project Path="ReleaseSmokeTests/ReleaseSmokeTests.csproj" />
   <Project Path="RenderHarness/RenderHarness.csproj" />
   <Project Path="RenderingTests/RenderingTests.csproj" />
-  <Project Path="ShapeLifecycleTests/ShapeLifecycleTests.csproj">
-    <Build Solution="Debug|*" Project="false" />
-    <Build Solution="Release|*" Project="false" />
-  </Project>
   <Project Path="YMMTextJustification/YMMTextJustification.csproj" />
   <Project Path="StateTests/StateTests.csproj" />
   <Project Path="TextEffectTests/TextEffectTests.csproj" />
