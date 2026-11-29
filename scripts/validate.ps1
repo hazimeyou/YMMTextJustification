@@ -35,10 +35,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Packaging regression failed' }
     $checks.Add([pscustomobject]@{name='sdk-cache-and-packaging';exitCode=0;status='PASS'})
     Invoke-Dotnet 'release-build' @('build','YMMTextJustification','-c','Release','-p:DebugType=None','-p:DebugSymbols=false')
-    Invoke-Dotnet 'release-test-build' @('build','ShapeLifecycleTests','-c','ReleaseTest')
-    Invoke-Dotnet 'lifecycle' @('run','--project','ShapeLifecycleTests','-c','ReleaseTest','--no-build')
+    Invoke-Dotnet 'release-test-build' @('build','YMMTextJustification','-c','ReleaseTest','-p:DebugType=None','-p:DebugSymbols=false')
     Invoke-Dotnet 'state' @('run','--project','StateTests','-c','Release')
-    Invoke-Dotnet 'smoke' @('run','--project','ReleaseSmokeTests','-c','Release','-p:DebugType=None','-p:DebugSymbols=false')
     Invoke-Dotnet 'text-effect' @('run','--project','TextEffectTests','-c','Release','-p:DebugType=None','-p:DebugSymbols=false','--',(Join-Path $results 'text-effect-renders'))
     Invoke-Dotnet 'layout' @('run','--project','LayoutTests','-c','Release')
     Invoke-Dotnet 'directwrite' @('run','--project','DirectWriteProbe','-c','Release')

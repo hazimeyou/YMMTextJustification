@@ -1,27 +1,149 @@
-# 第三者の権利と依存関係
+# 第三者ライセンスと依存関係
 
-プラグイン本体はMIT Licenseです。Copyright (c) 2026 hazimeyou。既存LICENSEにある同一権利者の別名表記も維持しています。この指定は第三者の権利を変更しません。
+本書はYMMTextJustificationの配布物、参照ライブラリ、および開発時に参照した実装の権利表示をまとめたものです。確認日: 2026年11月30日。
 
-## 同梱物
+## プラグイン本体
 
-YMMeの内容はYMMTextJustification.dll、README.md、LICENSE、本書のみです。YMM4本体、SDK、Vortice/SharpGenのDLL、.NETランタイム、フォント、画像、音声、テストEXEは同梱しません。第三者DLLを将来同梱する場合は、対応するライセンス本文・著作権表示等を改めて確認します。
+YMMTextJustificationはMIT Licenseで提供します。著作権表示と許諾条件の全文は、同梱の[LICENSE](LICENSE)を参照してください。
 
-## ホスト提供の参照DLL
+- Copyright (c) 2026 hazimeyou
+- Copyright (c) 2026 はじめよう
 
-固定SDKはYMM4 Lite 4.57.0.1です。公開プラグイン開発手順に従い参照し、Private=falseとしています。[公式開発手順](https://manjubox.net/ymm4/faq/plugin/how_to_make/)を参照してください。実ホストによる依存解決の最終受入は未完了です。
+本プラグインのMITライセンスは、YMM4本体や第三者のライブラリ、フォント、素材のライセンスを変更するものではありません。
 
-SDK DLLのInformationalVersionと対応する公開リビジョンのライセンスを2026-11-29に確認しました。これは宣言リビジョンの対応確認であり、第三者バイナリをソースから再現した証明ではありません。
+## 配布パッケージの内容
 
-|依存|SDK内の宣言版・リビジョン|公開ライセンス本文|
-|---|---|---|
-|Vortice.Windows|2.1.8-beta / 7adb7e8b5cfb849737a93491122cce68af35c760|[MIT](https://github.com/amerkoleci/Vortice.Windows/blob/7adb7e8b5cfb849737a93491122cce68af35c760/LICENSE)|
-|SharpGen.Runtime / Runtime.COM|2.0.0-beta.10 / 795f04e87a8915f56ce540214b308731c3a52e5d|[MIT](https://github.com/SharpGenTools/SharpGenTools/blob/795f04e87a8915f56ce540214b308731c3a52e5d/LICENSE.txt)|
-|Vortice.Mathematics|1.4.12 / 407974e503|[MIT](https://github.com/amerkoleci/Vortice.Mathematics/blob/407974e503/LICENSE)|
+`YMMTextJustification.ymme` には、次の4ファイルを収録します。
 
-## Community参照の経緯と残件
+- `YMMTextJustification.dll`
+- `README.md`
+- `LICENSE`
+- `THIRD_PARTY_NOTICES.md`（本書）
 
-NumberTextの公開実装を参考にした経緯があります。ユーザー指定によりCommunityはユーザーの開発資産として扱いますが、forkの所有は元の著作権やライセンスを消しません。
+YMM4本体・SDK、Vortice／SharpGenのDLL、.NETランタイム、WindowsのシステムDLL、フォント、画像、音声、テスト用実行ファイルは同梱しません。
 
-R1の参照forkはhazimeyou/YukkuriMovieMaker.Plugin.Communityのdde4279e2bbaadcbe7444cd694a8c13d7bd9def0です。公開上流の固定版[LICENSE](https://github.com/manju-summoner/YukkuriMovieMaker.Plugin.Community/blob/a6462c30568f333e16b770a4b56551fa3b294129/LICENSE.txt)はLGPL-3.0です。R13-A2/A3およびR20の比較で、API利用の定型以外の比較対象の範囲で特徴的な実装部分の直接コピーは特定していません。ただし、独立した法的審査や、全コードの由来を確定するものではありません。
+## 参照DLLとライセンス
 
-参考にした範囲と独自実装の由来は公開前の確認事項として残します。実質的なコードの取り込みが確認された場合は、その範囲のライセンス義務・権利処理を確認するまで公開を停止します。プラグイン全体がLGPLであるとも、第三者義務が一切ないとも断定しません。
+以下はYMM4 Lite 4.57.0.1を開発参照として使用したときの一覧です。すべて `Private=false` で参照しており、プラグインには同梱しません。参照方法は[YMM4公式プラグイン開発手順](https://manjubox.net/ymm4/faq/plugin/how_to_make/)に基づきます。
+
+|参照DLL|プロジェクト／提供元|参照版|ライセンス・利用条件|
+|---|---|---|---|
+|`YukkuriMovieMaker.Plugin.dll`、`YukkuriMovieMaker.Controls.dll`|YMM4／饅頭遣い|YMM4 Lite 4.57.0.1付属|YMM4提供元の利用条件。下記MITライブラリとは別扱い|
+|`Vortice.Direct2D1.dll`、`Vortice.Direct3D11.dll`、`Vortice.DirectX.dll`、`Vortice.DXGI.dll`|Vortice.Windows|2.1.8-beta|MIT License。本文・著作権表示は次節|
+|`Vortice.Mathematics.dll`|Vortice.Mathematics|1.4.12|MIT License。本文・著作権表示は次節|
+|`SharpGen.Runtime.dll`、`SharpGen.Runtime.COM.dll`|SharpGenTools|2.0.0-beta.10|MIT License。本文・著作権表示は次節|
+
+参照版はSDK付属DLLのInformationalVersionを基にしています。VorticeとSharpGenは、そこに記録されたソースリビジョンのライセンス本文を照合しました。Vortice.Mathematicsの省略リビジョン `407974e503` は完全SHAへ解決しています。SDK付属バイナリを上流ソースから再現したという意味ではありません。
+
+YMM4本体・SDKの利用条件は[YMM4公式サイト](https://manjubox.net/ymm4/)で確認してください。本書はYMM4 DLLの再配布許諾を表明するものではありません。
+
+現行の製品プロジェクトに直接・推移的なNuGetパッケージ依存はありません。この一覧は製品DLLの参照を対象とし、CI用Actionや開発ツールを配布ライブラリとして扱うものではありません。
+
+## MITライブラリの著作権表示・許諾文
+
+以下は各固定リビジョンのライセンス原文です。DLLの同梱有無と区別し、参照ライブラリの権利表示として掲載します。
+
+### Vortice.Windows
+
+参照版: `2.1.8-beta` / ソースリビジョン: `7adb7e8b5cfb849737a93491122cce68af35c760`。
+
+[上流のライセンス原文](https://github.com/amerkoleci/Vortice.Windows/blob/7adb7e8b5cfb849737a93491122cce68af35c760/LICENSE)
+
+```text
+The MIT License (MIT)
+
+Copyright (c) Amer Koleci and Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the "Software"),
+to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
+### Vortice.Mathematics
+
+参照版: `1.4.12` / ソースリビジョン: `407974e50374c984916476f38a76eb406ab09bc7`。
+
+[上流のライセンス原文](https://github.com/amerkoleci/Vortice.Mathematics/blob/407974e50374c984916476f38a76eb406ab09bc7/LICENSE)
+
+```text
+The MIT License (MIT)
+
+Copyright (c) Amer Koleci and contributors.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the "Software"),
+to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
+### SharpGen.Runtime / SharpGen.Runtime.COM
+
+参照版: `2.0.0-beta.10` / ソースリビジョン: `795f04e87a8915f56ce540214b308731c3a52e5d`。
+
+[上流のライセンス原文](https://github.com/SharpGenTools/SharpGenTools/blob/795f04e87a8915f56ce540214b308731c3a52e5d/LICENSE.txt)
+
+```text
+MIT License
+
+Copyright (c) 2010-2017 Alexandre Mutel, 2017 Jeremy Koritzinsky
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## .NET・Windows・フォント
+
+- **.NET / WPF**: YMM4の動作環境にあるランタイムを利用し、本パッケージには同梱しません。公開ソースはMIT Licenseです。[.NET Runtime](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT) と [WPF](https://github.com/dotnet/wpf/blob/main/LICENSE.TXT) の原文を参照してください。ランタイムに含まれる個別コンポーネントの第三者表示は提供元のものに従います。
+- **Windows / DirectX**: Direct2D・DirectWrite等のWindows APIを利用します。Windows本体やSDKヘッダーは同梱しません。COM相互運用の宣言は公開APIのABIを参照しています。[win32metadataのライセンスにある注意書き](https://github.com/microsoft/win32metadata/blob/main/LICENSE)のとおり、SDKヘッダーの元のライセンスをMITへ読み替えるものではありません。
+- **フォント・素材**: フォントファイルや画像・音声を同梱しません。利用者が使用するフォント・素材には、それぞれの提供元の利用条件が適用されます。
+
+## 旧試作で参考にした実装
+
+削除済みの図形試作では、YukkuriMovieMaker.Plugin.CommunityのNumberText実装を参考にした経緯があります。現行の製品プロジェクトはCommunity DLLを参照・同梱していませんが、図形方式の削除によって過去のコードの由来や第三者の権利が変わることはありません。
+
+- 参照したfork: [hazimeyou/YukkuriMovieMaker.Plugin.Community](https://github.com/hazimeyou/YukkuriMovieMaker.Plugin.Community/tree/dde4279e2bbaadcbe7444cd694a8c13d7bd9def0)
+- 上流の確認対象: [manju-summoner/YukkuriMovieMaker.Plugin.CommunityのLICENSE.txt](https://github.com/manju-summoner/YukkuriMovieMaker.Plugin.Community/blob/a6462c30568f333e16b770a4b56551fa3b294129/LICENSE.txt)（GNU LGPL version 3）
+
+過去の比較調査では、API利用の定型以外の比較対象範囲で、特徴的な実装部分の直接コピーは特定していません。ただし、全コードの由来確認や法的審査が完了したという意味ではありません。実質的な取り込みが確認された場合は、その範囲の表示・ソース提供等の義務を確認する必要があります。この確認事項は一般公開前の残件です。

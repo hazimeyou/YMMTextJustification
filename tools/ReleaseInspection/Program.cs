@@ -44,7 +44,10 @@ if (md.GetString(md.GetAssemblyDefinition().Name) != "YMMTextJustification" ||
     md.AssemblyReferences.Any(h => md.GetString(md.GetAssemblyReference(h).Name) is "ShapePrototype" or "Prototype"))
     throw new Exception("Legacy product identity found in assembly metadata");
 Console.WriteLine("PASS product identity YMMTextJustification; no legacy product types or assembly references");
-var source = names.Single(t => md.GetString(t.Name) == "TextJustificationShapeSource");
+if (names.Any(t => md.GetString(t.Name).StartsWith("TextJustificationShape", StringComparison.Ordinal)) ||
+    md.TypeReferences.Any(h => md.GetString(md.GetTypeReference(h).Namespace) == "YukkuriMovieMaker.Plugin.Shape"))
+    throw new Exception("Shape plugin code must not ship in the effect-only assembly");
+var source = names.Single(t => md.GetString(t.Name) == "TextJustificationProcessor");
 var fields = source.GetFields().Select(h => md.GetString(md.GetFieldDefinition(h).Name)).ToArray();
 var ctors = source.GetMethods().Select(h => md.GetMethodDefinition(h)).Where(m => md.GetString(m.Name) == ".ctor").ToArray();
 var parameters = ctors.Single().GetParameters().Select(h => md.GetParameter(h)).Where(p => p.SequenceNumber != 0).Select(p => md.GetString(p.Name)).ToArray();
@@ -56,8 +59,8 @@ bool friend = md.GetAssemblyDefinition().GetCustomAttributes().Select(h => md.Ge
 var allBytes = File.ReadAllBytes(args[0]);
 bool strings = new[] { "before-target-restore", "before-output-commit", "layout1-use", "source-before-dispose" }.Any(s => allBytes.AsSpan().IndexOf(Encoding.Unicode.GetBytes(s)) >= 0);
 bool hooks = parameters.Any(x => x is "afterBegin" or "testHook" or "cleanupHook") || fields.Any(x => x.Contains("Hook") || x.Contains("afterBegin"));
-bool test = args[1] == "test";
-if (hooks != test || friend != test || strings != test || !names.Any(t => md.GetString(t.Name) == "TextJustificationShapePlugin")) throw new Exception($"inspection failed hooks={hooks} friend={friend} strings={strings}");
+// Both build configurations must exclude all removed shape code and test hooks.
+if (hooks || friend || strings || !names.Any(t => md.GetString(t.Name) == "TextJustificationEffect")) throw new Exception($"inspection failed hooks={hooks} friend={friend} strings={strings}");
 Console.WriteLine($"PASS {args[1]} hooks={hooks} friend={friend} injected-user-strings={strings} constructor-parameters={string.Join(",",parameters)}");
 
 // Decode the complete managed method bodies, including two-byte opcodes and switch tables.
@@ -103,5 +106,5 @@ foreach (var handle in md.MethodDefinitions) {
         i += len;
     }
 }
-if (test ? references == 0 : references != 0) throw new Exception($"Unexpected known hook IL references: {references}");
+if (references != 0) throw new Exception($"Unexpected known hook IL references: {references}");
 Console.WriteLine($"PASS {args[1]} IL: bodies={bodyCount} instructions={instructions} known-hook-references={references}; MethodSpec target names are inspected, signatures are not");
