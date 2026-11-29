@@ -38,7 +38,7 @@ static void Run(string? evidenceDirectory) {
   using var red=dc.CreateSolidColorBrush(new Color4(1,0,0,1));
   if(colored && value.Length>1) {layout.SetDrawingEffect(red,new TextRange(1,1));layout.SetFontFamilyName("Arial",new TextRange(1,1));}
   var image=dc.CreateCommandList(); using var previous=dc.Target;var transform=dc.Transform;
-  try {dc.Target=image;dc.Transform=Matrix3x2.Identity;dc.BeginDraw();if(metadataFree){using var renderer=new MetadataFreeRenderer(dc,white);layout.Draw(IntPtr.Zero,renderer,0,0);}else dc.DrawTextLayout(Vector2.Zero,layout,white);dc.EndDraw().CheckError();image.Close().CheckError();return image;}
+  try {dc.Target=image;dc.Transform=Matrix3x2.Identity;dc.BeginDraw();if(metadataFree){using var renderer=new MetadataFreeRenderer(dc,white);layout.Draw(IntPtr.Zero,renderer,0,0);using var transparent=dc.CreateSolidColorBrush(new Color4(0,0,0,0));dc.FillRectangle(new Vortice.RawRectF(0,0,layout.Metrics.WidthIncludingTrailingWhitespace,layout.Metrics.Height),transparent);}else dc.DrawTextLayout(Vector2.Zero,layout,white);dc.EndDraw().CheckError();image.Close().CheckError();return image;}
   catch {image.Dispose();throw;} finally {dc.Target=previous;dc.Transform=transform;}
  }
  TextJustificationEffect Settings() {var e=new TextJustificationEffect{Mode=Mode.FixedWidth};e.Width.SetFirstValue(400);e.MaxSpacing.SetFirstValue(500);return e;}
@@ -110,7 +110,7 @@ static void Run(string? evidenceDirectory) {
  using(var text=Input("今日はとてもいい天気です\n青い空に白い雲が浮かんでいます\n窓を開けると、涼しい風が入ってきました\n少し散歩に出かけよう",font:"Meiryo",metadataFree:true,fontSize:34))
  using(var empty=dc.CreateCommandList()) using(var composed=dc.CreateCommandList()) using(var transparent=dc.CreateSolidColorBrush(new Color4(0,0,0,0))) {
   dc.Target=empty;dc.BeginDraw();dc.Clear(null);dc.EndDraw().CheckError();dc.Target=null;empty.Close().CheckError();
-  dc.Target=composed;dc.BeginDraw();dc.DrawImage(empty);dc.DrawImage(text);dc.FillRectangle(new Vortice.RawRectF(0,0,1000,250),transparent);dc.EndDraw().CheckError();dc.Target=null;composed.Close().CheckError();
+  dc.Target=composed;dc.BeginDraw();dc.DrawImage(empty);dc.DrawImage(text);dc.EndDraw().CheckError();dc.Target=null;composed.Close().CheckError();
   var effect=Settings();effect.Mode=Mode.LongestLine;effect.KeepPunctuation=true;using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(composed);processor.Update(description);
   Check(effect.Label.Contains("字形ベース") && !Pixels(composed).SequenceEqual(Pixels(processor.Output)),"reported Meiryo 34px plain text: composed lists, no text metadata, transparent bounds, longest-line spacing");
  }
@@ -119,10 +119,10 @@ static void Run(string? evidenceDirectory) {
   var effect=Settings();effect.MaxSpacing.SetFirstValue(0);using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(nested);processor.Update(description);
   Check(Pixels(nested).SequenceEqual(Pixels(processor.Output)),"flattened translated native-format image has identical pixels at zero spacing");
  }
- using(var first=Input("海。",metadataFree:true)) using(var second=Input("山、空",metadataFree:true)) using(var nested=dc.CreateCommandList()) {
-  dc.Target=nested;dc.BeginDraw();dc.Transform=Matrix3x2.CreateScale(.75f)*Matrix3x2.CreateTranslation(10,15);dc.DrawImage(first);dc.DrawImage(second,new Vector2(0,100));dc.EndDraw().CheckError();dc.Target=null;dc.Transform=Matrix3x2.Identity;nested.Close().CheckError();
+ using(var first=Input("海。\n山、空",metadataFree:true)) using(var nested=dc.CreateCommandList()) {
+  dc.Target=nested;dc.BeginDraw();dc.Transform=Matrix3x2.CreateScale(.75f)*Matrix3x2.CreateTranslation(10,15);dc.DrawImage(first);dc.EndDraw().CheckError();dc.Target=null;dc.Transform=Matrix3x2.Identity;nested.Close().CheckError();
   var effect=Settings();effect.MaxSpacing.SetFirstValue(0);using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(nested);processor.Update(description);
-  Check(effect.Label.Contains("適用済み") && Pixels(nested).SequenceEqual(Pixels(processor.Output)),"nested scale and sibling draw state preserved at zero spacing");
+  Check(effect.Label.Contains("適用済み") && Pixels(nested).SequenceEqual(Pixels(processor.Output)),"nested scale and draw state preserved at zero spacing");
   effect.MaxSpacing.SetFirstValue(500);processor.Update(description);Check(dc.GetImageLocalBounds(processor.Output).Right>400,"fixed width accounts for nested scale");
  }
  foreach(var unsupported in new[]{"e\u0301","कर्म"}) {
@@ -147,6 +147,25 @@ static void Run(string? evidenceDirectory) {
    var effect=Settings();using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(current);processor.Update(description);
    Check(processor.Output.NativePointer==current.NativePointer && effect.Label.Contains("上限"),"deep nested images stop at bounded traversal");
   }finally {foreach(var list in lists)list.Dispose();}
+ }
+ using(var visible=Input("VISIBLE")) using(var hidden=Input("HIDDEN")) using(var transparent=dc.CreateSolidColorBrush(new Color4(0,0,0,0)))
+ using(var format=factory.CreateTextFormat("Arial",FontWeight.Normal,FontStyle.Normal,FontStretch.Normal,40)) using(var layout=factory.CreateTextLayout("VISIBLE",format,500,200))
+ using(var white=dc.CreateSolidColorBrush(new Color4(1,1,1,1))) {
+  foreach(var scenario in new[]{"mixed-zero-crop","parent-transparent-bounds","direct-parent","clear-only-sibling","multiple-visible-images","copy-erase"}) {
+   using var composed=dc.CreateCommandList();using var empty=dc.CreateCommandList();
+   dc.Target=empty;dc.BeginDraw();dc.Clear(null);dc.EndDraw().CheckError();dc.Target=null;empty.Close().CheckError();
+   dc.Target=composed;dc.BeginDraw();
+   if(scenario=="mixed-zero-crop"||scenario=="multiple-visible-images")dc.DrawImage(visible);
+   if(scenario=="parent-transparent-bounds")dc.FillRectangle(new Vortice.RawRectF(0,0,500,250),transparent);
+   if(scenario=="direct-parent"||scenario=="copy-erase")dc.DrawTextLayout(Vector2.Zero,layout,white);
+   if(scenario=="clear-only-sibling")dc.DrawImage(empty);
+   if(scenario=="multiple-visible-images")dc.DrawImage(hidden,new Vector2(0,100));
+   else if(scenario=="copy-erase") {dc.PrimitiveBlend=PrimitiveBlend.Copy;dc.FillRectangle(new Vortice.RawRectF(-100,-100,1000,1000),transparent);dc.PrimitiveBlend=PrimitiveBlend.SourceOver;}
+   else dc.DrawImage(hidden,new Vector2(0,100),new Vortice.RawRectF(),Vortice.Direct2D1.InterpolationMode.Linear,CompositeMode.SourceOver);
+   dc.EndDraw().CheckError();dc.Target=null;composed.Close().CheckError();
+   var effect=Settings();effect.MaxSpacing.SetFirstValue(0);using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(composed);processor.Update(description);
+   Check(processor.Output.NativePointer==composed.NativePointer&&Pixels(composed).SequenceEqual(Pixels(processor.Output)),"preserve clipped or erased pixels: "+scenario);
+  }
  }
  foreach(var font in new[]{"Yu Gothic","Arial","MS Mincho"}) {
   using var input=Input("ABC",font);var effect=Settings();using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(input);processor.Update(description);

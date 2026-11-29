@@ -22,6 +22,8 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
     private Matrix3x2 transform = Matrix3x2.Identity;
     private Matrix3x2 parentTransform = Matrix3x2.Identity;
     private bool hasDrawn;
+    private bool hasDirectContent;
+    private int contentImageChildren;
     private int depth;
     private int imageVisits;
     private readonly HashSet<IntPtr> imagePath = [];
@@ -42,7 +44,11 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
             transform.M12 != 0 || transform.M21 != 0 || !float.IsFinite(transform.M31) || !float.IsFinite(transform.M32)) Reject("回転・反転・不正な描画行列");
         if (context is not null) context.Transform = transform;
     }
-    public void SetPrimitiveBlend(PrimitiveBlend value) { if (context is not null) context.PrimitiveBlend = value; }
+    public void SetPrimitiveBlend(PrimitiveBlend value)
+    {
+        if (value != PrimitiveBlend.SourceOver) Reject("特殊ブレンド");
+        if (context is not null) context.PrimitiveBlend = value;
+    }
     public void SetUnitMode(UnitMode value) { if (value != UnitMode.Dips) Reject("ピクセル単位の描画"); if (context is not null) context.UnitMode = value; }
     public void Clear(Color4? color)
     {
@@ -67,6 +73,7 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
     {
         if (glyphs.Indices is { Length: 0 }) return;
         hasDrawn = true;
+        MarkDirectContent();
         if (context is not null)
         {
             var plan = plans![runIndex++];
@@ -129,6 +136,8 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
             var oldParent = parentTransform;
             var oldTransform = transform;
             bool oldDrawn = hasDrawn;
+            bool oldDirectContent = hasDirectContent;
+            int oldContentChildren = contentImageChildren;
             using var factory = context?.Factory;
             using var state = factory?.CreateDrawingStateBlock();
             var oldBlend = context?.PrimitiveBlend;
@@ -137,12 +146,16 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
             parentTransform = Matrix3x2.CreateTranslation(offset ?? Vector2.Zero) * oldTransform;
             transform = parentTransform;
             hasDrawn = false;
+            hasDirectContent = false;
+            contentImageChildren = 0;
             depth++;
             Exception? failure = null;
+            bool childHasContent = false;
             try
             {
                 if (context is not null) context.Transform = transform;
                 commands.Stream(this).CheckError();
+                childHasContent = hasDirectContent || contentImageChildren > 0;
             }
             catch (Exception ex) { failure = ex; }
             finally
@@ -151,12 +164,22 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
                 parentTransform = oldParent;
                 transform = oldTransform;
                 hasDrawn = oldDrawn || hasDrawn;
+                hasDirectContent = oldDirectContent;
+                contentImageChildren = oldContentChildren;
                 void Restore(Action action) { try { action(); } catch (Exception ex) { failure = failure is null ? ex : new AggregateException(failure, ex); } }
                 if (state is not null) Restore(() => context!.RestoreDrawingState(state));
                 if (oldBlend is { } blend) Restore(() => context!.PrimitiveBlend = blend);
                 if (oldUnit is { } unit) Restore(() => context!.UnitMode = unit);
             }
             if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+            if (childHasContent)
+            {
+                contentImageChildren++;
+                // The pinned callback cannot distinguish native null from an explicit empty rectangle.
+                // A single potential-content path plus the processor's root-empty check is safe;
+                // siblings or direct drawing could mask a clipped path's empty bounds.
+                if (contentImageChildren > 1 || hasDirectContent) Reject("複数描画を含む入れ子合成");
+            }
         }
         finally { imagePath.Remove(image.NativePointer); }
     }
@@ -166,10 +189,16 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
     public void FillGeometry(ID2D1Geometry geometry, ID2D1Brush brush, ID2D1Brush opacityBrush) => Reject("図形化された文字");
     public void FillRectangle(RawRectF rect, ID2D1Brush brush)
     {
-        if (brush.Opacity == 0) return;
+        MarkDirectContent(); // Even an invisible rectangle contributes image bounds.
+        if (brush.Opacity == 0) { context?.FillRectangle(rect, brush); return; }
         using var solid = brush.QueryInterfaceOrNull<ID2D1SolidColorBrush>();
-        if (solid is not null && solid.Color.A == 0) return;
+        if (solid is not null && solid.Color.A == 0) { context?.FillRectangle(rect, brush); return; }
         Reject("背景・下線の装飾");
+    }
+    private void MarkDirectContent()
+    {
+        hasDirectContent = true;
+        if (contentImageChildren > 0) Reject("直接描画と画像の混在");
     }
     public void PushAxisAlignedClip(RawRectF rect, AntialiasMode mode) => Reject("クリッピング");
     public void PushLayer(ref LayerParameters1 parameters, ID2D1Layer layer) => Reject("描画レイヤー");
