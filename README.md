@@ -98,14 +98,19 @@ YMM4本体、SDK、フォント、Vortice／SharpGenなどの参照DLLは本パ�
 |項目|開発・独立テストの参照環境|
 |---|---|
 |OS|Windows|
-|YMM4|ゆっくりMovieMaker4 Lite 4.57.0.1|
-|開発用.NET SDK|10.0.404|
+|YMM4|ゆっくりMovieMaker4 Lite 4.58.0.0（.NET 11）|
+|開発用.NET SDK|11.0.100|
+|Visual Studio|18.12以降（.NETデスクトップ開発）|
 
 上記は開発時の参照環境です。すべてのYMM4バージョンや実機環境での動作を保証するものではありません。保存・再読込、Animation、動画出力の実機受入は未完了です。独立テストと実機での確認は区別しています。
 
-v0.1.1では、YMM4でNoto Sans JPを選び、「ゆっくりMovieMaker4」を含む3行のテキストを表示すると、2行目と3行目が均等配置されることを確認しました。
+v0.1.1の.NET 11移行前には、YMM4でNoto Sans JPを選び、「ゆっくりMovieMaker4」を含む3行のテキストを表示すると、2行目と3行目が均等配置されることを確認しました。
 
 ## 開発・検証
+
+Visual Studioでビルドする場合は、ユーザー環境変数 `YMM4_DIR` に `YukkuriMovieMaker.Plugin.dll` が入っているYMM4 4.58.0.0のフォルダーを指定します。Visual Studioを起動し直して `YMMTextJustification.slnx` を開き、`Release` 構成でソリューションをビルドします。
+
+PowerShellで固定の参照環境を使う場合は、次のコマンドを同じセッションで実行します。
 
 ```powershell
 ./scripts/prepare-sdk.ps1

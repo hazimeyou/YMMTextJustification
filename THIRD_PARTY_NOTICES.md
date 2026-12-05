@@ -23,11 +23,11 @@ YMM4本体・SDK、Vortice／SharpGenのDLL、.NETランタイム、Windowsの�
 
 ## 参照DLLとライセンス
 
-以下はYMM4 Lite 4.57.0.1を開発参照として使用したときの一覧です。すべて `Private=false` で参照しており、プラグインには同梱しません。参照方法は[YMM4公式プラグイン開発手順](https://manjubox.net/ymm4/faq/plugin/how_to_make/)に基づきます。
+以下はYMM4 Lite 4.58.0.0を開発参照として使用したときの一覧です。すべて `Private=false` で参照しており、プラグインには同梱しません。参照方法は[YMM4公式プラグイン開発手順](https://manjubox.net/ymm4/faq/plugin/how_to_make/)に基づきます。
 
 |参照DLL|プロジェクト／提供元|参照版|ライセンス・利用条件|
 |---|---|---|---|
-|`YukkuriMovieMaker.Plugin.dll`、`YukkuriMovieMaker.Controls.dll`|YMM4／饅頭遣い|YMM4 Lite 4.57.0.1付属|YMM4提供元の利用条件。下記MITライブラリとは別扱い|
+|`YukkuriMovieMaker.Plugin.dll`、`YukkuriMovieMaker.Controls.dll`|YMM4／饅頭遣い|YMM4 Lite 4.58.0.0付属|YMM4提供元の利用条件。下記MITライブラリとは別扱い|
 |`Vortice.Direct2D1.dll`、`Vortice.Direct3D11.dll`、`Vortice.DirectX.dll`、`Vortice.DXGI.dll`|Vortice.Windows|2.1.8-beta|MIT License。本文・著作権表示は次節|
 |`Vortice.Mathematics.dll`|Vortice.Mathematics|1.4.12|MIT License。本文・著作権表示は次節|
 |`SharpGen.Runtime.dll`、`SharpGen.Runtime.COM.dll`|SharpGenTools|2.0.0-beta.10|MIT License。本文・著作権表示は次節|

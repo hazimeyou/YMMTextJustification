@@ -1,9 +1,9 @@
-param([string]$OutputDir = ".ci/sdk")
+param([string]$OutputDir = ".ci/sdk-4.58.0.0")
 $ErrorActionPreference = 'Stop'
 $env:YMM4_DIR = $null
 . (Join-Path $PSScriptRoot 'verify-sdk-cache.ps1')
-$expected = '47837e0aa514533bdeb3d018ff28fbac8d2a57e8d6a5665ddfb72e9329ec0553'
-$url = 'https://github.com/manju-summoner/YukkuriMovieMaker4/releases/download/v4.57.0.1/YukkuriMovieMaker_v4.57.0.1_Lite.zip'
+$expected = '88cd71150463233e58a20ddffb5af815449fc7b52839a7cc6c9813551fd031ca'
+$url = 'https://github.com/manju-summoner/YukkuriMovieMaker4/releases/download/v4.58.0.0/YukkuriMovieMaker_v4.58.0.0_Lite.zip'
 $root = [IO.Path]::GetFullPath($OutputDir)
 New-Item -ItemType Directory -Force $root | Out-Null
 $archive = Join-Path $root 'sdk.zip'
@@ -28,4 +28,4 @@ foreach ($name in $required) {
     if (!(Test-Path -LiteralPath (Join-Path $sdkDirectory $name))) { throw "Missing SDK DLL $name" }
 }
 $env:YMM4_DIR = $sdkDirectory
-Write-Host 'Verified YMM4 Lite 4.57.0.1 archive, complete extracted contents and required SDK files.'
+Write-Host 'Verified YMM4 Lite 4.58.0.0 archive, complete extracted contents and required SDK files.'
