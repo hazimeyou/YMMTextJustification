@@ -118,8 +118,9 @@ YMM4本体、SDK、フォント、Vortice／SharpGenなどの参照DLLは本パ�
 毎回、新しい結果ディレクトリを指定してください。
 Release／ReleaseTestを分離し、回帰テストと製品DLL検査後にYMMe・CRC検証・SHA-256出力を行います。
 
+- [v0.1.1 リリース説明](docs/release/v0.1.1-release-notes.md)
 - [v0.1.0 リリース説明](docs/release/v0.1.0-release-notes.md)
 
 GitHub Actionsは `v*` タグのPush時だけ実行し、通常のPush・PRでは実行しません。タグ時はローカルと同じ検証後にYMMeを生成します。タグからの自動生成は常にDraftです。ハイフンを含むプレリリース版のみPrereleaseを付けます。v0.1.0も自動公開しません。公開には実機確認とユーザー承認が必要です。
 
-AssemblyVersionは1.0.0.0、アセンブリ名はYMMTextJustificationとし、FileVersionは0.1.0.0、InformationalVersionは0.1.0とソースコミットを記録します。過去の未公開候補よりFileVersionが小さくなるため、更新時の上書き確認も実機受入対象です。
+AssemblyVersionは1.0.0.0、アセンブリ名はYMMTextJustificationです。v0.1.1のFileVersionは0.1.1.0で、InformationalVersionには0.1.1とソースコミットを記録します。過去の未公開候補よりFileVersionが小さくなる構成から更新する場合は、上書き後にバージョンを確認してください。

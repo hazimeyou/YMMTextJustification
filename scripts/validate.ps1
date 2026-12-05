@@ -8,7 +8,8 @@ if ($Version) {
     if ($Version -notmatch '^v?([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?)$') { throw 'Invalid release version' }
     $Version = $Matches[1]
 }
-$releaseNotesPath = Join-Path $PSScriptRoot '../docs/release/v0.1.0-release-notes.md'
+$releaseNotesPath = Join-Path $PSScriptRoot "../docs/release/v$Version-release-notes.md"
+$packageReadmePath = Join-Path $PSScriptRoot "../docs/release/v$Version-package-readme.md"
 $releaseNotesHeading = (Get-Content -LiteralPath $releaseNotesPath -TotalCount 1).Trim()
 if ($Version -and $releaseNotesHeading -ne "# YMMTextJustification $Version") {
     throw 'Release notes version does not match the requested version. Update the release notes before tagging.'
@@ -49,7 +50,7 @@ try {
     Invoke-Dotnet 'inspect-release' @('run','--project','tools/ReleaseInspection','-c','Release','--',$dll,'release',$Version,$sourceHead)
     Invoke-Dotnet 'inspect-test' @('run','--project','tools/ReleaseInspection','-c','Release','--no-build','--','YMMTextJustification/bin/ReleaseTest/net10.0-windows/YMMTextJustification.dll','test')
     $package = Join-Path $results 'package'
-    & python tools/release/package.py --output-dir $package --release-dll $dll --readme docs/release/v0.1.0-package-readme.md --version $Version --source-head $sourceHead
+    & python tools/release/package.py --output-dir $package --release-dll $dll --readme $packageReadmePath --version $Version --source-head $sourceHead
     if ($LASTEXITCODE -ne 0) { throw 'YMMe packaging failed' }
     $artifactName = 'YMMTextJustification.ymme'
     $hash = (Get-FileHash (Join-Path $package $artifactName) -Algorithm SHA256).Hash.ToLowerInvariant()

@@ -262,6 +262,44 @@ static void Run(string? evidenceDirectory) {
   Console.WriteLine("OBS reported text font="+font+" status="+Status(effect));
   Check(Status(effect).Contains("適用済み"),"metadata-free reported Japanese text "+font);
  }
+ const string screenshotFirstLine = "ゆっくりMovieMaker4とは、饅頭遣いさんが開発している、ゆっくり実況プレイ動画用の動画編集ソフトです。";
+ using (var fonts = factory.GetSystemFontCollection(false))
+ {
+  foreach (string font in new[] { "Noto Sans JP", "DotGothic16", "RocknRoll One" })
+  {
+   if (!fonts.FindFamilyName(font, out _))
+   {
+    Console.WriteLine($"SKIP screenshot text: {font} is unavailable");
+    continue;
+   }
+
+   foreach (char wave in new[] { '～', '〜' })
+   {
+    var text = screenshotFirstLine + "\nあいうえお　あいうえお　あいうえお\nあああ" + new string(wave, 7) + "。";
+    using var input = Input(text, font, metadataFree: true, fontSize: 18);
+    using var reference = Input(text, font, fontSize: 18);
+    var effect = Settings();
+    effect.Mode = Mode.LongestLine;
+    effect.KeepPunctuation = true;
+    using var processor = effect.CreateVideoEffect(new TestDevices(dc));
+    using var referenceProcessor = effect.CreateVideoEffect(new TestDevices(dc));
+    processor.SetInput(input);
+    effect.MaxSpacing.SetFirstValue(0);
+    processor.Update(description);
+    Check(Status(effect).Contains("字形ベース") && Pixels(input).SequenceEqual(Pixels(processor.Output)),
+        $"{font} U+{(int)wave:X4} preserves glyphs at zero spacing: {Status(effect)}");
+    effect.MaxSpacing.SetFirstValue(500);
+    processor.Update(description);
+    var status = Status(effect);
+    referenceProcessor.SetInput(reference);
+    referenceProcessor.Update(description);
+    var output = Pixels(processor.Output);
+    Check(status.Contains("字形ベース") && !Pixels(input).SequenceEqual(output) &&
+        Pixels(referenceProcessor.Output).SequenceEqual(output),
+        $"{font} U+{(int)wave:X4} matches text metadata after reflow: {status}");
+   }
+  }
+ }
  foreach(var unsupported in new[]{"e\u0301","कर्म"}) {
   using var input=Input(unsupported,metadataFree:true);var effect=Settings();using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(input);processor.Update(description);
   Check(processor.Output.NativePointer==input.NativePointer && Status(effect).Contains("未適用"),"unknown metadata-free glyphs are not split or guessed");
