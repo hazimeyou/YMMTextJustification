@@ -9,14 +9,13 @@ using YukkuriMovieMaker.Plugin.Effects;
 using YukkuriMovieMaker.Plugin;
 
 namespace YMMTextJustification;
-
-[PluginDetails(AuthorName = "はじめよう", ContentId = "nc518379")]
 [VideoEffect("YMMTextJustification（文字の均等配置）", ["テキスト"], ["均等割付", "字間"], false, false)]
 public sealed class TextJustificationEffect : VideoEffectBase
 {
     private Mode mode = Mode.LongestLine;
     private bool justifyLast = true;
     private bool keepPunctuation;
+
     internal string Status = "未評価";
     public override string Label => $"YMMTextJustification";
 
