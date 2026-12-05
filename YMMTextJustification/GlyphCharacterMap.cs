@@ -3,9 +3,8 @@ using Vortice.DirectWrite;
 
 namespace YMMTextJustification;
 
-// YMM4's foreground renderer can omit GlyphRunDescription. Recover only simple cmap-backed
-// Japanese/ASCII and standard Latin ligature glyph identities for spacing, never the user's original text
-// or a serialized replacement. A cmap-backed ligature stays one indivisible spacing cluster.
+// YMM4's foreground renderer can omit GlyphRunDescription. Recover spacing classes for simple
+// Japanese/ASCII glyphs and standard Latin ligatures. A ligature stays one spacing cluster.
 internal sealed class GlyphCharacterMap
 {
     private static readonly int[] CodePoints = Enumerable.Range(0x20, 0x7f - 0x20)
@@ -26,8 +25,22 @@ internal sealed class GlyphCharacterMap
         for (int i = 0; i < glyphs.Length; i++)
         {
             ushort glyph = glyphs[i];
-            if (glyph == 0 || ambiguous.Contains(glyph)) continue;
-            char value = (char)CodePoints[i];
+            Add(glyph, (char)CodePoints[i]);
+        }
+        var substitutions = LocalizedGlyphSubstitutions.Read(face);
+        var nominal = substitutions.Select(pair => pair.Source).Distinct()
+            .Where(characters.ContainsKey).ToDictionary(source => source, source => characters[source]);
+        foreach (var (source, substitute) in substitutions)
+        {
+            // Always resolve the source through the nominal map. A localized form isn't evidence
+            // for a chain of substitutions from different language systems.
+            if (nominal.TryGetValue(source, out char value))
+                Add(substitute, value);
+        }
+
+        void Add(ushort glyph, char value)
+        {
+            if (glyph == 0 || ambiguous.Contains(glyph)) return;
             if (characters.TryGetValue(glyph, out var previous))
             {
                 if (SpacingClass(previous) != SpacingClass(value)) { characters.Remove(glyph); ambiguous.Add(glyph); }

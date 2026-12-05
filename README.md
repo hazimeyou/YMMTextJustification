@@ -22,11 +22,6 @@ YMM4で、複数行の文字の幅を揃えるための均等配置エフェク�
 
 更新時は、元のDLLとプロジェクトのバックアップを保管してください。
 
-この版は映像エフェクト専用です。旧試作版の図形アイテムは削除しており、自動移行しません。旧図形アイテムを含むプロジェクトは旧版で開き、原本を上書きせずコピーを保管してください。
-
-DLL名は `YMMTextJustification.dll`、YMMe内部のフォルダー名は `YMMTextJustification` です。
-プレビュー候補の確認には、作業中の原本ではなくプロジェクトのコピーを使用してください。
-
 `.ymme` を開いてもインストーラーが表示されない場合は、YMM4の拡張子の関連付けを確認してください。
 
 ## 映像エフェクト方式の使い方
@@ -108,6 +103,8 @@ YMM4本体、SDK、フォント、Vortice／SharpGenなどの参照DLLは本パ�
 
 上記は開発時の参照環境です。すべてのYMM4バージョンや実機環境での動作を保証するものではありません。保存・再読込、Animation、動画出力の実機受入は未完了です。独立テストと実機での確認は区別しています。
 
+v0.1.1では、YMM4でNoto Sans JPを選び、「ゆっくりMovieMaker4」を含む3行のテキストを表示すると、2行目と3行目が均等配置されることを確認しました。
+
 ## 開発・検証
 
 ```powershell
@@ -118,8 +115,9 @@ YMM4本体、SDK、フォント、Vortice／SharpGenなどの参照DLLは本パ�
 毎回、新しい結果ディレクトリを指定してください。
 Release／ReleaseTestを分離し、回帰テストと製品DLL検査後にYMMe・CRC検証・SHA-256出力を行います。
 
+- [v0.1.1 リリース説明](docs/release/v0.1.1-release-notes.md)
 - [v0.1.0 リリース説明](docs/release/v0.1.0-release-notes.md)
 
 GitHub Actionsは `v*` タグのPush時だけ実行し、通常のPush・PRでは実行しません。タグ時はローカルと同じ検証後にYMMeを生成します。タグからの自動生成は常にDraftです。ハイフンを含むプレリリース版のみPrereleaseを付けます。v0.1.0も自動公開しません。公開には実機確認とユーザー承認が必要です。
 
-AssemblyVersionは1.0.0.0、アセンブリ名はYMMTextJustificationとし、FileVersionは0.1.0.0、InformationalVersionは0.1.0とソースコミットを記録します。過去の未公開候補よりFileVersionが小さくなるため、更新時の上書き確認も実機受入対象です。
+AssemblyVersionは1.0.0.0、アセンブリ名はYMMTextJustificationです。v0.1.1のFileVersionは0.1.1.0で、InformationalVersionには0.1.1とソースコミットを記録します。過去の未公開候補よりFileVersionが小さくなる構成から更新する場合は、上書き後にバージョンを確認してください。
