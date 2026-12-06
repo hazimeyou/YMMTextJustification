@@ -46,6 +46,30 @@ Test("R10 ineligible boundaries", () => {var line=new Line("abc",[new("a",1,fals
 Test("R10 invalid spacing", () => {try {Calc([L("ab")],Mode.FixedWidth,width:5,max:double.PositiveInfinity);throw new Exception("invalid accepted");}catch(ArgumentException){}});
 Test("R10 long input", () => {var t=new string('あ',10000);var line=L(t);var r=Calc([line]);Check(line.Clusters.Count==10000 && r.Lines[0].Width==10000 && r.Lines[0].Positions.Length==10000);});
 Test("R10 finite fixed target rejected", () => {try {Calc([L("ab")],Mode.FixedWidth,width:double.NaN);throw new Exception("invalid accepted");}catch(ArgumentException){}});
+var wrap = new WrapOptions(WrapBasis.FixedWidth, 4, 0, true, true, true, false, false);
+string[] Wrap(string text, double width, WrapOptions options)
+{
+    var clusters = L(text).Clusters;
+    return TextWrapping.Split(clusters, width, options)
+        .Select(range => string.Concat(clusters.Skip(range.Start.Value).Take(range.End.Value - range.Start.Value).Select(c => c.Text)))
+        .ToArray();
+}
+Test("wrapping uses width basis and subtracts both margins", () => {
+    var lines = new[] { L("abcd  "), L("abcdefgh"), L("abcde　"), L("  ") };
+    Check(TextWrapping.GetWidth(lines, wrap with { Basis = WrapBasis.LongestLine, Margin = 1 }) == 6);
+    Check(TextWrapping.GetWidth(lines, wrap with { Basis = WrapBasis.ShortestLine, Margin = .5 }) == 3);
+    Check(TextWrapping.GetWidth(lines, wrap with { Width = 9, Margin = 2 }) == 5);
+});
+Test("wrapping avoids typographic breaks and keeps English words when they fit", () => {
+    Check(Wrap("あ「いう", 2, wrap).SequenceEqual(new[] { "あ", "「い", "う" }));
+    Check(Wrap("あいABCえ", 4, wrap).SequenceEqual(new[] { "あい", "ABCえ" }));
+    Check(Wrap("あいABCえ", 4, wrap with { KeepWords = false }).SequenceEqual(new[] { "あいAB", "Cえ" }));
+    Check(Wrap("あ、いうえお", 4, wrap with { BreakAfterPunctuation = true }).SequenceEqual(new[] { "あ、", "いうえお" }));
+});
+Test("wrapping keeps oversized clusters and whitespace without losing text", () => {
+    Check(Wrap("👩‍💻e\u0301 あ", 1, wrap).SequenceEqual(new[] { "👩‍💻", "e\u0301 ", "あ" }));
+    Check(Wrap("WW", 1, wrap).SequenceEqual(new[] { "W", "W" }));
+});
 Console.WriteLine($"TOTAL {passed} passed {failed} failed");
 foreach (int n in new[] { 10, 100, 1000, 10000 }) { var line = L(new string('あ', n)); var input = new[] { line }; for (int i=0;i<10;i++) Calc(input, Mode.FixedWidth, width:n*1.5); const int count=100; GC.Collect(); long before=GC.GetAllocatedBytesForCurrentThread(); var sw=Stopwatch.StartNew(); for(int i=0;i<count;i++) Calc(input, Mode.FixedWidth, width:n*1.5); sw.Stop(); Console.WriteLine($"BENCH n={n} mean_ms={sw.Elapsed.TotalMilliseconds/count:F4} bytes_per_call={(GC.GetAllocatedBytesForCurrentThread()-before)/count}"); }
 return failed == 0 ? 0 : 1;

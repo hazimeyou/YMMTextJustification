@@ -37,7 +37,8 @@ internal sealed class GlyphDecorations(ID2D1Factory factory) : IDisposable
         var adjusted = factory.CreatePathGeometry();
         try {
             using (var sink = adjusted.Open()) {
-                face.GetGlyphRunOutline(run.FontEmSize, run.Indices, plan.Advances.Select(a => a / transform.M11).ToArray(), run.Offsets, run.IsSideways, false, sink);
+                face.GetGlyphRunOutline(run.FontEmSize, run.Indices, plan.Advances.Select(a => a / transform.M11).ToArray(),
+                    plan.GetOffsets(run.Offsets, transform), run.IsSideways, false, sink);
                 sink.Close();
             }
             glyphs.Add(new(key, transform, Vector2.Transform(origin, transform), run.FontEmSize, plan.Shift, adjusted));

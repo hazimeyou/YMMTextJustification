@@ -12,7 +12,8 @@ namespace YMMTextJustification;
 
 // Deliberately narrow: only ordinary horizontal glyph commands. Unsupported input is passed through intact.
 // No callback brush, cluster-map pointer or GlyphRun is kept after Stream returns.
-internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IReadOnlyList<GlyphRunPlan>? plans = null, GlyphDecorations? decorations = null, bool collectOutlines = false)
+internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IReadOnlyList<GlyphRunPlan>? plans = null,
+    GlyphDecorations? decorations = null, bool collectOutlines = false, bool measureLineHeight = false)
     : CallbackBase, ID2D1CommandSink
 {
     internal List<GlyphRunMetrics> Runs { get; } = [];
@@ -82,7 +83,8 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
             var plan = plans![runIndex++];
             // The wrapper here borrows FontFace. Do not Dispose this managed GlyphRun: doing so would release the borrowed face.
             var adjusted = new GlyphRun { FontFace = glyphs.FontFace, FontEmSize = glyphs.FontEmSize, Indices = glyphs.Indices,
-                Advances = plan.Advances.Select(x => x / transform.M11).ToArray(), Offsets = glyphs.Offsets, BidiLevel = glyphs.BidiLevel, IsSideways = glyphs.IsSideways };
+                Advances = plan.Advances.Select(x => x / transform.M11).ToArray(), Offsets = plan.GetOffsets(glyphs.Offsets, transform),
+                BidiLevel = glyphs.BidiLevel, IsSideways = glyphs.IsSideways };
             context.DrawGlyphRun(origin + new Vector2(plan.Shift / transform.M11, 0), adjusted, description, brush, mode);
             return;
         }
@@ -103,7 +105,8 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
         if (text.Length > 100000 - totalCharacters) { Reject("文字数の上限"); return; }
         totalCharacters += text.Length;
         if (glyphs.Indices is null || glyphs.Indices.Length == 0 || glyphs.Advances is null ||
-            glyphs.Advances.Length != glyphs.Indices.Length || glyphs.Advances.Any(x => !float.IsFinite(x) || x < 0) ||
+            glyphs.Advances.Length != glyphs.Indices.Length || (glyphs.Offsets is { } offsets && offsets.Length != glyphs.Indices.Length) ||
+            glyphs.Advances.Any(x => !float.IsFinite(x) || x < 0) ||
             !float.IsFinite(origin.X) || !float.IsFinite(origin.Y)) { Reject("未対応の字形情報"); return; }
         var map = new short[text.Length];
         if (hasDescription) Marshal.Copy(description!.ClusterMap, map, 0, map.Length);
@@ -119,7 +122,19 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
         ends.Add(text.Length); ends.Add(glyphs.Indices.Length);
         var advances = glyphs.Advances.Select(x => x * transform.M11).ToArray();
         if (advances.Any(x => !float.IsFinite(x))) { Reject("描画幅の上限"); return; }
-        Runs.Add(new(Vector2.Transform(origin, transform), text, description?.TextPosition ?? 0, advances, ends.ToArray()));
+        float lineHeight = measureLineHeight ? MeasureLineHeight(glyphs) * transform.M22 : 0;
+        Runs.Add(new(Vector2.Transform(origin, transform), text, lineHeight, advances, ends.ToArray()));
+    }
+
+    private static float MeasureLineHeight(GlyphRun run)
+    {
+        if (run.FontFace is { } face && face.Metrics is { DesignUnitsPerEm: > 0 } metrics)
+        {
+            int units = metrics.Ascent + metrics.Descent + metrics.LineGap;
+            if (units > 0)
+                return run.FontEmSize * units / metrics.DesignUnitsPerEm;
+        }
+        return run.FontEmSize;
     }
 
     public void DrawLine(Vector2 a, Vector2 b, ID2D1Brush brush, float width, ID2D1StrokeStyle style) => Reject("線の装飾");

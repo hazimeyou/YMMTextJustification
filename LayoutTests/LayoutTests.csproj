@@ -9,5 +9,6 @@
 
   <ItemGroup>
     <Compile Include="..\YMMTextJustification\Layout\TextJustificationCalculator.cs" Link="TextJustificationCalculator.cs" />
+    <Compile Include="..\YMMTextJustification\Layout\TextWrapping.cs" Link="TextWrapping.cs" />
   </ItemGroup>
 </Project>

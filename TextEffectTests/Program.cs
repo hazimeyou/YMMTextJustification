@@ -88,6 +88,67 @@ static void Run(string? evidenceDirectory) {
   try {var pixels=new byte[w*h*4];for(int y=0;y<h;y++)System.Runtime.InteropServices.Marshal.Copy(data.Bits+y*(int)data.Pitch,pixels,y*w*4,w*4);return pixels;}
   finally {cpu.Unmap();}
  }
+ float Measure(string value, string font) {
+  using var format = factory.CreateTextFormat(font, FontWeight.Normal, FontStyle.Normal, FontStretch.Normal, 40);
+  using var layout = factory.CreateTextLayout(value, format, 1000, 500);
+  return layout.Metrics.WidthIncludingTrailingWhitespace;
+ }
+ void CheckWrap(ID2D1CommandList original, ID2D1CommandList manual, TextJustificationEffect effect, string name) {
+  var unwrapped = effect.WrapBasis;
+  using var processor = effect.CreateVideoEffect(new TestDevices(dc));
+  processor.SetInput(original);
+  processor.Update(description);
+  var actual = Pixels(processor.Output);
+  var status = Status(effect);
+  effect.WrapBasis = WrapBasis.None;
+  processor.SetInput(manual);
+  processor.Update(description);
+  var expected = Pixels(processor.Output);
+  // Moving existing glyphs can change subpixel antialiasing relative to reshaping with explicit newlines.
+  long signal = 0, difference = 0;
+  for (int i = 0; i < actual.Length; i++) {
+   signal += expected[i];
+   difference += Math.Abs(actual[i] - expected[i]);
+  }
+  double relativeDifference = (double)difference / signal;
+  Check(status.Contains("適用済み") && relativeDifference < .12, $"{name}: {status}, relative pixel difference {relativeDifference:F4}");
+  effect.WrapBasis = unwrapped;
+ }
+ foreach (var metadataFree in new[] { false, true }) {
+  using var input = Input("ABCDEFGHIJ\nXY", "Consolas", metadataFree: metadataFree);
+  using var manual = Input("ABCD\nEFGH\nIJ\nXY", "Consolas", metadataFree: metadataFree);
+  var effect = Settings();
+  effect.Mode = Mode.Normal;
+  effect.WrapBasis = WrapBasis.FixedWidth;
+  effect.KeepWords = false;
+  effect.WrapWidth.SetFirstValue(Measure("ABCD", "Consolas") + 1);
+  CheckWrap(input, manual, effect, $"fixed-width wrapping preserves glyphs and moves the existing second line, metadataFree={metadataFree}");
+  effect.Mode = Mode.FixedWidth;
+  effect.Width.SetFirstValue(150);
+  effect.JustifyLast = false;
+  CheckWrap(input, manual, effect, $"wrapping precedes justification, metadataFree={metadataFree}");
+ }
+ using (var input = Input("あい、うえ", "Yu Gothic", metadataFree: true))
+ using (var manual = Input("あ\nい、\nうえ", "Yu Gothic", metadataFree: true))
+ using (var hanging = Input("あい、\nうえ", "Yu Gothic", metadataFree: true)) {
+  var effect = Settings();
+  effect.Mode = Mode.Normal;
+  effect.WrapBasis = WrapBasis.FixedWidth;
+  effect.WrapWidth.SetFirstValue(Measure("あい", "Yu Gothic") + 1);
+  CheckWrap(input, manual, effect, "line-start kinsoku keeps the comma with the previous glyph");
+  effect.HangPunctuation = true;
+  CheckWrap(input, hanging, effect, "hanging punctuation stays at the end of the first line");
+ }
+ foreach (var kind in new[] { DecorationKind.Round, DecorationKind.Shadow }) {
+  using var input = DecoratedInput("ABCDEFGHIJ", kind, font: "Consolas", size: 40);
+  using var manual = DecoratedInput("ABCD\nEFGH\nIJ", kind, font: "Consolas", size: 40);
+  var effect = Settings();
+  effect.Mode = Mode.Normal;
+  effect.WrapBasis = WrapBasis.FixedWidth;
+  effect.KeepWords = false;
+  effect.WrapWidth.SetFirstValue(Measure("ABCD", "Consolas") + 1);
+  CheckWrap(input, manual, effect, $"wrapping relocates both foreground and {kind} decoration");
+ }
  using(var input=Input("ABCDE")) {
   var effect=Settings();using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(input);processor.Update(description);
   using var format=factory.CreateTextFormat("Yu Gothic",FontWeight.Normal,FontStyle.Normal,FontStretch.Normal,40);

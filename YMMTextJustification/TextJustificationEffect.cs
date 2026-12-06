@@ -4,6 +4,7 @@ using Vortice.Direct2D1;
 using YukkuriMovieMaker.Commons;
 using YukkuriMovieMaker.Controls;
 using YukkuriMovieMaker.Exo;
+using YukkuriMovieMaker.ItemEditor.CustomVisibilityAttributes;
 using YukkuriMovieMaker.Player.Video;
 using YukkuriMovieMaker.Plugin.Effects;
 using YukkuriMovieMaker.Plugin;
@@ -15,6 +16,12 @@ public sealed class TextJustificationEffect : VideoEffectBase
     private Mode mode = Mode.LongestLine;
     private bool justifyLast = true;
     private bool keepPunctuation;
+    private WrapBasis wrapBasis;
+    private bool avoidLineStart = true;
+    private bool avoidLineEnd = true;
+    private bool keepWords = true;
+    private bool breakAfterPunctuation;
+    private bool hangPunctuation;
 
     internal string Status = "未評価";
     public override string Label => $"YMMTextJustification";
@@ -31,9 +38,29 @@ public sealed class TextJustificationEffect : VideoEffectBase
     [Display(Name = "句読点を離さない", Description = "、。！？などの前後には追加の文字間隔を入れません。")][ToggleSlider]
     public bool KeepPunctuation { get => keepPunctuation; set => Set(ref keepPunctuation, value); }
 
+    [Display(GroupName = "テキスト折り返し", Name = "折り返し基準")][EnumComboBox]
+    public WrapBasis WrapBasis { get => wrapBasis; set => Set(ref wrapBasis, value); }
+    [Display(GroupName = "テキスト折り返し", Name = "折り返し幅", Description = "折り返し基準が「指定幅」のときに使用します。")]
+    [AnimationSlider("F1", "px", 0, 2000)]
+    [ShowPropertyEditorWhen(nameof(WrapBasis), WrapBasis.FixedWidth)]
+    public Animation WrapWidth { get; } = new(960, 0, 100000);
+    [Display(GroupName = "テキスト折り返し", Name = "余白", Description = "折り返し幅を両端からこの長さずつ狭めます。")]
+    [AnimationSlider("F1", "px", 0, 200)]
+    public Animation WrapMargin { get; } = new(0, -100000, 100000);
+    [Display(GroupName = "テキスト折り返し", Name = "行頭禁則")][ToggleSlider]
+    public bool AvoidLineStart { get => avoidLineStart; set => Set(ref avoidLineStart, value); }
+    [Display(GroupName = "テキスト折り返し", Name = "行末禁則")][ToggleSlider]
+    public bool AvoidLineEnd { get => avoidLineEnd; set => Set(ref avoidLineEnd, value); }
+    [Display(GroupName = "テキスト折り返し", Name = "英数字を分けない")][ToggleSlider]
+    public bool KeepWords { get => keepWords; set => Set(ref keepWords, value); }
+    [Display(GroupName = "テキスト折り返し", Name = "句読点で折り返す")][ToggleSlider]
+    public bool BreakAfterPunctuation { get => breakAfterPunctuation; set => Set(ref breakAfterPunctuation, value); }
+    [Display(GroupName = "テキスト折り返し", Name = "ぶら下げ")][ToggleSlider]
+    public bool HangPunctuation { get => hangPunctuation; set => Set(ref hangPunctuation, value); }
+
     public override IVideoEffectProcessor CreateVideoEffect(IGraphicsDevicesAndContext devices)
         => new TextJustificationProcessor(devices.DeviceContext, this);
-    protected override IEnumerable<IAnimatable> GetAnimatables() => [Width, MaxSpacing];
+    protected override IEnumerable<IAnimatable> GetAnimatables() => [Width, MaxSpacing, WrapWidth, WrapMargin];
     public override IEnumerable<string> CreateExoVideoFilters(int keyFrameIndex, ExoOutputDescription desc) => [];
 }
 
@@ -51,12 +78,13 @@ internal sealed class TextJustificationProcessor(ID2D1DeviceContext6 context, Te
     {
         if (disposed) throw new ObjectDisposedException(nameof(TextJustificationProcessor));
         if (input is null) throw new InvalidOperationException("入力画像がありません。");
-        if (effect.Mode == Mode.Normal) { PassThrough("通常配置"); return description.DrawDescription; }
+        bool wrap = effect.WrapBasis != WrapBasis.None;
+        if (effect.Mode == Mode.Normal && !wrap) { PassThrough("通常配置"); return description.DrawDescription; }
         using var commands = input.QueryInterfaceOrNull<ID2D1CommandList>();
         if (commands is null) { PassThrough("未適用：文字描画命令なし"); return description.DrawDescription; }
         using var geometryFactory = context.Factory;
         using var decorations = new GlyphDecorations(geometryFactory);
-        using var analysis = new TextCommandSink(decorations: decorations);
+        using var analysis = new TextCommandSink(decorations: decorations, measureLineHeight: wrap);
         TextCommandStream.Stream(commands, analysis);
         if (analysis.Unsupported is { } reason) { PassThrough("未適用：" + reason); return description.DrawDescription; }
         if (analysis.HasNestedImages)
@@ -67,9 +95,12 @@ internal sealed class TextJustificationProcessor(ID2D1DeviceContext6 context, Te
         List<GlyphRunPlan> plans;
         try
         {
-            plans = GlyphSpacing.Plan(analysis.Runs, effect.Mode,
-                effect.Width.GetValue(description.ItemPosition.Frame, description.ItemDuration.Frame, description.FPS),
-                effect.MaxSpacing.GetValue(description.ItemPosition.Frame, description.ItemDuration.Frame, description.FPS), effect.JustifyLast, effect.KeepPunctuation);
+            int frame = description.ItemPosition.Frame, duration = description.ItemDuration.Frame, fps = description.FPS;
+            WrapOptions? options = wrap ? new(effect.WrapBasis, effect.WrapWidth.GetValue(frame, duration, fps),
+                effect.WrapMargin.GetValue(frame, duration, fps), effect.AvoidLineStart, effect.AvoidLineEnd,
+                effect.KeepWords, effect.BreakAfterPunctuation, effect.HangPunctuation) : null;
+            plans = GlyphSpacing.Plan(analysis.Runs, effect.Mode, effect.Width.GetValue(frame, duration, fps),
+                effect.MaxSpacing.GetValue(frame, duration, fps), effect.JustifyLast, effect.KeepPunctuation, options);
         }
         catch (NotSupportedException ex) { PassThrough("未適用：" + ex.Message); return description.DrawDescription; }
         catch (ArgumentException) { effect.Status = "入力値エラー"; throw; }

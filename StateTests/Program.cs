@@ -35,15 +35,18 @@ static int Run()
         Check(!type.Assembly.GetTypes().Any(t => t.Name is "TextJustificationShapeParameter" or "SegmentEditorWindow"));
         Check(type.GetCustomAttributesData().Any(a => a.AttributeType.Name == "VideoEffectAttribute"));
     });
-    Test("effect identity and settings unchanged", () => {
+    Test("effect identity and settings remain available", () => {
         Check(type.FullName == "YMMTextJustification.TextJustificationEffect");
         Check(type.GetProperties(BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.Instance)
-            .Select(p => p.Name).Order().SequenceEqual(new[] { "Label", "Mode", "Width", "MaxSpacing", "JustifyLast", "KeepPunctuation" }.Order()));
+            .Select(p => p.Name).Order().SequenceEqual(new[] { "Label", "Mode", "Width", "MaxSpacing", "JustifyLast", "KeepPunctuation",
+                "WrapBasis", "WrapWidth", "WrapMargin", "AvoidLineStart", "AvoidLineEnd", "KeepWords", "BreakAfterPunctuation", "HangPunctuation" }.Order()));
         Check((int)Mode.Normal == 0 && (int)Mode.LongestLine == 1 && (int)Mode.FixedWidth == 2 && (int)Mode.FirstLine == 3);
     });
     Test("effect defaults", () => {
         var p = new TextJustificationEffect();
         Check(p.Mode == Mode.LongestLine && p.JustifyLast && !p.KeepPunctuation && p.Width.GetFirstValue() == 400 && p.MaxSpacing.GetFirstValue() == 100);
+        Check(p.WrapBasis == WrapBasis.None && p.WrapWidth.GetFirstValue() == 960 && p.WrapMargin.GetFirstValue() == 0);
+        Check(p.AvoidLineStart && p.AvoidLineEnd && p.KeepWords && !p.BreakAfterPunctuation && !p.HangPunctuation);
     });
     Test("instance independence", () => {
         var p = new TextJustificationEffect(); var q = new TextJustificationEffect();
@@ -60,8 +63,22 @@ static int Run()
     Test("missing and unknown settings retain SDK defaults", () => {
         var node = JsonNode.Parse(Save(new TextJustificationEffect()))!.AsObject();
         node.Remove("Width"); node.Remove("Mode"); node.Remove("KeepPunctuation"); node["UnknownSetting"] = 42;
+        foreach (string property in new[] { "WrapBasis", "WrapWidth", "WrapMargin", "AvoidLineStart", "AvoidLineEnd",
+            "KeepWords", "BreakAfterPunctuation", "HangPunctuation" })
+            node.Remove(property);
         var q = Load(node.ToJsonString());
         Check(q.Width.GetFirstValue() == 400 && q.Mode == Mode.LongestLine && !q.KeepPunctuation);
+        Check(q.WrapBasis == WrapBasis.None && q.WrapWidth.GetFirstValue() == 960 && q.WrapMargin.GetFirstValue() == 0);
+        Check(q.AvoidLineStart && q.AvoidLineEnd && q.KeepWords && !q.BreakAfterPunctuation && !q.HangPunctuation);
+    });
+    Test("SDK JSON preserves wrapping settings", () => {
+        var p = new TextJustificationEffect { WrapBasis = WrapBasis.FixedWidth, AvoidLineStart = false,
+            AvoidLineEnd = false, KeepWords = false, BreakAfterPunctuation = true, HangPunctuation = true };
+        p.WrapWidth.SetFirstValue(723);
+        p.WrapMargin.SetFirstValue(20);
+        var q = Load(Save(p));
+        Check(q.WrapBasis == p.WrapBasis && q.WrapWidth.GetFirstValue() == 723 && q.WrapMargin.GetFirstValue() == 20);
+        Check(!q.AvoidLineStart && !q.AvoidLineEnd && !q.KeepWords && q.BreakAfterPunctuation && q.HangPunctuation);
     });
     Test("malformed JSON is rejected without changing original", () => {
         var p = new TextJustificationEffect(); var original = Save(p); bool rejected = false;
