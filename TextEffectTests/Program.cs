@@ -42,7 +42,7 @@ static void Run(string? evidenceDirectory) {
   try {dc.Target=image;dc.Transform=Matrix3x2.Identity;dc.BeginDraw();if(metadataFree){using var renderer=new MetadataFreeRenderer(dc,white);layout.Draw(IntPtr.Zero,renderer,0,0);using var transparent=dc.CreateSolidColorBrush(new Color4(0,0,0,0));dc.FillRectangle(new Vortice.RawRectF(0,0,layout.Metrics.WidthIncludingTrailingWhitespace,layout.Metrics.Height),transparent);}else dc.DrawTextLayout(Vector2.Zero,layout,white);dc.EndDraw().CheckError();image.Close().CheckError();return image;}
   catch {image.Dispose();throw;} finally {dc.Target=previous;dc.Transform=transform;}
  }
- ID2D1CommandList DecoratedInput(string value,DecorationKind kind,float extra=0,bool separateLayers=true,string font="Meiryo",float size=34,TextAlignment alignment=TextAlignment.Leading,float layoutWidth=1000,float? referenceWidth=null,bool referencePunctuation=false) {
+ ID2D1CommandList DecoratedInput(string value,DecorationKind kind,float extra=0,bool separateLayers=true,string font="Meiryo",float size=34,TextAlignment alignment=TextAlignment.Leading,float layoutWidth=1000,float? referenceWidth=null,bool referencePunctuation=false,float? firstGap=null) {
   using var format=factory.CreateTextFormat(font,FontWeight.Normal,FontStyle.Normal,FontStretch.Normal,size);format.WordWrapping=WordWrapping.NoWrap;
   format.TextAlignment=alignment;
   using var layout=factory.CreateTextLayout(value,format,layoutWidth,500);
@@ -58,6 +58,7 @@ static void Run(string? evidenceDirectory) {
     offset+=line.Length+1;
    }
   }
+  if(firstGap is float gap) {using var spacing=layout.QueryInterface<IDWriteTextLayout1>();spacing.SetCharacterSpacing(0,gap,0,new TextRange(0,1));}
   if(extra!=0) {using var spacing=layout.QueryInterface<IDWriteTextLayout1>();spacing.SetCharacterSpacing(0,extra,0,new TextRange(0,value.Length-1));}
   using var geometryFactory=dc.Factory;using var foreground=dc.CreateSolidColorBrush(new Color4(1,1,1,1));
   bool thin=kind is DecorationKind.RoundThin or DecorationKind.SquareThin or DecorationKind.ShadowThin;
@@ -77,8 +78,9 @@ static void Run(string? evidenceDirectory) {
   catch {image.Dispose();throw;}finally {dc.Target=previous;dc.Transform=originalTransform;}
  }
  TextJustificationEffect Settings() {var e=new TextJustificationEffect{Mode=Mode.FixedWidth};e.Width.SetFirstValue(400);e.MaxSpacing.SetFirstValue(500);return e;}
- byte[] Pixels(ID2D1Image image) {
-  const int w=640,h=300;
+ byte[] Pixels(ID2D1Image image) => Raster(image, 300);
+ byte[] Raster(ID2D1Image image, int h) {
+  const int w=640;
   using var target=dc.CreateBitmap(new SizeI(w,h),IntPtr.Zero,0,new BitmapProperties1(new Vortice.DCommon.PixelFormat(Format.B8G8R8A8_UNorm,Vortice.DCommon.AlphaMode.Premultiplied),96,96,BitmapOptions.Target));
   using var previous=dc.Target;var transform=dc.Transform;
   try {dc.Target=target;dc.Transform=Matrix3x2.Identity;dc.BeginDraw();dc.Clear(null);dc.DrawImage(image);dc.EndDraw().CheckError();}
@@ -114,6 +116,20 @@ static void Run(string? evidenceDirectory) {
   Check(status.Contains("適用済み") && relativeDifference < .12, $"{name}: {status}, relative pixel difference {relativeDifference:F4}");
   effect.WrapBasis = unwrapped;
  }
+ foreach (var kind in Enum.GetValues<DecorationKind>()) {
+  const string sample = "天気：くもり";
+  using var raw = DecoratedInput(sample, kind, size:24);
+  using var reference = DecoratedInput(sample, kind, size:24, firstGap:72);
+  var anchor = AnchorTests.Sample();
+  anchor.Width.SetFirstValue(400);
+  using var test = anchor.CreateVideoEffect(new TestDevices(dc));
+  test.SetInput(raw);
+  test.Update(description);
+  Check(Status(anchor).Contains("適用済み") && Pixels(reference).SequenceEqual(Pixels(test.Output)), "marker and decoration match DirectWrite spacing " + kind);
+ }
+ AnchorTests.Run(dc, description, (text, free, size) => Input(text, "Meiryo", metadataFree: free, fontSize: size), Status, Check);
+ SymbolTests.Run(dc, factory, description, (text, font, free) => Input(text, font, metadataFree: free, fontSize: 24),
+     (text, font) => DecoratedInput(text, DecorationKind.Round, font: font, size: 24), Pixels, Status, Check);
  foreach (var metadataFree in new[] { false, true }) {
   using var input = Input("ABCDEFGHIJ\nXY", "Consolas", metadataFree: metadataFree);
   using var manual = Input("ABCD\nEFGH\nIJ\nXY", "Consolas", metadataFree: metadataFree);
@@ -464,6 +480,34 @@ static void Run(string? evidenceDirectory) {
   Check(Pixels(original.Output).SequenceEqual(Pixels(restored.Output)),"SDK JSON restored effect produces identical rendered pixels");
  }
  {
+  var moving=AnchorTests.Sample();
+  moving.Mode=Mode.Anchor;
+  var keys=new KeyFrames();
+  moving.SetKeyFrames(keys);
+  keys.Insert(60);
+  moving.SetAnimationParameters(120,30);
+  moving.BeginEdit();
+  moving.MarkerPosition.AnimationType=AnimationType.直線移動;
+  moving.EndEditAsync().GetAwaiter().GetResult();
+  for(int i=0;i<moving.MarkerPosition.Values.Count;i++) moving.MarkerPosition.Values[i].Value=25+20*i;
+  var restored=(TextJustificationEffect)decode.Invoke(null,[encode.Invoke(null,[moving,null])])!;
+  restored.SetKeyFrames(keys);
+  restored.SetAnimationParameters(120,30);
+  using var input=Input("場所：東京","Meiryo",metadataFree:true,fontSize:24);
+  using var processor=restored.CreateVideoEffect(new TestDevices(dc));
+  processor.SetInput(input);
+  var xs=new List<float>();
+  foreach(var frame in new[]{0,90}) {
+   var source=new TimelineItemSourceDescription(timeline,frame,120,0);
+   var request=new EffectDescription(source,description.DrawDescription,0,1,0,1);
+   processor.Update(request);
+   var x=GlyphProbe.Read(processor.Output)[2].X;
+   xs.Add(x);
+   Check(Math.Abs(x-560*moving.MarkerPosition.GetValue(frame,120,30)/100)<=.01, $"restored marker animation frame {frame} X={x:F6}");
+  }
+  Check(xs[1]>xs[0]+20,"animated marker moves after SDK JSON restore");
+ }
+ {
   var animated=Settings();var keys=new KeyFrames();animated.SetKeyFrames(keys);foreach(var frame in new[]{20,60,100})keys.Insert(frame);animated.SetAnimationParameters(120,30);
   animated.BeginEdit();animated.Width.AnimationType=AnimationType.直線移動;animated.EndEditAsync().GetAwaiter().GetResult();
   for(int i=0;i<animated.Width.Values.Count;i++)animated.Width.Values[i].Value=300+100*i;
@@ -519,12 +563,19 @@ static void Run(string? evidenceDirectory) {
   using var input=Input("今日はとてもいい天気です\n春は桜、夏は海。\n秋には紅葉、冬には雪。");
   var effect=Settings();effect.Width.SetFirstValue(560);effect.KeepPunctuation=true;
   using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(input);processor.Update(description);
-  void Save(string name,ID2D1Image image) {
-   var bytes=Pixels(image);for(int i=3;i<bytes.Length;i+=4) bytes[i]=255;
-   var bitmap=System.Windows.Media.Imaging.BitmapSource.Create(640,300,96,96,System.Windows.Media.PixelFormats.Bgra32,null,bytes,640*4);
+  void Save(string name,ID2D1Image image, int height=300) {
+   var bytes=Raster(image,height);for(int i=3;i<bytes.Length;i+=4) bytes[i]=255;
+   var bitmap=System.Windows.Media.Imaging.BitmapSource.Create(640,height,96,96,System.Windows.Media.PixelFormats.Bgra32,null,bytes,640*4);
    var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
    using var file=new FileStream(Path.Combine(evidenceDirectory,name),FileMode.CreateNew);encoder.Save(file);
   }
+  using var sample = Input(AnchorTests.Measurements, "Meiryo", metadataFree: true, fontSize: 24);
+  var anchor = AnchorTests.Sample();
+  using var aligned = anchor.CreateVideoEffect(new TestDevices(dc));
+  aligned.SetInput(sample);
+  aligned.Update(description);
+  Save("measurements-before.png",sample,760);
+  Save("measurements-aligned.png",aligned.Output,760);
   Save("before.png",input);Save("justified-punctuation.png",processor.Output);
   foreach(var kind in new[]{DecorationKind.Round,DecorationKind.Square,DecorationKind.Shadow}) {
    using var decorated=DecoratedInput("今日はとてもいい天気です\n春は桜、夏は海。\n秋には紅葉、冬には雪。",kind);
