@@ -141,7 +141,8 @@ internal static class GlyphSpacing
 
         var positions = RowLayout.Calculate(wrappedLines, alignment, mode, width, maxSpacing, justifyLast, settings);
         var plans = runs.Select(run => new GlyphRunPlan(0, run.Advances, new Vector2[run.Advances.Length])).ToList();
-        // Once any row wraps, inserted lines shift every later row. Check the entire original order.
+        // Require monotonic baselines even without wraps: separate branches at the same Y
+        // could otherwise move onto one another when aligned to the same column.
         bool rangesNeedHeight = segments.Any(ranges => ranges.Length > 1);
         double addedHeight = 0;
         int outputRow = 0;
@@ -151,11 +152,11 @@ internal static class GlyphSpacing
             var origin = runs[row[0]].Origin;
             float naturalHeight = row.Max(i => runs[i].LineHeight);
             float lineHeight = naturalHeight;
-            if (rangesNeedHeight && rows.Count > 1)
+            if (rows.Count > 1)
             {
                 float distance = rowIndex + 1 < rows.Count ? runs[rows[rowIndex + 1][0]].Origin.Y - origin.Y
                     : origin.Y - runs[rows[rowIndex - 1][0]].Origin.Y;
-                if (distance <= 0)
+                if (!float.IsFinite(distance) || distance <= 0)
                     throw new NotSupportedException("行の並び順");
                 // Preserve the original gap, including blank lines, without repeating it for each inserted line.
                 if (distance < naturalHeight * 1.6f)

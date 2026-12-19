@@ -204,6 +204,31 @@ internal static class AnchorTests
             }
         }
         effect.WrapBasis = WrapBasis.None;
+        using (var branches = dc.CreateCommandList())
+        using (var pair = input("あ：い", false, 24))
+        {
+            using var previous = dc.Target;
+            dc.Target = branches;
+            dc.BeginDraw();
+            dc.DrawImage(pair);
+            dc.DrawImage(pair, new Vector2(0, 50));
+            dc.DrawImage(pair, new Vector2(200, 0));
+            dc.EndDraw().CheckError();
+            dc.Target = previous;
+            branches.Close().CheckError();
+            processor.SetInput(branches);
+            foreach (var mode in new[] { Mode.Anchor, Mode.FixedWidth })
+            {
+                effect.Mode = mode;
+                effect.UseExceptions = mode == Mode.FixedWidth;
+                effect.ExceptionNumbers = "1,3";
+                effect.NumberPlacement = RowPlacement.Center;
+                processor.Update(description);
+                check(processor.Output.NativePointer == branches.NativePointer && status(effect).Contains("行の並び順"),
+                    $"disjoint branches on a repeated baseline without wrapping pass through {mode}");
+            }
+        }
+        effect.NumberPlacement = RowPlacement.Preserve;
         effect.Mode = Mode.FixedWidth;
         effect.UseExceptions = true;
         effect.ExceptionNumbers = "";
