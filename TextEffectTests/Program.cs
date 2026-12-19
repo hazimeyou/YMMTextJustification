@@ -127,7 +127,32 @@ static void Run(string? evidenceDirectory) {
   test.Update(description);
   Check(Status(anchor).Contains("適用済み") && Pixels(reference).SequenceEqual(Pixels(test.Output)), "marker and decoration match DirectWrite spacing " + kind);
  }
- AnchorTests.Run(dc, description, (text, free, size) => Input(text, "Meiryo", metadataFree: free, fontSize: size), Status, Check);
+ // The coordinate fixtures use full-em Japanese advances. A missing family can silently
+ // resolve to a proportional fallback. Also exercise that original input without assuming em widths.
+ string anchorFont;
+ using (var fonts = factory.GetSystemFontCollection(false)) {
+  anchorFont = fonts.FindFamilyName("Meiryo", out _) ? "Meiryo" : "Yu Gothic";
+  if (!fonts.FindFamilyName(anchorFont, out _)) throw new Exception("No Japanese font for fixed-coordinate fixtures");
+ }
+ Console.WriteLine($"OBS full-em anchor fixture font={anchorFont}");
+ foreach (var font in new[] { "Meiryo", "Arial" }) {
+  using var raw = Input("あ、い：う。え", font, metadataFree: true, fontSize: 24);
+  var natural = GlyphProbe.Read(raw);
+  var anchor = Settings();
+  anchor.Mode = Mode.Anchor;
+  anchor.KeepPunctuation = true;
+  anchor.RightSpacing = SideSpacing.Justify;
+  using var test = anchor.CreateVideoEffect(new TestDevices(dc));
+  test.SetInput(raw);
+  test.Update(description);
+  var actual = GlyphProbe.Read(test.Output);
+  Console.WriteLine($"OBS punctuation requested={font} original X={string.Join(",", natural.Select(g => g.X))} output X={string.Join(",", actual.Select(g => g.X))}");
+  Check(Status(anchor).Contains("適用済み") && natural.Length == 7 && actual.Length == 7 &&
+      Math.Abs(actual[3].X - 200) <= .01 && actual.Zip(natural).All(pair =>
+          pair.First.Id == pair.Second.Id && Math.Abs((pair.First.X - actual[3].X) - (pair.Second.X - natural[3].X)) <= .01),
+      $"punctuation preserves every original relative position for {font}");
+ }
+ AnchorTests.Run(dc, description, (text, free, size) => Input(text, anchorFont, metadataFree: free, fontSize: size), Status, Check);
  SymbolTests.Run(dc, factory, description, (text, font, free) => Input(text, font, metadataFree: free, fontSize: 24),
      (text, font) => DecoratedInput(text, DecorationKind.Round, font: font, size: 24), Pixels, Status, Check);
  foreach (var metadataFree in new[] { false, true }) {
@@ -569,7 +594,7 @@ static void Run(string? evidenceDirectory) {
    var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
    using var file=new FileStream(Path.Combine(evidenceDirectory,name),FileMode.CreateNew);encoder.Save(file);
   }
-  using var sample = Input(AnchorTests.Measurements, "Meiryo", metadataFree: true, fontSize: 24);
+  using var sample = Input(AnchorTests.Measurements, anchorFont, metadataFree: true, fontSize: 24);
   var anchor = AnchorTests.Sample();
   using var aligned = anchor.CreateVideoEffect(new TestDevices(dc));
   aligned.SetInput(sample);
