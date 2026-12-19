@@ -10,5 +10,6 @@
   <ItemGroup>
     <Compile Include="..\YMMTextJustification\Layout\TextJustificationCalculator.cs" Link="TextJustificationCalculator.cs" />
     <Compile Include="..\YMMTextJustification\Layout\TextWrapping.cs" Link="TextWrapping.cs" />
+    <Compile Include="..\YMMTextJustification\Layout\LineExceptions.cs" Link="LineExceptions.cs" />
   </ItemGroup>
 </Project>
