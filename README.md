@@ -3,7 +3,7 @@
 YMM4で、複数行の文字の幅を揃えるための均等配置エフェクトプラグインです。
 文字を横に引き伸ばさず、文字と文字の間隔を調整します。
 
-**v0.3.0-rc.1（検証用候補）** では、記号の位置を揃えて左右の字間を別々に調整できます。[変更履歴と検証範囲](docs/release/v0.3.0-rc.1-release-notes.md)をご確認ください。候補版のYMM4実機受入は未実施です。
+**v0.3.0** では、指定した文字の位置を行ごとに揃え、左右の字間を別々に調整できます。見出しなどは行番号や文字列で除外できます。[変更履歴と検証範囲](docs/release/v0.3.0-release-notes.md)をご確認ください。
 
 ## 主な機能
 
@@ -157,7 +157,9 @@ YMM4本体、SDK、フォント、Vortice／SharpGenなどの参照DLLは本パ�
 |開発用.NET SDK|11.0.100|
 |Visual Studio|18.12以降（.NETデスクトップ開発）|
 
-上記は開発時の参照環境です。すべてのYMM4バージョンや実機環境での動作を保証するものではありません。保存・再読込、Animation、動画出力の実機受入は未完了です。独立テストと実機での確認は区別しています。
+v0.3.0の候補版をYMM4上で使用し、基準文字配置を設定して描画結果を確認しました。正式版では候補版から製品コードの変更はありません。
+
+SDKを用いた独立試験で、v0.2.0の設定読み込み、新設定の保存・復元、Animation、装飾と文字の位置を確認しました。YMM4本体での既存プロジェクトの読み込み、保存・再読込、エフェクトの複製、Animation、例外設定の全組み合わせ、プレビューと動画出力の一致は未確認です。
 
 v0.1.1の.NET 11移行前には、YMM4でNoto Sans JPを選び、「ゆっくりMovieMaker4」を含む3行のテキストを表示すると、2行目と3行目が均等配置されることを確認しました。
 
@@ -175,11 +177,11 @@ PowerShellで固定の参照環境を使う場合は、次のコマンドを同�
 毎回、新しい結果ディレクトリを指定してください。
 Release／ReleaseTestを分離し、回帰テストと製品DLL検査後にYMMe・CRC検証・SHA-256出力を行います。
 
-- [v0.3.0-rc.1 変更履歴・導入と復元](docs/release/v0.3.0-rc.1-release-notes.md)
+- [v0.3.0 変更履歴・導入と復元](docs/release/v0.3.0-release-notes.md)
 - [v0.2.0 リリース説明](docs/release/v0.2.0-release-notes.md)
 - [v0.1.1 リリース説明](docs/release/v0.1.1-release-notes.md)
 - [v0.1.0 リリース説明](docs/release/v0.1.0-release-notes.md)
 
 GitHub Actionsは `v*` タグのPush時だけ実行し、通常のPush・PRでは実行しません。タグ時はローカルと同じ検証後にYMMeを生成します。タグからの自動生成は常にDraftです。ハイフンを含むプレリリース版のみPrereleaseを付けます。v0.1.0も自動公開しません。公開には実機確認とユーザー承認が必要です。
 
-AssemblyVersionは1.0.0.0、アセンブリ名はYMMTextJustificationです。v0.3.0-rc.1のFileVersionは0.3.0.0で、InformationalVersionには0.3.0-rc.1とソースコミットを記録します。
+AssemblyVersionは1.0.0.0、アセンブリ名はYMMTextJustificationです。v0.3.0のFileVersionは0.3.0.0で、InformationalVersionには0.3.0とソースコミットを記録します。
