@@ -2,6 +2,7 @@ name: Draft release
 on:
   push:
     tags: ['v*']
+    branches: ['codex/v0.3.0-advanced-justification']
 permissions:
   contents: read
 concurrency:
@@ -13,6 +14,20 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Revalidate the immutable v0.3.0 source with the portable font fixture
+        if: github.ref == 'refs/heads/codex/v0.3.0-advanced-justification'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $source = '2f94083db6dce1338a66318038357c70768644af'
+          git fetch --no-tags --depth=1 origin refs/tags/v0.3.0
+          if ($LASTEXITCODE -or (git rev-parse FETCH_HEAD) -ne $source) { throw 'Unexpected release tag' }
+          git diff --exit-code $source HEAD -- . ':!TextEffectTests/Program.cs' ':!.github/workflows/release.yml'
+          if ($LASTEXITCODE) { throw 'Unexpected source change' }
+          git switch --detach $source
+          if ($LASTEXITCODE -or (git rev-parse HEAD) -ne $source) { throw 'Unexpected release checkout' }
+          git restore --source=$env:GITHUB_SHA --worktree -- TextEffectTests/Program.cs
+          if ($LASTEXITCODE -or (git diff --name-only) -ne 'TextEffectTests/Program.cs') { throw 'Missing test correction' }
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
           global-json-file: global.json
@@ -22,7 +37,7 @@ jobs:
       - name: Prepare pinned SDK and validate
         shell: pwsh
         env:
-          RELEASE_VERSION: ${{ github.ref_name }}
+          RELEASE_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.3.0' }}
         run: |
           ./scripts/prepare-sdk.ps1
           ./scripts/validate.ps1 -Version $env:RELEASE_VERSION
@@ -36,6 +51,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
   draft:
+    if: github.ref_type == 'tag'
     needs: validate
     runs-on: windows-latest
     timeout-minutes: 10
