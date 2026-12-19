@@ -73,7 +73,7 @@ Test("wrapping keeps oversized clusters and whitespace without losing text", () 
 Test("exceptions use one-based numbers and inclusive ranges", () => {
     int[] Rows(string numbers) {
         var rule = new LineExceptions(numbers, MatchKind.Exact, "");
-        return Enumerable.Range(0, 12).Where(i => rule.Matches(i, "a")).ToArray();
+        return Enumerable.Range(0, 12).Where(i => rule.MatchesNumber(i)).ToArray();
     }
     Check(Rows("1").SequenceEqual([1]));
     Check(Rows("1,3,5").SequenceEqual([1, 3, 5]));
@@ -84,31 +84,31 @@ Test("exceptions use one-based numbers and inclusive ranges", () => {
 });
 Test("exceptions bound parsing and never expand large ranges", () => {
     var rule = new LineExceptions("3-2147483647," + new string('9', 50000), MatchKind.Exact, null);
-    Check(!rule.Matches(2, "") && rule.Matches(3, "") && rule.Matches(int.MaxValue, ""));
+    Check(!rule.MatchesNumber(2) && rule.MatchesNumber(3) && rule.MatchesNumber(int.MaxValue));
     rule = new("1," + new string('9', 100000), MatchKind.Exact, "見出し");
-    Check(!rule.Matches(1, "a") && rule.Matches(2, "見出し"));
+    Check(!rule.MatchesNumber(1) && rule.MatchesText("見出し"));
 });
 Test("exceptions ignore blank conditions and unknown comparison modes", () => {
     foreach (var value in new string?[] { null, "", "  " })
-        Check(!new LineExceptions(value, MatchKind.Contains, value).Matches(1, "a  b"));
+        Check(!new LineExceptions(value, MatchKind.Contains, value).MatchesText("a  b"));
     var unknown = new LineExceptions("2", (MatchKind)999, "a");
-    Check(!unknown.Matches(1, "a") && unknown.Matches(2, "a"));
+    Check(!unknown.MatchesText("a") && unknown.MatchesNumber(2));
 });
-Test("exception numbers and text combine by OR without changing source", () => {
+Test("exception numbers and text can match independently or together", () => {
     var rule = new LineExceptions("2,3", MatchKind.Exact, "Sensor Status");
-    Check(rule.Matches(1, "Sensor Status") && rule.Matches(2, "Sensor Status") && rule.Matches(3, ""));
-    Check(!rule.Matches(4, "sensor status") && !rule.Matches(5, "Sensor Status "));
+    Check(rule.MatchesText("Sensor Status") && rule.MatchesNumber(2) && rule.MatchesNumber(3));
+    Check(!rule.MatchesText("sensor status") && !rule.MatchesText("Sensor Status "));
     var prefix = new LineExceptions(null, MatchKind.StartsWith, "©");
-    Check(prefix.Matches(1, "© 2026 テスト") && !prefix.Matches(2, "Copyright © 2026"));
+    Check(prefix.MatchesText("© 2026 テスト") && !prefix.MatchesText("Copyright © 2026"));
     var contains = new LineExceptions("", MatchKind.Contains, "©");
-    Check(contains.Matches(2, "Copyright © 2026") && !contains.Matches(3, ""));
+    Check(contains.MatchesText("Copyright © 2026") && !contains.MatchesText(""));
 });
 Test("text exceptions follow insertions and deletions including empty and trailing lines", () => {
     var rule = new LineExceptions(null, MatchKind.Exact, "気象情報");
     foreach (var text in new[] { "気象情報\n本文", "追加\n\n気象情報\n本文\n", "本文\n気象情報\n" })
     {
         var lines = TextJustificationCalculator.SplitLines(text);
-        Check(lines.Where((line, i) => rule.Matches(i + 1, line.Text)).Single().Text == "気象情報");
+        Check(lines.Where(line => rule.MatchesText(line.Text)).Single().Text == "気象情報");
     }
 });
 Console.WriteLine($"TOTAL {passed} passed {failed} failed");

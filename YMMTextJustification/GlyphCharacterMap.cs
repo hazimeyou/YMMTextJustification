@@ -4,7 +4,7 @@ using Vortice.DirectWrite;
 namespace YMMTextJustification;
 
 // YMM4's foreground renderer can omit GlyphRunDescription. Recover spacing classes for simple
-// Japanese/ASCII glyphs and standard Latin ligatures. A ligature stays one spacing cluster.
+// Japanese/ASCII glyphs, common symbols and standard Latin ligatures. A ligature stays one spacing cluster.
 internal sealed class GlyphCharacterMap
 {
     private static readonly int[] CodePoints = Enumerable.Range(0x20, 0x7f - 0x20)
@@ -16,16 +16,28 @@ internal sealed class GlyphCharacterMap
         .Where(c => CharUnicodeInfo.GetUnicodeCategory((char)c) is not
             (UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark or UnicodeCategory.OtherNotAssigned))
         .ToArray();
+    // Keep the v0.2.0 mapping intact unless opted in. Only add standalone BMP symbols,
+    // not entire blocks containing composed letters, modifiers or controls.
+    private static readonly int[] SymbolCodePoints = "©®™←↑→↓±×÷≠".Select(c => (int)c).Concat(CodePoints).ToArray();
     private readonly Dictionary<ushort, char> characters = [];
 
-    internal GlyphCharacterMap(IDWriteFontFace face)
+    internal GlyphCharacterMap(IDWriteFontFace face, bool includeSymbols, string? marker)
     {
-        var glyphs = face.GetGlyphIndices(CodePoints);
+        var codePoints = includeSymbols ? SymbolCodePoints : CodePoints;
+        var glyphs = face.GetGlyphIndices(codePoints);
         var ambiguous = new HashSet<ushort>();
         for (int i = 0; i < glyphs.Length; i++)
         {
             ushort glyph = glyphs[i];
-            Add(glyph, (char)CodePoints[i]);
+            Add(glyph, (char)codePoints[i]);
+        }
+        // Let the chosen marker extend the reverse map without accepting arbitrary shaping components.
+        if (marker is { Length: 1 } && char.GetUnicodeCategory(marker[0]) is
+            UnicodeCategory.OtherSymbol or UnicodeCategory.MathSymbol or UnicodeCategory.CurrencySymbol or
+            UnicodeCategory.OtherPunctuation or UnicodeCategory.DashPunctuation or UnicodeCategory.OpenPunctuation or
+            UnicodeCategory.ClosePunctuation)
+        {
+            Add(face.GetGlyphIndices([marker[0]])[0], marker[0]);
         }
         var substitutions = LocalizedGlyphSubstitutions.Read(face);
         var nominal = substitutions.Select(pair => pair.Source).Distinct()

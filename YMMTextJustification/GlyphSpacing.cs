@@ -25,7 +25,7 @@ internal static class GlyphSpacing
 {
     // One entry is one shaped cluster, not one UTF-16 code unit or one glyph.
     internal static List<GlyphRunPlan> Plan(IReadOnlyList<GlyphRunMetrics> runs, Mode mode, double width, double maxSpacing,
-        bool justifyLast, bool keepPunctuation, WrapOptions? wrap)
+        bool justifyLast, bool keepPunctuation, WrapOptions? wrap, RowSettings? settings = null)
     {
         if (runs.Count == 0)
             return [];
@@ -86,8 +86,13 @@ internal static class GlyphSpacing
         {
             double wrapWidth = TextWrapping.GetWidth(lines, wrap);
             var segments = lines.Select(line => TextWrapping.Split(line.Clusters, wrapWidth, wrap).ToArray()).ToArray();
-            if (segments.Any(line => line.Length > 1))
-                return PlanWrapped(runs, rows, lines, widths, segments, alignment, mode, width, maxSpacing, justifyLast);
+            if (settings is not null || segments.Any(line => line.Length > 1))
+                return PlanWrapped(runs, rows, lines, widths, segments, alignment, mode, width, maxSpacing, justifyLast, settings);
+        }
+        else if (settings is not null)
+        {
+            var segments = lines.Select(l => new[] { 0..l.Clusters.Count }).ToArray();
+            return PlanWrapped(runs, rows, lines, widths, segments, alignment, mode, width, maxSpacing, justifyLast, settings);
         }
 
         var layout = TextJustificationCalculator.Calculate(lines, mode, width, justifyLast, maxSpacing);
@@ -117,21 +122,27 @@ internal static class GlyphSpacing
 
     private static List<GlyphRunPlan> PlanWrapped(IReadOnlyList<GlyphRunMetrics> runs, List<List<int>> rows,
         List<Line> sourceLines, double[] widths, Range[][] segments, double alignment, Mode mode, double width,
-        double maxSpacing, bool justifyLast)
+        double maxSpacing, bool justifyLast, RowSettings? settings)
     {
-        var wrappedLines = new List<Line>();
-        foreach (var (source, ranges) in sourceLines.Zip(segments))
+        var wrappedLines = new List<DisplayLine>();
+        for (int i = 0; i < rows.Count; i++)
         {
+            var source = sourceLines[i];
+            var ranges = segments[i];
+            double anchor = runs[rows[i][0]].Origin.X + widths[i] * alignment;
+            var except = settings?.ExceptionFor(i + 1, source.Text);
             foreach (var range in ranges)
             {
                 var clusters = source.Clusters.Skip(range.Start.Value).Take(range.End.Value - range.Start.Value).ToArray();
-                wrappedLines.Add(new(string.Concat(clusters.Select(c => c.Text)), clusters,
-                    range.End.Value == source.Clusters.Count ? BreakKind.Explicit : BreakKind.SoftWrap));
+                wrappedLines.Add(new(new Line(string.Concat(clusters.Select(c => c.Text)), clusters,
+                    range.End.Value == source.Clusters.Count ? BreakKind.Explicit : BreakKind.SoftWrap), anchor, except));
             }
         }
 
-        var layout = TextJustificationCalculator.Calculate(wrappedLines, mode, width, justifyLast, maxSpacing);
+        var positions = RowLayout.Calculate(wrappedLines, alignment, mode, width, maxSpacing, justifyLast, settings);
         var plans = runs.Select(run => new GlyphRunPlan(0, run.Advances, new Vector2[run.Advances.Length])).ToList();
+        // Once any row wraps, inserted lines shift every later row. Check the entire original order.
+        bool rangesNeedHeight = segments.Any(ranges => ranges.Length > 1);
         double addedHeight = 0;
         int outputRow = 0;
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
@@ -140,7 +151,7 @@ internal static class GlyphSpacing
             var origin = runs[row[0]].Origin;
             float naturalHeight = row.Max(i => runs[i].LineHeight);
             float lineHeight = naturalHeight;
-            if (rowIndex > 0 || rowIndex + 1 < rows.Count)
+            if (rangesNeedHeight && rows.Count > 1)
             {
                 float distance = rowIndex + 1 < rows.Count ? runs[rows[rowIndex + 1][0]].Origin.Y - origin.Y
                     : origin.Y - runs[rows[rowIndex - 1][0]].Origin.Y;
@@ -150,11 +161,10 @@ internal static class GlyphSpacing
                 if (distance < naturalHeight * 1.6f)
                     lineHeight = distance;
             }
-            if (!float.IsFinite(lineHeight) || lineHeight <= 0)
+            if (!float.IsFinite(lineHeight) || (rangesNeedHeight && lineHeight <= 0))
                 throw new NotSupportedException("行の高さ");
 
             var ranges = segments[rowIndex];
-            double anchor = origin.X + widths[rowIndex] * alignment;
             int cluster = 0, segment = 0;
             foreach (int index in row)
             {
@@ -163,8 +173,7 @@ internal static class GlyphSpacing
                 double glyphX = run.Origin.X;
                 for (int i = 1; i < run.Ends.Length; i += 2)
                 {
-                    var line = layout.Lines[outputRow];
-                    double x = anchor - alignment * line.FinalWidth + line.Positions[cluster - ranges[segment].Start.Value];
+                    double x = positions[outputRow][cluster - ranges[segment].Start.Value];
                     double y = origin.Y + addedHeight + segment * (double)lineHeight;
                     var shift = new Vector2((float)(x - glyphX), (float)(y - run.Origin.Y));
                     if (!float.IsFinite(shift.X) || !float.IsFinite(shift.Y))

@@ -7,6 +7,7 @@ public enum Mode
     [System.ComponentModel.DataAnnotations.Display(Name = "最長行に合わせる")] LongestLine = 1,
     [System.ComponentModel.DataAnnotations.Display(Name = "指定幅に合わせる")] FixedWidth = 2,
     [System.ComponentModel.DataAnnotations.Display(Name = "先頭行に合わせる")] FirstLine = 3,
+    [System.ComponentModel.DataAnnotations.Display(Name = "基準文字に合わせる")] Anchor = 4,
 }
 public enum BreakKind { Explicit, SoftWrap, ParagraphEnd }
 public record Cluster(string Text, double Advance, bool EligibleAfter = true);
@@ -19,6 +20,7 @@ public static class TextJustificationCalculator
     // Measurement and shaping belong to the caller. Clusters must match the original line.
     public static LayoutResult Calculate(IReadOnlyList<Line> lines, Mode mode, double? fixedWidth, bool justifyLast, double maxSpacing)
     {
+        if (mode == Mode.Anchor) throw new ArgumentException("Anchor mode requires marker settings", nameof(mode));
         if (!Enum.IsDefined(mode) || !double.IsFinite(maxSpacing) || maxSpacing < 0) throw new ArgumentException("Invalid mode or spacing limit");
         if (mode == Mode.FixedWidth && (fixedWidth is null || !double.IsFinite(fixedWidth.Value) || fixedWidth < 0)) throw new ArgumentException("Invalid fixed width");
         foreach (var line in lines)
@@ -39,21 +41,38 @@ public static class TextJustificationCalculator
         for (int i = 0; i < lines.Count; i++)
         {
             var line = lines[i]; var width = widths[i];
-            int eligible = line.Clusters.Take(Math.Max(0, line.Clusters.Count - 1)).Count(c => c.EligibleAfter);
-            double extra = 0; string? diagnostic = null;
             bool last = line.Break == BreakKind.ParagraphEnd || i == lines.Count - 1;
-            if (mode != Mode.Normal && (justifyLast || !last))
-            {
-                double delta = target - width;
-                if (delta < -1e-9) diagnostic = "overflow: compression disabled";
-                else if (delta > 1e-9 && eligible == 0) diagnostic = "no eligible boundaries";
-                else if (delta > 1e-9) { extra = Math.Min(delta / eligible, maxSpacing); if (extra * eligible < delta - 1e-9) diagnostic = "spacing limit reached"; }
-            }
-            var positions = new double[line.Clusters.Count]; double x = 0;
-            for (int j = 0; j < positions.Length; j++) { positions[j] = x; x += line.Clusters[j].Advance; if (j + 1 < positions.Length && line.Clusters[j].EligibleAfter) x += extra; }
-            results.Add(new(width, extra, x, positions, diagnostic));
+            results.Add(Place(line.Clusters, width, mode != Mode.Normal && (justifyLast || !last) ? target : null, maxSpacing));
         }
         return new(target, results);
+    }
+
+    // The same spacing limits and eligible boundaries apply to a full row and either side of a marker.
+    internal static LineResult Place(IReadOnlyList<Cluster> clusters, double width, double? target, double maxSpacing)
+    {
+        int eligible = clusters.Take(Math.Max(0, clusters.Count - 1)).Count(c => c.EligibleAfter);
+        double extra = 0;
+        string? diagnostic = null;
+        if (target.HasValue)
+        {
+            double delta = target.Value - width;
+            if (delta < -1e-9) diagnostic = "overflow: compression disabled";
+            else if (delta > 1e-9 && eligible == 0) diagnostic = "no eligible boundaries";
+            else if (delta > 1e-9)
+            {
+                extra = Math.Min(delta / eligible, maxSpacing);
+                if (extra * eligible < delta - 1e-9) diagnostic = "spacing limit reached";
+            }
+        }
+        var positions = new double[clusters.Count];
+        double x = 0;
+        for (int j = 0; j < positions.Length; j++)
+        {
+            positions[j] = x;
+            x += clusters[j].Advance;
+            if (j + 1 < positions.Length && clusters[j].EligibleAfter) x += extra;
+        }
+        return new(width, extra, x, positions, diagnostic);
     }
 
     // A single newline is a hard line break within a paragraph; an empty line ends a paragraph.

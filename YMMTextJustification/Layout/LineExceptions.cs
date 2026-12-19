@@ -17,7 +17,7 @@ internal sealed class LineExceptions(string? numbers, MatchKind kind, string? pa
     private readonly List<(int First, int Last)> ranges = ParseRanges(numbers);
     private readonly string? value = pattern is { Length: <= MaxInputLength } && !string.IsNullOrWhiteSpace(pattern) ? pattern : null;
 
-    internal bool Matches(int oneBasedRow, string text)
+    internal bool MatchesNumber(int oneBasedRow)
     {
         if (oneBasedRow < 1) return false;
         int low = 0, high = ranges.Count - 1;
@@ -29,6 +29,11 @@ internal sealed class LineExceptions(string? numbers, MatchKind kind, string? pa
             else if (oneBasedRow > last) low = middle + 1;
             else return true;
         }
+        return false;
+    }
+
+    internal bool MatchesText(string text)
+    {
         if (value is null || string.IsNullOrEmpty(text)) return false;
         return kind switch
         {

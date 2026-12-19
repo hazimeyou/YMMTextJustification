@@ -13,7 +13,8 @@ namespace YMMTextJustification;
 // Deliberately narrow: only ordinary horizontal glyph commands. Unsupported input is passed through intact.
 // No callback brush, cluster-map pointer or GlyphRun is kept after Stream returns.
 internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IReadOnlyList<GlyphRunPlan>? plans = null,
-    GlyphDecorations? decorations = null, bool collectOutlines = false, bool measureLineHeight = false)
+    GlyphDecorations? decorations = null, bool collectOutlines = false, bool measureLineHeight = false, bool includeSymbols = false,
+    string? marker = null)
     : CallbackBase, ID2D1CommandSink
 {
     internal List<GlyphRunMetrics> Runs { get; } = [];
@@ -96,7 +97,7 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
         {
             if (glyphs.FontFace is null) { Reject("フォント情報なし"); return; }
             if (!characterMaps.TryGetValue(glyphs.FontFace.NativePointer, out var mapForFace))
-                characterMaps.Add(glyphs.FontFace.NativePointer, mapForFace = new GlyphCharacterMap(glyphs.FontFace));
+                characterMaps.Add(glyphs.FontFace.NativePointer, mapForFace = new GlyphCharacterMap(glyphs.FontFace, includeSymbols, marker));
             text = mapForFace.Read(glyphs);
             if (text is null) { Reject("文字情報のない未対応字形"); return; }
             UsedGlyphMap = true;

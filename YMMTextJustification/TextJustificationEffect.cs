@@ -16,6 +16,16 @@ public sealed class TextJustificationEffect : VideoEffectBase
     private Mode mode = Mode.LongestLine;
     private bool justifyLast = true;
     private bool keepPunctuation;
+    private bool includeSymbols;
+    private string marker = "：";
+    private int occurrence = 1;
+    private SideSpacing leftSpacing = SideSpacing.Justify;
+    private SideSpacing rightSpacing;
+    private double beforeMarker, afterMarker;
+    private RowPlacement missingPlacement, numberPlacement, textPlacement;
+    private bool useExceptions;
+    private string exceptionNumbers = "", exceptionText = "";
+    private MatchKind exceptionMatch;
     private WrapBasis wrapBasis;
     private bool avoidLineStart = true;
     private bool avoidLineEnd = true;
@@ -37,6 +47,50 @@ public sealed class TextJustificationEffect : VideoEffectBase
     public bool JustifyLast { get => justifyLast; set => Set(ref justifyLast, value); }
     [Display(Name = "句読点を離さない", Description = "、。！？などの前後には追加の文字間隔を入れません。")][ToggleSlider]
     public bool KeepPunctuation { get => keepPunctuation; set => Set(ref keepPunctuation, value); }
+
+    [Display(Name = "記号の対応を拡張", Description = "文字情報がない描画でも©や矢印などを照合します。基準文字に合わせる場合は常に有効です。")][ToggleSlider]
+    public bool IncludeSymbols { get => includeSymbols; set => Set(ref includeSymbols, value); }
+
+    [Display(GroupName = "基準文字配置", Name = "基準文字", Description = "1文字だけ入力します。文字情報がない場合、同じ字形の文字は区別できません。")][TextEditor]
+    [ShowPropertyEditorWhen(nameof(Mode), Mode.Anchor)]
+    public string Marker { get => marker; set => Set(ref marker, value ?? ""); }
+    [Display(GroupName = "基準文字配置", Name = "基準位置", Description = "指定幅の左端から基準文字の送りの開始位置までの割合。字間を詰めずに収まる位置に補正します。")]
+    [AnimationSlider("F1", "%", 0, 100)][ShowPropertyEditorWhen(nameof(Mode), Mode.Anchor)]
+    public Animation MarkerPosition { get; } = new(50, 0, 100);
+    [Display(GroupName = "基準文字配置", Name = "何番目", Description = "表示行ごとに左から数えます。1で最初、0で最後を選びます。")]
+    [TextBoxSlider("F0", "番目", 0, 10)][Range(0, 100000)][ShowPropertyEditorWhen(nameof(Mode), Mode.Anchor)]
+    public int Occurrence { get => occurrence; set => Set(ref occurrence, Math.Clamp(value, 0, 100000)); }
+    [Display(GroupName = "基準文字配置", Name = "左側の配置")][EnumComboBox][ShowPropertyEditorWhen(nameof(Mode), Mode.Anchor)]
+    public SideSpacing LeftSpacing { get => leftSpacing; set => Set(ref leftSpacing, value); }
+    [Display(GroupName = "基準文字配置", Name = "右側の配置")][EnumComboBox][ShowPropertyEditorWhen(nameof(Mode), Mode.Anchor)]
+    public SideSpacing RightSpacing { get => rightSpacing; set => Set(ref rightSpacing, value); }
+    [Display(GroupName = "基準文字配置", Name = "直前の余白")][TextBoxSlider("F1", "px", 0, 100)]
+    [Range(0, 1000)][ShowPropertyEditorWhen(nameof(Mode), Mode.Anchor)]
+    public double BeforeMarker { get => beforeMarker; set => Set(ref beforeMarker, Margin(value)); }
+    [Display(GroupName = "基準文字配置", Name = "直後の余白")][TextBoxSlider("F1", "px", 0, 100)]
+    [Range(0, 1000)][ShowPropertyEditorWhen(nameof(Mode), Mode.Anchor)]
+    public double AfterMarker { get => afterMarker; set => Set(ref afterMarker, Margin(value)); }
+    [Display(GroupName = "基準文字配置", Name = "基準文字がない行")][EnumComboBox][ShowPropertyEditorWhen(nameof(Mode), Mode.Anchor)]
+    public RowPlacement MissingPlacement { get => missingPlacement; set => Set(ref missingPlacement, value); }
+
+    [Display(GroupName = "例外行", Name = "例外行を指定", Description = "行番号か文字列条件に一致した行と、その折り返し先に適用します。")][ToggleSlider]
+    public bool UseExceptions { get => useExceptions; set => Set(ref useExceptions, value); }
+    [Display(GroupName = "例外行", Name = "例外行番号", Description = "例 1-3,5,8-10。折り返し前の文字描画がある行を1から数え、描画のない空行は数えません。")]
+    [TextEditor][ShowPropertyEditorWhen(nameof(UseExceptions), true)]
+    public string ExceptionNumbers { get => exceptionNumbers; set => Set(ref exceptionNumbers, value ?? ""); }
+    [Display(GroupName = "例外行", Name = "番号一致時の配置", Description = "文字列条件や最終行の設定よりも優先します。")]
+    [EnumComboBox][ShowPropertyEditorWhen(nameof(UseExceptions), true)]
+    public RowPlacement NumberPlacement { get => numberPlacement; set => Set(ref numberPlacement, value); }
+    [Display(GroupName = "例外行", Name = "文字列条件")][EnumComboBox][ShowPropertyEditorWhen(nameof(UseExceptions), true)]
+    public MatchKind ExceptionMatch { get => exceptionMatch; set => Set(ref exceptionMatch, value); }
+    [Display(GroupName = "例外行", Name = "対象文字列", Description = "空欄で無効。大文字・小文字を区別します。文字情報がない場合は字形から復元した文字列で判定します。")]
+    [TextEditor][ShowPropertyEditorWhen(nameof(UseExceptions), true)]
+    public string ExceptionText { get => exceptionText; set => Set(ref exceptionText, value ?? ""); }
+    [Display(GroupName = "例外行", Name = "文字列一致時の配置", Description = "最終行の設定よりも優先します。")]
+    [EnumComboBox][ShowPropertyEditorWhen(nameof(UseExceptions), true)]
+    public RowPlacement TextPlacement { get => textPlacement; set => Set(ref textPlacement, value); }
+
+    private static double Margin(double value) => double.IsFinite(value) ? Math.Clamp(value, 0, 1000) : 0;
 
     [Display(GroupName = "テキスト折り返し", Name = "折り返し基準")][EnumComboBox]
     public WrapBasis WrapBasis { get => wrapBasis; set => Set(ref wrapBasis, value); }
@@ -60,7 +114,7 @@ public sealed class TextJustificationEffect : VideoEffectBase
 
     public override IVideoEffectProcessor CreateVideoEffect(IGraphicsDevicesAndContext devices)
         => new TextJustificationProcessor(devices.DeviceContext, this);
-    protected override IEnumerable<IAnimatable> GetAnimatables() => [Width, MaxSpacing, WrapWidth, WrapMargin];
+    protected override IEnumerable<IAnimatable> GetAnimatables() => [Width, MaxSpacing, WrapWidth, WrapMargin, MarkerPosition];
     public override IEnumerable<string> CreateExoVideoFilters(int keyFrameIndex, ExoOutputDescription desc) => [];
 }
 
@@ -79,12 +133,20 @@ internal sealed class TextJustificationProcessor(ID2D1DeviceContext6 context, Te
         if (disposed) throw new ObjectDisposedException(nameof(TextJustificationProcessor));
         if (input is null) throw new InvalidOperationException("入力画像がありません。");
         bool wrap = effect.WrapBasis != WrapBasis.None;
-        if (effect.Mode == Mode.Normal && !wrap) { PassThrough("通常配置"); return description.DrawDescription; }
+        bool moveExceptions = effect.UseExceptions &&
+            (effect.NumberPlacement != RowPlacement.Preserve || effect.TextPlacement != RowPlacement.Preserve);
+        if (effect.Mode == Mode.Normal && !wrap && !moveExceptions)
+        {
+            PassThrough("通常配置");
+            return description.DrawDescription;
+        }
         using var commands = input.QueryInterfaceOrNull<ID2D1CommandList>();
         if (commands is null) { PassThrough("未適用：文字描画命令なし"); return description.DrawDescription; }
         using var geometryFactory = context.Factory;
         using var decorations = new GlyphDecorations(geometryFactory);
-        using var analysis = new TextCommandSink(decorations: decorations, measureLineHeight: wrap);
+        using var analysis = new TextCommandSink(decorations: decorations, measureLineHeight: wrap,
+            includeSymbols: effect.IncludeSymbols || effect.Mode == Mode.Anchor,
+            marker: effect.Mode == Mode.Anchor ? effect.Marker : null);
         TextCommandStream.Stream(commands, analysis);
         if (analysis.Unsupported is { } reason) { PassThrough("未適用：" + reason); return description.DrawDescription; }
         if (analysis.HasNestedImages)
@@ -99,8 +161,21 @@ internal sealed class TextJustificationProcessor(ID2D1DeviceContext6 context, Te
             WrapOptions? options = wrap ? new(effect.WrapBasis, effect.WrapWidth.GetValue(frame, duration, fps),
                 effect.WrapMargin.GetValue(frame, duration, fps), effect.AvoidLineStart, effect.AvoidLineEnd,
                 effect.KeepWords, effect.BreakAfterPunctuation, effect.HangPunctuation) : null;
-            plans = GlyphSpacing.Plan(analysis.Runs, effect.Mode, effect.Width.GetValue(frame, duration, fps),
-                effect.MaxSpacing.GetValue(frame, duration, fps), effect.JustifyLast, effect.KeepPunctuation, options);
+            double width = effect.Width.GetValue(frame, duration, fps);
+            MarkerSettings? marker = null;
+            if (effect.Mode == Mode.Anchor)
+            {
+                double percent = effect.MarkerPosition.GetValue(frame, duration, fps);
+                if (!double.IsFinite(percent) || !double.IsFinite(width) || width < 0)
+                    throw new NotSupportedException("基準位置または指定幅が無効");
+                marker = new(effect.Marker, Math.Clamp(percent, 0, 100), effect.Occurrence, effect.LeftSpacing,
+                    effect.RightSpacing, effect.BeforeMarker, effect.AfterMarker, effect.MissingPlacement);
+            }
+            LineExceptions? exceptions = effect.UseExceptions
+                ? new(effect.ExceptionNumbers, effect.ExceptionMatch, effect.ExceptionText) : null;
+            RowSettings? settings = marker is null && exceptions is null ? null : new(marker, exceptions, effect.NumberPlacement, effect.TextPlacement);
+            plans = GlyphSpacing.Plan(analysis.Runs, effect.Mode, width,
+                effect.MaxSpacing.GetValue(frame, duration, fps), effect.JustifyLast, effect.KeepPunctuation, options, settings);
         }
         catch (NotSupportedException ex) { PassThrough("未適用：" + ex.Message); return description.DrawDescription; }
         catch (ArgumentException) { effect.Status = "入力値エラー"; throw; }

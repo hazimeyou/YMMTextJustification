@@ -35,11 +35,14 @@ static int Run()
         Check(!type.Assembly.GetTypes().Any(t => t.Name is "TextJustificationShapeParameter" or "SegmentEditorWindow"));
         Check(type.GetCustomAttributesData().Any(a => a.AttributeType.Name == "VideoEffectAttribute"));
     });
+    string[] advanced = ["IncludeSymbols", "Marker", "MarkerPosition", "Occurrence", "LeftSpacing", "RightSpacing",
+        "BeforeMarker", "AfterMarker", "MissingPlacement", "UseExceptions", "ExceptionNumbers", "ExceptionMatch",
+        "ExceptionText", "NumberPlacement", "TextPlacement"];
     Test("effect identity and settings remain available", () => {
         Check(type.FullName == "YMMTextJustification.TextJustificationEffect");
         Check(type.GetProperties(BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.Instance)
             .Select(p => p.Name).Order().SequenceEqual(new[] { "Label", "Mode", "Width", "MaxSpacing", "JustifyLast", "KeepPunctuation",
-                "WrapBasis", "WrapWidth", "WrapMargin", "AvoidLineStart", "AvoidLineEnd", "KeepWords", "BreakAfterPunctuation", "HangPunctuation" }.Order()));
+                "WrapBasis", "WrapWidth", "WrapMargin", "AvoidLineStart", "AvoidLineEnd", "KeepWords", "BreakAfterPunctuation", "HangPunctuation" }.Concat(advanced).Order()));
         Check((int)Mode.Normal == 0 && (int)Mode.LongestLine == 1 && (int)Mode.FixedWidth == 2 && (int)Mode.FirstLine == 3);
     });
     Test("effect defaults", () => {
@@ -47,6 +50,37 @@ static int Run()
         Check(p.Mode == Mode.LongestLine && p.JustifyLast && !p.KeepPunctuation && p.Width.GetFirstValue() == 400 && p.MaxSpacing.GetFirstValue() == 100);
         Check(p.WrapBasis == WrapBasis.None && p.WrapWidth.GetFirstValue() == 960 && p.WrapMargin.GetFirstValue() == 0);
         Check(p.AvoidLineStart && p.AvoidLineEnd && p.KeepWords && !p.BreakAfterPunctuation && !p.HangPunctuation);
+    });
+    Test("v0.2.0 SDK fixture preserves old settings, new options disabled", () => {
+        var q = Load(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "v020.json")));
+        Check(q.Mode == Mode.FixedWidth && !q.JustifyLast && q.KeepPunctuation && q.Width.GetFirstValue() == 576);
+        Check(q.WrapBasis == WrapBasis.ShortestLine && q.WrapMargin.GetFirstValue() == 5);
+        Check(!q.UseExceptions && !q.IncludeSymbols && q.Marker == "：" && q.MarkerPosition.GetFirstValue() == 50);
+        Check(q.LeftSpacing == SideSpacing.Justify && q.RightSpacing == SideSpacing.Natural && q.Occurrence == 1);
+        Check(q.MissingPlacement == RowPlacement.Preserve && q.NumberPlacement == RowPlacement.Preserve && q.TextPlacement == RowPlacement.Preserve);
+    });
+    Test("advanced settings and independent SDK JSON copies", () => {
+        var p = new TextJustificationEffect { Mode = Mode.Anchor, Marker = "©", Occurrence = 0,
+            LeftSpacing = SideSpacing.Natural, RightSpacing = SideSpacing.Justify, BeforeMarker = 3, AfterMarker = 7.5,
+            MissingPlacement = RowPlacement.Center, UseExceptions = true, ExceptionNumbers = "1,3-6",
+            ExceptionMatch = MatchKind.StartsWith, ExceptionText = "場所", NumberPlacement = RowPlacement.Right, TextPlacement = RowPlacement.Left,
+            IncludeSymbols = true };
+        p.MarkerPosition.SetFirstValue(37.5);
+        var q = Load(Save(p));
+        Check(q.Mode == Mode.Anchor && q.Marker == "©" && q.MarkerPosition.GetFirstValue() == 37.5 && q.Occurrence == 0);
+        Check(q.LeftSpacing == SideSpacing.Natural && q.RightSpacing == SideSpacing.Justify);
+        Check(q.BeforeMarker == 3 && q.AfterMarker == 7.5 && q.MissingPlacement == RowPlacement.Center);
+        Check(q.UseExceptions && q.ExceptionNumbers == "1,3-6" && q.ExceptionMatch == MatchKind.StartsWith);
+        Check(q.ExceptionText == "場所" && q.NumberPlacement == RowPlacement.Right && q.TextPlacement == RowPlacement.Left && q.IncludeSymbols);
+        p.MarkerPosition.SetFirstValue(50);
+        Check(q.MarkerPosition.GetFirstValue() == 37.5);
+        foreach (var name in advanced)
+        {
+            var attributes = type.GetProperty(name)!.GetCustomAttributes().Select(a => a.GetType().Name).ToList();
+            Check(attributes.Contains("DisplayAttribute"));
+            Check(attributes.Any(a => a is "AnimationSliderAttribute" or "TextBoxSliderAttribute" or "TextEditorAttribute" or "EnumComboBoxAttribute" or "ToggleSliderAttribute"));
+            if (name is not ("IncludeSymbols" or "UseExceptions")) Check(attributes.Contains("ShowPropertyEditorWhenAttribute"));
+        }
     });
     Test("instance independence", () => {
         var p = new TextJustificationEffect(); var q = new TextJustificationEffect();
@@ -101,13 +135,14 @@ static int Run()
         foreach (int frame in new[] { 20, 60, 100 }) keys.Insert(frame);
         p.SetAnimationParameters(120, 30);
         p.BeginEdit();
-        p.Width.AnimationType = kind; p.MaxSpacing.AnimationType = kind;
+        p.Width.AnimationType = kind; p.MaxSpacing.AnimationType = kind; p.MarkerPosition.AnimationType = kind;
         p.EndEditAsync().GetAwaiter().GetResult();
         for (int i = 0; i < p.Width.Values.Count; i++) p.Width.Values[i].Value = 200 + 100 * i;
         for (int i = 0; i < p.MaxSpacing.Values.Count; i++) p.MaxSpacing.Values[i].Value = 10 + 10 * i;
+        for (int i = 0; i < p.MarkerPosition.Values.Count; i++) p.MarkerPosition.Values[i].Value = 10 + 10 * i;
         var q = Load(Save(p));
         q.SetKeyFrames(keys); q.SetAnimationParameters(120, 30);
-        foreach (var pair in new[] { (p.Width, q.Width), (p.MaxSpacing, q.MaxSpacing) }) {
+        foreach (var pair in new[] { (p.Width, q.Width), (p.MaxSpacing, q.MaxSpacing), (p.MarkerPosition, q.MarkerPosition) }) {
             Check(pair.Item1.AnimationType == pair.Item2.AnimationType && pair.Item1.Values.Select(v => v.Value).SequenceEqual(pair.Item2.Values.Select(v => v.Value)));
             var samples = new List<double>();
             foreach (int frame in new[] { 0, 15, 30, 60, 90, 119 }) {
