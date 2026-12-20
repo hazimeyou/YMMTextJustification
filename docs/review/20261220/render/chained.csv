@@ -1,0 +1,9 @@
+test,omit,firstStatus,secondStatus,xBefore,xFirst,xSecond,advanceBefore,advanceFirst,advanceSecond,pixelDiff
+plain,False,適用済み,適用済み,116,296,296,120,300,300,0
+plain,True,適用済み：字形ベース,適用済み：字形ベース,116,296,296,120,300,300,0
+exceptions,False,適用済み,適用済み,116,296,476,120,120,120,1.480974
+exceptions,True,適用済み：字形ベース,未適用：文字情報のない未対応字形,116,296,296,120,120,120,0
+marker,False,適用済み,適用済み,116,218,320,120,120,120,1.673754
+marker,True,適用済み：字形ベース,未適用：文字情報のない未対応字形,116,218,218,120,120,120,0
+wrap,False,適用済み,適用済み,116,144,172,120,120,120,1.227242
+wrap,True,適用済み：字形ベース,未適用：文字情報のない未対応字形,116,144,144,120,120,120,0

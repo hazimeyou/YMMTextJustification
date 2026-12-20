@@ -1,0 +1,147 @@
+{
+  "tool": {
+    "StateTests": {
+      "lines-valid": 949,
+      "lines-covered": 40,
+      "branches-valid": 931,
+      "branches-covered": 4
+    },
+    "TextEffectTests": {
+      "lines-valid": 949,
+      "lines-covered": 884,
+      "branches-valid": 931,
+      "branches-covered": 758
+    },
+    "LayoutTests": {
+      "lines-valid": 302,
+      "lines-covered": 298,
+      "branches-valid": 410,
+      "branches-covered": 348
+    }
+  },
+  "repo": {
+    "GlyphCharacterMap.cs": {
+      "uniqueLines": 42,
+      "hit": 42,
+      "missed": []
+    },
+    "GlyphDecorations.cs": {
+      "uniqueLines": 92,
+      "hit": 85,
+      "missed": [
+        46,
+        47,
+        48,
+        49,
+        120,
+        132,
+        137
+      ]
+    },
+    "GlyphSpacing.cs": {
+      "uniqueLines": 122,
+      "hit": 119,
+      "missed": [
+        49,
+        166,
+        181
+      ]
+    },
+    "Layout/LineExceptions.cs": {
+      "uniqueLines": 43,
+      "hit": 43,
+      "missed": []
+    },
+    "Layout/RowLayout.cs": {
+      "uniqueLines": 70,
+      "hit": 70,
+      "missed": []
+    },
+    "Layout/TextJustificationCalculator.cs": {
+      "uniqueLines": 43,
+      "hit": 42,
+      "missed": [
+        30
+      ]
+    },
+    "Layout/TextWrapping.cs": {
+      "uniqueLines": 56,
+      "hit": 53,
+      "missed": [
+        27,
+        34,
+        81
+      ]
+    },
+    "LocalizedGlyphSubstitutions.cs": {
+      "uniqueLines": 69,
+      "hit": 61,
+      "missed": [
+        14,
+        19,
+        22,
+        33,
+        66,
+        89,
+        109,
+        122
+      ]
+    },
+    "SpacingPolicy.cs": {
+      "uniqueLines": 7,
+      "hit": 7,
+      "missed": []
+    },
+    "TextCommandSink.cs": {
+      "uniqueLines": 150,
+      "hit": 138,
+      "missed": [
+        46,
+        68,
+        70,
+        111,
+        138,
+        144,
+        182,
+        199,
+        200,
+        201,
+        221,
+        223
+      ]
+    },
+    "TextCommandStream.cs": {
+      "uniqueLines": 72,
+      "hit": 66,
+      "missed": [
+        150,
+        162,
+        165,
+        168,
+        180,
+        186
+      ]
+    },
+    "TextJustificationEffect.cs": {
+      "uniqueLines": 140,
+      "hit": 136,
+      "missed": [
+        37,
+        118,
+        170,
+        189
+      ]
+    },
+    "YMMTextJustificationPlugin.cs": {
+      "uniqueLines": 3,
+      "hit": 0,
+      "missed": [
+        11,
+        13,
+        14
+      ]
+    }
+  },
+  "unique": 909,
+  "covered": 862
+}

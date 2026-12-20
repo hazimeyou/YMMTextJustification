@@ -1,0 +1,18 @@
+PASS version product=0.3.0 assembly=1.0.0.0 file=0.3.0.0 info=0.3.0+c1ba0e70a3af7fa54c4c001a13bc97cd4bbdbf20
+PASS product identity YMMTextJustification; no legacy product types or assembly references
+PASS release hooks=False friend=False injected-user-strings=False constructor-parameters=context,effect
+PASS release IL: bodies=551 instructions=11081 known-hook-references=0; MethodSpec target names are inspected, signatures are not
+v030 TextEffectTests TOTAL 519 passed 0 failed; YMM4 host acceptance NOT_RUN
+v030 StateTests TOTAL 18 passed 0 failed; synthetic SDK contract only; YMM4 save/reload NOT_RUN
+v020 TextEffectTests TOTAL 213 passed 0 failed; YMM4 host acceptance NOT_RUN
+v020 StateTests TOTAL 15 passed 0 failed; synthetic SDK contract only; YMM4 save/reload NOT_RUN
+after-Round.png 00E3849B79DD0B56B2907D3842F4AB8635023C06A1CC342B98976C26D5E26294 localEqual=True v020Equal=True
+after-Shadow.png FB782377FF7E3EE44E690BDC1E104FCAFA805A2549137C27068BD9EF1A215882 localEqual=True v020Equal=True
+after-Square.png 53E9D66589D70F1C1C246F18B3F3AE75B6F3F56F3F588242F83EC91F8715C776 localEqual=True v020Equal=True
+before-Round.png 61F9E83AD78EC1338EA4C3B954069F50B340090B28FD29EB7FC0EE6E5DC9E9C9 localEqual=True v020Equal=True
+before-Shadow.png 60BBC70463D43295F594B6AB5055739A885BCAAF4787F4146763AA76C78407CF localEqual=True v020Equal=True
+before-Square.png 826197A31CF2678B10BA520FEF0A7A00732BBB06887F7BB42BF6637EB3878022 localEqual=True v020Equal=True
+before.png B0731D314EE11EFFF8CC6DB18642A15F12885BBE0BB5A16B522DEBC094FA29CA localEqual=True v020Equal=True
+justified-punctuation.png 8333D374EBE1A5692D6A33DB89C7D9B6402C301EDC344258A7BA35AF99F574F4 localEqual=True v020Equal=True
+measurements-aligned.png 64248FEF812F027E3C0C22D39B847FC1CEA72E5A5192DF0227416A2B27638FCB localEqual=True v020Equal=N/A
+measurements-before.png 7F1C216312A5A7C439F7376BE36CF5F4DAE5B377670C274A149AD531854F0A01 localEqual=True v020Equal=N/A

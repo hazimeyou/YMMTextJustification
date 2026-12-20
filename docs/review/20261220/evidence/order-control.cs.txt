@@ -1,0 +1,22 @@
+
+ // Later row at same height as first. A separate, longer row sets the desired width.
+ foreach(var mode in new[]{"default","fixed","fixed+wrap","exceptions","anchor"}) {
+   using var fmt=factory.CreateTextFormat("Meiryo",FontWeight.Normal,FontStyle.Normal,FontStretch.Normal,32);
+   using var white=dc.CreateSolidColorBrush(new Color4(1,1,1,1));
+   using var list=dc.CreateCommandList();
+   dc.Target=list; dc.BeginDraw();
+   foreach(var (part,x,y) in new[]{("東京",0,0),("愛知北海道",0,85),("大阪",128,0)}) {
+     using var line=factory.CreateTextLayout(part,fmt,600,200);
+     dc.DrawTextLayout(new Vector2(x,y),line,white);
+   }
+   dc.EndDraw().CheckError(); dc.Target=null; list.Close().CheckError();
+   var e=new TextJustificationEffect();
+   if(mode.StartsWith("fixed")) { e.Mode=Mode.FixedWidth; e.Width.SetFirstValue(160); }
+   if(mode=="fixed+wrap") e.WrapBasis=WrapBasis.FixedWidth;
+   if(mode=="exceptions") type.GetProperty("UseExceptions")!.SetValue(e,true);
+   if(mode=="anchor") e.Mode=(Mode)4;
+   using var proc=e.CreateVideoEffect(new TestDevices(dc));
+   proc.SetInput(list); proc.Update(description);
+   var a=GlyphProbe.Read(list); var b=GlyphProbe.Read(proc.Output);
+   Console.WriteLine($"order {mode} {Status(e)} beforeDx={a[^2].X-a[1].X}, afterDx={b[^2].X-b[1].X}, afterDy={b[^2].Y-b[1].Y}, sameImage={ReferenceEquals(list,proc.Output)}");
+ }

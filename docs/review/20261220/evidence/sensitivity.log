@@ -1,0 +1,2 @@
+old product=0.3.0-rc.1+6857f298bfc18873cb1f7968cd843ce47cceb454 priorPassed=179 last=first failure: disjoint branches on a repeated baseline without wrapping pass through Anchor
+current product=0.3.0+c1ba0e70a3af7fa54c4c001a13bc97cd4bbdbf20 priorPassed=519 last=completed suite

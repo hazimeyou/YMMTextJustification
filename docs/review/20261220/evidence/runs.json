@@ -1,0 +1,261 @@
+[
+  {
+    "run": "results",
+    "layout": [
+      "TOTAL 47 passed 0 failed"
+    ],
+    "state": [
+      "TOTAL 18 passed 0 failed; synthetic SDK contract only; YMM4 save/reload NOT_RUN"
+    ],
+    "text": [
+      "TOTAL 519 passed 0 failed; YMM4 host acceptance NOT_RUN"
+    ],
+    "skips": [],
+    "packaged": "98DFAACAD1C6100F0742E8C6439B39A3ECE1159C194695D865465DB9D0EE4F29",
+    "dll": "ffa0144cf978a1350b9193d7f27bd90111e0b39f15a102eef8e8ade20920d696",
+    "steps": [
+      {
+        "name": "sdk-cache-and-packaging",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "release-build",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "release-test-build",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "state",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "text-effect",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "layout",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "directwrite",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "render",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "rendering-tests",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "candidate-build",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "inspect-release",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "inspect-test",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "ymme",
+        "exitCode": 0,
+        "status": "PASS",
+        "sha256": "98dfaacad1c6100f0742e8c6439b39a3ece1159c194695d865465db9d0ee4f29"
+      }
+    ],
+    "manifest": "84D1C6A9E1FE06E6DC0CE2A6DE59A7B28688D43028646B0188B395C14C90C9D3"
+  },
+  {
+    "run": "ci-tag",
+    "layout": [
+      "TOTAL 47 passed 0 failed"
+    ],
+    "state": [
+      "TOTAL 18 passed 0 failed; synthetic SDK contract only; YMM4 save/reload NOT_RUN"
+    ],
+    "text": [
+      "TOTAL 456 passed 0 failed; YMM4 host acceptance NOT_RUN"
+    ],
+    "skips": [
+      "SKIP symbols: Meiryo is unavailable",
+      "SKIP symbols: Noto Sans JP is unavailable",
+      "SKIP symbols: Noto Serif JP is unavailable",
+      "SKIP screenshot text: Noto Sans JP is unavailable",
+      "SKIP screenshot text: DotGothic16 is unavailable",
+      "SKIP screenshot text: RocknRoll One is unavailable"
+    ],
+    "packaged": "7F47CFC02B26DCD26E385C67FFC050088E4208AFB77B8661E2B99BD88D0D59DE",
+    "dll": "ffa0144cf978a1350b9193d7f27bd90111e0b39f15a102eef8e8ade20920d696",
+    "steps": [
+      {
+        "name": "sdk-cache-and-packaging",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "release-build",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "release-test-build",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "state",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "text-effect",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "layout",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "directwrite",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "render",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "rendering-tests",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "candidate-build",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "inspect-release",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "inspect-test",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "ymme",
+        "exitCode": 0,
+        "status": "PASS",
+        "sha256": "7f47cfc02b26dcd26e385c67ffc050088e4208afb77b8661e2b99bd88d0d59de"
+      }
+    ],
+    "manifest": "DA5D2941F3D57DCB316B6A6A28104ADE7EF46231FF80C9DB3479E34A19FC3CC2"
+  },
+  {
+    "run": "results313",
+    "layout": [
+      "TOTAL 47 passed 0 failed"
+    ],
+    "state": [
+      "TOTAL 18 passed 0 failed; synthetic SDK contract only; YMM4 save/reload NOT_RUN"
+    ],
+    "text": [
+      "TOTAL 519 passed 0 failed; YMM4 host acceptance NOT_RUN"
+    ],
+    "skips": [],
+    "packaged": "7F47CFC02B26DCD26E385C67FFC050088E4208AFB77B8661E2B99BD88D0D59DE",
+    "dll": "ffa0144cf978a1350b9193d7f27bd90111e0b39f15a102eef8e8ade20920d696",
+    "steps": [
+      {
+        "name": "sdk-cache-and-packaging",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "release-build",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "release-test-build",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "state",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "text-effect",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "layout",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "directwrite",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "render",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "rendering-tests",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "candidate-build",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "inspect-release",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "inspect-test",
+        "exitCode": 0,
+        "status": "PASS"
+      },
+      {
+        "name": "ymme",
+        "exitCode": 0,
+        "status": "PASS",
+        "sha256": "7f47cfc02b26dcd26e385c67ffc050088e4208afb77b8661e2b99bd88d0d59de"
+      }
+    ],
+    "manifest": "DA5D2941F3D57DCB316B6A6A28104ADE7EF46231FF80C9DB3479E34A19FC3CC2"
+  }
+]

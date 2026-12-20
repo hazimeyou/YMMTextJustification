@@ -1,0 +1,166 @@
+test,font,style,size,alignment,text,decoration,split,runs,faces,status,glyphs,idMatch,maxPositionDiff,relativePixelDiff,output,reference
+split-shadow,Arial,Normal-Normal,24,Leading,iiii,Shadow,True,4,1,適用済み：字形ベース,4,True,0,0.427579,A6E5B6EB80FDCA29,5612569FF1B86E90
+one-shadow,Arial,Normal-Normal,24,Leading,iiii,Shadow,False,1,1,適用済み：字形ベース,4,True,0,0,5612569FF1B86E90,5612569FF1B86E90
+split-border,Arial,Normal-Normal,24,Leading,iiii,Round,True,4,1,適用済み：字形ベース,4,True,0,0,0BECA8728A0E1D50,0BECA8728A0E1D50
+split-shadow-large,Arial,Normal-Normal,40,Leading,iiii,Shadow,True,4,1,適用済み：字形ベース,4,True,0,0,16527FC716AC3B1E,16527FC716AC3B1E
+split-shadow-thin,Arial,Normal-Normal,24,Leading,iiii,ShadowThin,True,4,1,適用済み：字形ベース,4,True,0,0.216317,D314EEA5BA8295FD,42695DF34105797C
+split-shadow-bars,Arial,Normal-Normal,20,Leading,||||,Shadow,True,4,1,適用済み：字形ベース,4,True,0,0.4292557,F707807370A9997B,FF6AB17A441FA0DA
+split-shadow-dots,Arial,Normal-Normal,20,Leading,....,Shadow,True,4,1,適用済み：字形ベース,4,True,0,0.5303186,3FACA5B6D11DDBFF,AF523235AFDA4782
+split-shadow-mixed,Arial,Normal-Normal,24,Leading,hiiA,Shadow,True,4,1,適用済み：字形ベース,4,True,0,0.08378325,C01D3F01FA3AF3EC,8FF822891063CE82
+split-shadow-full,Meiryo,Normal-Normal,24,Leading,春春春,Shadow,True,3,1,適用済み：字形ベース,3,True,0,0,E29DA42B15A28BF4,E29DA42B15A28BF4
+gradient--0.5,Meiryo,Normal-Normal,24,Leading,春夏秋冬,,False,1,1,適用済み,4,True,0,0,7C0169A9611062EC,7C0169A9611062EC
+gradient--1,Meiryo,Normal-Normal,24,Leading,春夏秋冬,,False,1,1,適用済み,4,True,0,0,AF332FBBF13024D5,AF332FBBF13024D5
+gradient--1.25,Meiryo,Normal-Normal,24,Leading,春夏秋冬,,False,1,1,適用済み,4,True,0,0,DD2C8CA759AF65F6,DD2C8CA759AF65F6
+gradient-Round-0.5,Meiryo,Normal-Normal,24,Leading,春夏秋冬,Round,False,1,1,適用済み：字形ベース,4,True,0,0,E9CC34A0F3D003CA,E9CC34A0F3D003CA
+gradient-Round-1,Meiryo,Normal-Normal,24,Leading,春夏秋冬,Round,False,1,1,適用済み：字形ベース,4,True,0,0,55D0A1426AED9B5D,55D0A1426AED9B5D
+gradient-Round-1.25,Meiryo,Normal-Normal,24,Leading,春夏秋冬,Round,False,1,1,適用済み：字形ベース,4,True,0,0,8EDAA5A2C4B26242,8EDAA5A2C4B26242
+gradient-Shadow-0.5,Meiryo,Normal-Normal,24,Leading,春夏秋冬,Shadow,False,1,1,適用済み：字形ベース,4,True,0,0,3CC4BF967502D739,3CC4BF967502D739
+gradient-Shadow-1,Meiryo,Normal-Normal,24,Leading,春夏秋冬,Shadow,False,1,1,適用済み：字形ベース,4,True,0,0,65A4857515AE9474,65A4857515AE9474
+gradient-Shadow-1.25,Meiryo,Normal-Normal,24,Leading,春夏秋冬,Shadow,False,1,1,適用済み：字形ベース,4,True,0,0,2D9528369A5CA566,2D9528369A5CA566
+matrix-1,Yu Gothic,Normal-Normal,20,Leading,漢かな春/ア星,,False,6,1,適用済み,6,True,0,0,E479EEF342AA0A1C,E479EEF342AA0A1C
+matrix-2,Yu Gothic,Normal-Normal,20,Leading,漢かな春/ア星,Round,False,5,1,適用済み：字形ベース,6,True,0,0,F0CAA68C3DEB2E13,F0CAA68C3DEB2E13
+matrix-3,Yu Gothic,Normal-Normal,20,Leading,漢かな春/ア星,RoundThin,False,5,1,適用済み：字形ベース,6,True,0,0,4F9BDFF9F20C4770,4F9BDFF9F20C4770
+matrix-4,Yu Gothic,Normal-Normal,20,Leading,漢かな春/ア星,Square,False,5,1,適用済み：字形ベース,6,True,0,0,7FDDB10BF72193D8,7FDDB10BF72193D8
+matrix-5,Yu Gothic,Normal-Normal,20,Leading,漢かな春/ア星,SquareThin,False,5,1,適用済み：字形ベース,6,True,0,0,8D3EE92F4BBA68BE,8D3EE92F4BBA68BE
+matrix-6,Yu Gothic,Normal-Normal,20,Leading,漢かな春/ア星,Shadow,False,5,1,適用済み：字形ベース,6,True,0,0,7CC6204B65A49960,7CC6204B65A49960
+matrix-7,Yu Gothic,Normal-Normal,20,Leading,漢かな春/ア星,ShadowThin,False,5,1,適用済み：字形ベース,6,True,0,0,D97560E8B27128E1,D97560E8B27128E1
+matrix-8,Yu Gothic,Bold-Normal,32,Center,漢かな春/ア星,,False,6,1,適用済み,6,True,0,0,A92FF78C0AF8CC85,A92FF78C0AF8CC85
+matrix-9,Yu Gothic,Bold-Normal,32,Center,漢かな春/ア星,Round,False,5,1,適用済み：字形ベース,6,True,0,0,54021F1E6B533473,54021F1E6B533473
+matrix-10,Yu Gothic,Bold-Normal,32,Center,漢かな春/ア星,RoundThin,False,5,1,適用済み：字形ベース,6,True,0,0,BD1DEB94DCB7E0A0,BD1DEB94DCB7E0A0
+matrix-11,Yu Gothic,Bold-Normal,32,Center,漢かな春/ア星,Square,False,5,1,適用済み：字形ベース,6,True,0,0,8C4B944D6F344501,8C4B944D6F344501
+matrix-12,Yu Gothic,Bold-Normal,32,Center,漢かな春/ア星,SquareThin,False,5,1,適用済み：字形ベース,6,True,0,0,D792D70F81B5A39F,D792D70F81B5A39F
+matrix-13,Yu Gothic,Bold-Normal,32,Center,漢かな春/ア星,Shadow,False,5,1,適用済み：字形ベース,6,True,0,0,B5B7C492431BA8F9,B5B7C492431BA8F9
+matrix-14,Yu Gothic,Bold-Normal,32,Center,漢かな春/ア星,ShadowThin,False,5,1,適用済み：字形ベース,6,True,0,0,0BBB4F193F558D75,0BBB4F193F558D75
+matrix-15,Yu Gothic,Normal-Italic,27,Trailing,漢かな春/ア星,,False,6,1,適用済み,6,True,0,0,695806661149DAB2,695806661149DAB2
+matrix-16,Yu Gothic,Normal-Italic,27,Trailing,漢かな春/ア星,Round,False,5,1,適用済み：字形ベース,6,True,0,0,3C7B134BBC40114C,3C7B134BBC40114C
+matrix-17,Yu Gothic,Normal-Italic,27,Trailing,漢かな春/ア星,RoundThin,False,5,1,適用済み：字形ベース,6,True,0,0,357E15F25BCE91FE,357E15F25BCE91FE
+matrix-18,Yu Gothic,Normal-Italic,27,Trailing,漢かな春/ア星,Square,False,5,1,適用済み：字形ベース,6,True,0,0,EABE0E3C070B0FFF,EABE0E3C070B0FFF
+matrix-19,Yu Gothic,Normal-Italic,27,Trailing,漢かな春/ア星,SquareThin,False,5,1,適用済み：字形ベース,6,True,0,0,0D1A62E63C719BA3,0D1A62E63C719BA3
+matrix-20,Yu Gothic,Normal-Italic,27,Trailing,漢かな春/ア星,Shadow,False,5,1,適用済み：字形ベース,6,True,0,0,A3CB2096F4A34528,A3CB2096F4A34528
+matrix-21,Yu Gothic,Normal-Italic,27,Trailing,漢かな春/ア星,ShadowThin,False,5,1,適用済み：字形ベース,6,True,0,0,14F8809026AC3CA1,14F8809026AC3CA1
+matrix-22,Yu Mincho,Normal-Normal,20,Leading,漢かな春/ア星,,False,6,1,適用済み,6,True,0,0,A2C05D9D21627B03,A2C05D9D21627B03
+matrix-23,Yu Mincho,Normal-Normal,20,Leading,漢かな春/ア星,Round,False,5,1,適用済み：字形ベース,6,True,0,0,165FE62C70A37717,165FE62C70A37717
+matrix-24,Yu Mincho,Normal-Normal,20,Leading,漢かな春/ア星,RoundThin,False,5,1,適用済み：字形ベース,6,True,0,0,7150F0A510AAA150,7150F0A510AAA150
+matrix-25,Yu Mincho,Normal-Normal,20,Leading,漢かな春/ア星,Square,False,5,1,適用済み：字形ベース,6,True,0,0,5B8CBAF2C108A6A6,5B8CBAF2C108A6A6
+matrix-26,Yu Mincho,Normal-Normal,20,Leading,漢かな春/ア星,SquareThin,False,5,1,適用済み：字形ベース,6,True,0,0,2715930E15769C73,2715930E15769C73
+matrix-27,Yu Mincho,Normal-Normal,20,Leading,漢かな春/ア星,Shadow,False,5,1,適用済み：字形ベース,6,True,0,0,F96C95ABD57F6001,F96C95ABD57F6001
+matrix-28,Yu Mincho,Normal-Normal,20,Leading,漢かな春/ア星,ShadowThin,False,5,1,適用済み：字形ベース,6,True,0,0,A4202A6C6C94761B,A4202A6C6C94761B
+matrix-29,Yu Mincho,Bold-Normal,32,Center,漢かな春/ア星,,False,6,1,適用済み,6,True,0,0,062D390787BD250D,062D390787BD250D
+matrix-30,Yu Mincho,Bold-Normal,32,Center,漢かな春/ア星,Round,False,5,1,適用済み：字形ベース,6,True,0,0,BF9609D505A6E682,BF9609D505A6E682
+matrix-31,Yu Mincho,Bold-Normal,32,Center,漢かな春/ア星,RoundThin,False,5,1,適用済み：字形ベース,6,True,0,0,F608EC65ED438EAF,F608EC65ED438EAF
+matrix-32,Yu Mincho,Bold-Normal,32,Center,漢かな春/ア星,Square,False,5,1,適用済み：字形ベース,6,True,0,0,06244F0528C236C6,06244F0528C236C6
+matrix-33,Yu Mincho,Bold-Normal,32,Center,漢かな春/ア星,SquareThin,False,5,1,適用済み：字形ベース,6,True,0,0,2C28AE5B7A38C812,2C28AE5B7A38C812
+matrix-34,Yu Mincho,Bold-Normal,32,Center,漢かな春/ア星,Shadow,False,5,1,適用済み：字形ベース,6,True,0,0,E267A3A512011F98,E267A3A512011F98
+matrix-35,Yu Mincho,Bold-Normal,32,Center,漢かな春/ア星,ShadowThin,False,5,1,適用済み：字形ベース,6,True,0,0,2BACAB944769205B,2BACAB944769205B
+matrix-36,Yu Mincho,Normal-Italic,27,Trailing,漢かな春/ア星,,False,6,1,適用済み,6,True,0,0,9FBD0B86E3357119,9FBD0B86E3357119
+matrix-37,Yu Mincho,Normal-Italic,27,Trailing,漢かな春/ア星,Round,False,5,1,適用済み：字形ベース,6,True,0,0,A9CCF94FBAC14FD1,A9CCF94FBAC14FD1
+matrix-38,Yu Mincho,Normal-Italic,27,Trailing,漢かな春/ア星,RoundThin,False,5,1,適用済み：字形ベース,6,True,0,1.561457E-05,82F2145BB3F092C0,996A87AF99151FD4
+matrix-39,Yu Mincho,Normal-Italic,27,Trailing,漢かな春/ア星,Square,False,5,1,適用済み：字形ベース,6,True,0,0,EC0DBAC2D417CCDF,EC0DBAC2D417CCDF
+matrix-40,Yu Mincho,Normal-Italic,27,Trailing,漢かな春/ア星,SquareThin,False,5,1,適用済み：字形ベース,6,True,0,1.55827E-05,5DBBA0FB8DDD4CA4,1E96304ECC324375
+matrix-41,Yu Mincho,Normal-Italic,27,Trailing,漢かな春/ア星,Shadow,False,5,1,適用済み：字形ベース,6,True,0,0,F1FF66E1D2FC6979,F1FF66E1D2FC6979
+matrix-42,Yu Mincho,Normal-Italic,27,Trailing,漢かな春/ア星,ShadowThin,False,5,1,適用済み：字形ベース,6,True,0,0,5C79B5292E1F1C3B,5C79B5292E1F1C3B
+matrix-43,Meiryo,Normal-Normal,20,Leading,漢かな春/ア星,,False,6,1,適用済み,6,True,0,0,BE4780612DFE54C6,BE4780612DFE54C6
+matrix-44,Meiryo,Normal-Normal,20,Leading,漢かな春/ア星,Round,False,5,1,適用済み：字形ベース,6,True,0,0,EB61EE36072984F8,EB61EE36072984F8
+matrix-45,Meiryo,Normal-Normal,20,Leading,漢かな春/ア星,RoundThin,False,5,1,適用済み：字形ベース,6,True,0,0,ABA293EE32B67A2D,ABA293EE32B67A2D
+matrix-46,Meiryo,Normal-Normal,20,Leading,漢かな春/ア星,Square,False,5,1,適用済み：字形ベース,6,True,0,0,80AC8F701F32C7E0,80AC8F701F32C7E0
+matrix-47,Meiryo,Normal-Normal,20,Leading,漢かな春/ア星,SquareThin,False,5,1,適用済み：字形ベース,6,True,0,0,737A60A4976E0D60,737A60A4976E0D60
+matrix-48,Meiryo,Normal-Normal,20,Leading,漢かな春/ア星,Shadow,False,5,1,適用済み：字形ベース,6,True,0,0,1DEFE579A7693241,1DEFE579A7693241
+matrix-49,Meiryo,Normal-Normal,20,Leading,漢かな春/ア星,ShadowThin,False,5,1,適用済み：字形ベース,6,True,0,0,0A3FAC206976C05B,0A3FAC206976C05B
+matrix-50,Meiryo,Bold-Normal,32,Center,漢かな春/ア星,,False,6,1,適用済み,6,True,0,0,A86734CDC85683B5,A86734CDC85683B5
+matrix-51,Meiryo,Bold-Normal,32,Center,漢かな春/ア星,Round,False,5,1,適用済み：字形ベース,6,True,0,0,573A78551FCFC2EC,573A78551FCFC2EC
+matrix-52,Meiryo,Bold-Normal,32,Center,漢かな春/ア星,RoundThin,False,5,1,適用済み：字形ベース,6,True,0,0,09DB15B923B80E7C,09DB15B923B80E7C
+matrix-53,Meiryo,Bold-Normal,32,Center,漢かな春/ア星,Square,False,5,1,適用済み：字形ベース,6,True,0,0,D4539051B39542E2,D4539051B39542E2
+matrix-54,Meiryo,Bold-Normal,32,Center,漢かな春/ア星,SquareThin,False,5,1,適用済み：字形ベース,6,True,0,0,C9BF3B714D77B45F,C9BF3B714D77B45F
+matrix-55,Meiryo,Bold-Normal,32,Center,漢かな春/ア星,Shadow,False,5,1,適用済み：字形ベース,6,True,0,0,E813A8C2C4BFBC6D,E813A8C2C4BFBC6D
+matrix-56,Meiryo,Bold-Normal,32,Center,漢かな春/ア星,ShadowThin,False,5,1,適用済み：字形ベース,6,True,0,0,BF5C169AAFFBF6F2,BF5C169AAFFBF6F2
+matrix-57,Meiryo,Normal-Italic,27,Trailing,漢かな春/ア星,,False,6,1,適用済み,6,True,0,0,E0F4D94EE0B3EE64,E0F4D94EE0B3EE64
+matrix-58,Meiryo,Normal-Italic,27,Trailing,漢かな春/ア星,Round,False,5,1,適用済み：字形ベース,6,True,0,0,61614699DBF8522D,61614699DBF8522D
+matrix-59,Meiryo,Normal-Italic,27,Trailing,漢かな春/ア星,RoundThin,False,5,1,適用済み：字形ベース,6,True,0,0,68324055FA83C734,68324055FA83C734
+matrix-60,Meiryo,Normal-Italic,27,Trailing,漢かな春/ア星,Square,False,5,1,適用済み：字形ベース,6,True,0,0,07B698B6C9C7E589,07B698B6C9C7E589
+matrix-61,Meiryo,Normal-Italic,27,Trailing,漢かな春/ア星,SquareThin,False,5,1,適用済み：字形ベース,6,True,0,0,EE12C5C55272DB6B,EE12C5C55272DB6B
+matrix-62,Meiryo,Normal-Italic,27,Trailing,漢かな春/ア星,Shadow,False,5,1,適用済み：字形ベース,6,True,0,0,2F8EE772C16B1536,2F8EE772C16B1536
+matrix-63,Meiryo,Normal-Italic,27,Trailing,漢かな春/ア星,ShadowThin,False,5,1,適用済み：字形ベース,6,True,0,0,0996430363EE7854,0996430363EE7854
+matrix-64,Noto Sans JP,Normal-Normal,20,Leading,漢かな春/ア星,,False,6,1,適用済み,6,True,0,0,AA8B1F0E80FE412E,AA8B1F0E80FE412E
+matrix-65,Noto Sans JP,Normal-Normal,20,Leading,漢かな春/ア星,Round,False,5,1,適用済み：字形ベース,6,True,0,0,21DC64FEEA92B0C4,21DC64FEEA92B0C4
+matrix-66,Noto Sans JP,Normal-Normal,20,Leading,漢かな春/ア星,RoundThin,False,5,1,適用済み：字形ベース,6,True,0,0,EAB9FEA977136346,EAB9FEA977136346
+matrix-67,Noto Sans JP,Normal-Normal,20,Leading,漢かな春/ア星,Square,False,5,1,適用済み：字形ベース,6,True,0,0,FEEAE3890A7D0979,FEEAE3890A7D0979
+matrix-68,Noto Sans JP,Normal-Normal,20,Leading,漢かな春/ア星,SquareThin,False,5,1,適用済み：字形ベース,6,True,0,0,F315AEDF7E2D06BB,F315AEDF7E2D06BB
+matrix-69,Noto Sans JP,Normal-Normal,20,Leading,漢かな春/ア星,Shadow,False,5,1,適用済み：字形ベース,6,True,0,0,D5CCA989ABC41EB2,D5CCA989ABC41EB2
+matrix-70,Noto Sans JP,Normal-Normal,20,Leading,漢かな春/ア星,ShadowThin,False,5,1,適用済み：字形ベース,6,True,0,0,ACF4A2AA64D72AAD,ACF4A2AA64D72AAD
+matrix-71,Noto Sans JP,Bold-Normal,32,Center,漢かな春/ア星,,False,6,1,適用済み,6,True,0,0,893CCF31B3420136,893CCF31B3420136
+matrix-72,Noto Sans JP,Bold-Normal,32,Center,漢かな春/ア星,Round,False,5,1,適用済み：字形ベース,6,True,0,0,42C1285339E5780F,42C1285339E5780F
+matrix-73,Noto Sans JP,Bold-Normal,32,Center,漢かな春/ア星,RoundThin,False,5,1,適用済み：字形ベース,6,True,0,0,D22091344FF5E3AF,D22091344FF5E3AF
+matrix-74,Noto Sans JP,Bold-Normal,32,Center,漢かな春/ア星,Square,False,5,1,適用済み：字形ベース,6,True,0,0,310463839080F793,310463839080F793
+matrix-75,Noto Sans JP,Bold-Normal,32,Center,漢かな春/ア星,SquareThin,False,5,1,適用済み：字形ベース,6,True,0,0,6387758B56E4E121,6387758B56E4E121
+matrix-76,Noto Sans JP,Bold-Normal,32,Center,漢かな春/ア星,Shadow,False,5,1,適用済み：字形ベース,6,True,0,0,2E7D549E79FC8490,2E7D549E79FC8490
+matrix-77,Noto Sans JP,Bold-Normal,32,Center,漢かな春/ア星,ShadowThin,False,5,1,適用済み：字形ベース,6,True,0,0,0EF3416B0180FAFE,0EF3416B0180FAFE
+matrix-78,Noto Sans JP,Normal-Italic,27,Trailing,漢かな春/ア星,,False,6,1,適用済み,6,True,0,0,E1C91B184287EBD7,E1C91B184287EBD7
+matrix-79,Noto Sans JP,Normal-Italic,27,Trailing,漢かな春/ア星,Round,False,5,1,適用済み：字形ベース,6,True,0,0,3487E38D051D2096,3487E38D051D2096
+matrix-80,Noto Sans JP,Normal-Italic,27,Trailing,漢かな春/ア星,RoundThin,False,5,1,適用済み：字形ベース,6,True,0,3.452287E-05,2820D378618E4A00,1A530539031A98A0
+matrix-81,Noto Sans JP,Normal-Italic,27,Trailing,漢かな春/ア星,Square,False,5,1,適用済み：字形ベース,6,True,0,0,0DE0D293F5C2699A,0DE0D293F5C2699A
+matrix-82,Noto Sans JP,Normal-Italic,27,Trailing,漢かな春/ア星,SquareThin,False,5,1,適用済み：字形ベース,6,True,0,3.427468E-05,86F326901C4AAB32,241C9AAC29367A79
+matrix-83,Noto Sans JP,Normal-Italic,27,Trailing,漢かな春/ア星,Shadow,False,5,1,適用済み：字形ベース,6,True,0,0,2A8A972ACEC05E38,2A8A972ACEC05E38
+matrix-84,Noto Sans JP,Normal-Italic,27,Trailing,漢かな春/ア星,ShadowThin,False,5,1,適用済み：字形ベース,6,True,0,0,EDE5BF48B96659D5,EDE5BF48B96659D5
+matrix-85,Consolas,Normal-Normal,20,Leading,TEXT123/ABC,,False,3,1,適用済み,10,True,0,0,239DA809DBEA14FD,239DA809DBEA14FD
+matrix-86,Consolas,Normal-Normal,20,Leading,TEXT123/ABC,Round,False,2,1,適用済み：字形ベース,10,True,0,0,FFE93AB20E9DAAF2,FFE93AB20E9DAAF2
+matrix-87,Consolas,Normal-Normal,20,Leading,TEXT123/ABC,RoundThin,False,2,1,適用済み：字形ベース,10,True,0,0,454D7CA418E12175,454D7CA418E12175
+matrix-88,Consolas,Normal-Normal,20,Leading,TEXT123/ABC,Square,False,2,1,適用済み：字形ベース,10,True,0,0,4A693618BB31D910,4A693618BB31D910
+matrix-89,Consolas,Normal-Normal,20,Leading,TEXT123/ABC,SquareThin,False,2,1,適用済み：字形ベース,10,True,0,0,6A50623525711C92,6A50623525711C92
+matrix-90,Consolas,Normal-Normal,20,Leading,TEXT123/ABC,Shadow,False,2,1,適用済み：字形ベース,10,True,0,0,B92FF024E18FE4BD,B92FF024E18FE4BD
+matrix-91,Consolas,Normal-Normal,20,Leading,TEXT123/ABC,ShadowThin,False,2,1,適用済み：字形ベース,10,True,0,0,13CC51251DF9C68E,13CC51251DF9C68E
+matrix-92,Consolas,Bold-Normal,32,Center,TEXT123/ABC,,False,3,1,適用済み,10,True,0,0,6C3DBAB1122D91AF,6C3DBAB1122D91AF
+matrix-93,Consolas,Bold-Normal,32,Center,TEXT123/ABC,Round,False,2,1,適用済み：字形ベース,10,True,0,0,99C691694E585321,99C691694E585321
+matrix-94,Consolas,Bold-Normal,32,Center,TEXT123/ABC,RoundThin,False,2,1,適用済み：字形ベース,10,True,0,0,A6236ECCFBD4FA79,A6236ECCFBD4FA79
+matrix-95,Consolas,Bold-Normal,32,Center,TEXT123/ABC,Square,False,2,1,適用済み：字形ベース,10,True,0,0,27DC333B718E1CD7,27DC333B718E1CD7
+matrix-96,Consolas,Bold-Normal,32,Center,TEXT123/ABC,SquareThin,False,2,1,適用済み：字形ベース,10,True,0,0,A1F175B74B3F037C,A1F175B74B3F037C
+matrix-97,Consolas,Bold-Normal,32,Center,TEXT123/ABC,Shadow,False,2,1,適用済み：字形ベース,10,True,0,0,EE84ADD328B8EF34,EE84ADD328B8EF34
+matrix-98,Consolas,Bold-Normal,32,Center,TEXT123/ABC,ShadowThin,False,2,1,適用済み：字形ベース,10,True,0,0,B85011FE48933009,B85011FE48933009
+matrix-99,Consolas,Normal-Italic,27,Trailing,TEXT123/ABC,,False,3,1,適用済み,10,True,0,0,C3578978406D93CF,C3578978406D93CF
+matrix-100,Consolas,Normal-Italic,27,Trailing,TEXT123/ABC,Round,False,2,1,適用済み：字形ベース,10,True,0,0,83A1577E9FB3B140,83A1577E9FB3B140
+matrix-101,Consolas,Normal-Italic,27,Trailing,TEXT123/ABC,RoundThin,False,2,1,適用済み：字形ベース,10,True,0,0,6F7197583E6DD5D3,6F7197583E6DD5D3
+matrix-102,Consolas,Normal-Italic,27,Trailing,TEXT123/ABC,Square,False,2,1,適用済み：字形ベース,10,True,0,0,C65B91C5327C76FC,C65B91C5327C76FC
+matrix-103,Consolas,Normal-Italic,27,Trailing,TEXT123/ABC,SquareThin,False,2,1,適用済み：字形ベース,10,True,0,0,078C3FB527CA9074,078C3FB527CA9074
+matrix-104,Consolas,Normal-Italic,27,Trailing,TEXT123/ABC,Shadow,False,2,1,適用済み：字形ベース,10,True,0,0,4C1FB92E44A20E49,4C1FB92E44A20E49
+matrix-105,Consolas,Normal-Italic,27,Trailing,TEXT123/ABC,ShadowThin,False,2,1,適用済み：字形ベース,10,True,0,0,E93724067410662C,E93724067410662C
+matrix-106,Arial,Normal-Normal,20,Leading,春AカB/字X,,False,7,2,適用済み,6,True,0,0,F92BA14B4683F2EA,F92BA14B4683F2EA
+matrix-107,Arial,Normal-Normal,20,Leading,春AカB/字X,Round,False,6,2,適用済み：字形ベース,6,True,0,0,B5C5B537F9E61E58,B5C5B537F9E61E58
+matrix-108,Arial,Normal-Normal,20,Leading,春AカB/字X,RoundThin,False,6,2,適用済み：字形ベース,6,True,0,0,52E7CE89E70F29FD,52E7CE89E70F29FD
+matrix-109,Arial,Normal-Normal,20,Leading,春AカB/字X,Square,False,6,2,適用済み：字形ベース,6,True,0,0,9762A8DF8A01C10E,9762A8DF8A01C10E
+matrix-110,Arial,Normal-Normal,20,Leading,春AカB/字X,SquareThin,False,6,2,適用済み：字形ベース,6,True,0,0,A299343C057961D5,A299343C057961D5
+matrix-111,Arial,Normal-Normal,20,Leading,春AカB/字X,Shadow,False,6,2,適用済み：字形ベース,6,True,0,0,F2CE6DD3A7AF15E4,F2CE6DD3A7AF15E4
+matrix-112,Arial,Normal-Normal,20,Leading,春AカB/字X,ShadowThin,False,6,2,適用済み：字形ベース,6,True,0,0,D99AA2FEFEB5F0A8,D99AA2FEFEB5F0A8
+matrix-113,Arial,Bold-Normal,32,Center,春AカB/字X,,False,7,2,適用済み,6,True,0,0,6AAE9F37CC1D2303,6AAE9F37CC1D2303
+matrix-114,Arial,Bold-Normal,32,Center,春AカB/字X,Round,False,6,2,適用済み：字形ベース,6,True,0,0,4389C7F0B9EF2E0D,4389C7F0B9EF2E0D
+matrix-115,Arial,Bold-Normal,32,Center,春AカB/字X,RoundThin,False,6,2,適用済み：字形ベース,6,True,0,0,8C7A223248EB6015,8C7A223248EB6015
+matrix-116,Arial,Bold-Normal,32,Center,春AカB/字X,Square,False,6,2,適用済み：字形ベース,6,True,0,0,A97096F1FA4C8057,A97096F1FA4C8057
+matrix-117,Arial,Bold-Normal,32,Center,春AカB/字X,SquareThin,False,6,2,適用済み：字形ベース,6,True,0,0,F331E7D033FA4798,F331E7D033FA4798
+matrix-118,Arial,Bold-Normal,32,Center,春AカB/字X,Shadow,False,6,2,適用済み：字形ベース,6,True,0,0,BB1437E8AB91E66F,BB1437E8AB91E66F
+matrix-119,Arial,Bold-Normal,32,Center,春AカB/字X,ShadowThin,False,6,2,適用済み：字形ベース,6,True,0,0,CAC8104822FE32ED,CAC8104822FE32ED
+matrix-120,Arial,Normal-Italic,27,Trailing,春AカB/字X,,False,7,2,適用済み,6,True,0,0,C525C679AF49770D,C525C679AF49770D
+matrix-121,Arial,Normal-Italic,27,Trailing,春AカB/字X,Round,False,6,2,適用済み：字形ベース,6,True,0,0,03585660DCB1D365,03585660DCB1D365
+matrix-122,Arial,Normal-Italic,27,Trailing,春AカB/字X,RoundThin,False,6,2,適用済み：字形ベース,6,True,0,0,CE6954F45A79FA1F,CE6954F45A79FA1F
+matrix-123,Arial,Normal-Italic,27,Trailing,春AカB/字X,Square,False,6,2,適用済み：字形ベース,6,True,0,0,F6773F0187672CEB,F6773F0187672CEB
+matrix-124,Arial,Normal-Italic,27,Trailing,春AカB/字X,SquareThin,False,6,2,適用済み：字形ベース,6,True,0,0,99257E1E6C57757D,99257E1E6C57757D
+matrix-125,Arial,Normal-Italic,27,Trailing,春AカB/字X,Shadow,False,6,2,適用済み：字形ベース,6,True,0,0,5BB08503F1E147A3,5BB08503F1E147A3
+matrix-126,Arial,Normal-Italic,27,Trailing,春AカB/字X,ShadowThin,False,6,2,適用済み：字形ベース,6,True,0,0,F63B9622267522D7,F63B9622267522D7
+matrix-127,Times New Roman,Normal-Normal,20,Leading,TEXT123/ABC,,False,3,1,適用済み,10,True,0,0,DB400C1E011E4E4B,DB400C1E011E4E4B
+matrix-128,Times New Roman,Normal-Normal,20,Leading,TEXT123/ABC,Round,False,2,1,適用済み：字形ベース,10,True,0,0,1F47EF4D086146F0,1F47EF4D086146F0
+matrix-129,Times New Roman,Normal-Normal,20,Leading,TEXT123/ABC,RoundThin,False,2,1,適用済み：字形ベース,10,True,0,0,462A48CBD73237B2,462A48CBD73237B2
+matrix-130,Times New Roman,Normal-Normal,20,Leading,TEXT123/ABC,Square,False,2,1,適用済み：字形ベース,10,True,0,0,AA259F16A33B639E,AA259F16A33B639E
+matrix-131,Times New Roman,Normal-Normal,20,Leading,TEXT123/ABC,SquareThin,False,2,1,適用済み：字形ベース,10,True,0,0,0514D142D327B84F,0514D142D327B84F
+matrix-132,Times New Roman,Normal-Normal,20,Leading,TEXT123/ABC,Shadow,False,2,1,適用済み：字形ベース,10,True,0,0,8225EDC6D551BFB3,8225EDC6D551BFB3
+matrix-133,Times New Roman,Normal-Normal,20,Leading,TEXT123/ABC,ShadowThin,False,2,1,適用済み：字形ベース,10,True,0,0,2574EB3BF14D7920,2574EB3BF14D7920
+matrix-134,Times New Roman,Bold-Normal,32,Center,TEXT123/ABC,,False,3,1,適用済み,10,True,0,0,77BA875C217758EB,77BA875C217758EB
+matrix-135,Times New Roman,Bold-Normal,32,Center,TEXT123/ABC,Round,False,2,1,適用済み：字形ベース,10,True,0,0,16CA31962E893098,16CA31962E893098
+matrix-136,Times New Roman,Bold-Normal,32,Center,TEXT123/ABC,RoundThin,False,2,1,適用済み：字形ベース,10,True,0,0,0DEA8245B658E9FB,0DEA8245B658E9FB
+matrix-137,Times New Roman,Bold-Normal,32,Center,TEXT123/ABC,Square,False,2,1,適用済み：字形ベース,10,True,0,0,BC1E63E2144F18D7,BC1E63E2144F18D7
+matrix-138,Times New Roman,Bold-Normal,32,Center,TEXT123/ABC,SquareThin,False,2,1,適用済み：字形ベース,10,True,0,0,2D6CB51742E43E6C,2D6CB51742E43E6C
+matrix-139,Times New Roman,Bold-Normal,32,Center,TEXT123/ABC,Shadow,False,2,1,適用済み：字形ベース,10,True,0,0,8417D6B6B8F46A75,8417D6B6B8F46A75
+matrix-140,Times New Roman,Bold-Normal,32,Center,TEXT123/ABC,ShadowThin,False,2,1,適用済み：字形ベース,10,True,0,0,A2C70F31A622BF2D,A2C70F31A622BF2D
+matrix-141,Times New Roman,Normal-Italic,27,Trailing,TEXT123/ABC,,False,3,1,適用済み,10,True,0,0,1B57015FAA3D4F58,1B57015FAA3D4F58
+matrix-142,Times New Roman,Normal-Italic,27,Trailing,TEXT123/ABC,Round,False,2,1,適用済み：字形ベース,10,True,0,0,287F6E266A5E8C44,287F6E266A5E8C44
+matrix-143,Times New Roman,Normal-Italic,27,Trailing,TEXT123/ABC,RoundThin,False,2,1,適用済み：字形ベース,10,True,0,0,2C3A941E58E4CCA4,2C3A941E58E4CCA4
+matrix-144,Times New Roman,Normal-Italic,27,Trailing,TEXT123/ABC,Square,False,2,1,適用済み：字形ベース,10,True,0,0,881B880AF4ABB272,881B880AF4ABB272
+matrix-145,Times New Roman,Normal-Italic,27,Trailing,TEXT123/ABC,SquareThin,False,2,1,適用済み：字形ベース,10,True,0,0,E1BE86CD0A208A69,E1BE86CD0A208A69
+matrix-146,Times New Roman,Normal-Italic,27,Trailing,TEXT123/ABC,Shadow,False,2,1,適用済み：字形ベース,10,True,0,0,7F4D8EA162A97EFD,7F4D8EA162A97EFD
+matrix-147,Times New Roman,Normal-Italic,27,Trailing,TEXT123/ABC,ShadowThin,False,2,1,適用済み：字形ベース,10,True,0,0,CD0AE42164A20E22,CD0AE42164A20E22

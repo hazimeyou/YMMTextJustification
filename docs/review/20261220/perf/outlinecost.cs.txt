@@ -1,0 +1,35 @@
+ CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
+ var cls=typeof(TextJustificationEffect).Assembly.GetType("YMMTextJustification.GlyphDecorations+OutlineSignature")!;
+ var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Public;
+ var ctor=cls.GetConstructors(flags).Single();
+ var count=cls.GetField("count",flags)!;
+ var value=cls.GetMethod("Value",flags)!;
+ using var fonts=factory.GetSystemFontCollection(false);
+ if(!fonts.FindFamilyName("Meiryo",out int index))throw new Exception("Meiryo");
+ using var family=fonts.GetFontFamily(index);
+ using var font=family.GetFirstMatchingFont(FontWeight.Normal,FontStretch.Normal,FontStyle.Normal);
+ using var face=font.CreateFontFace();
+ using var fac=dc.Factory;
+ using var hash=System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+ using var probe=(ID2D1SimplifiedGeometrySink)ctor.Invoke([hash]);
+ var append=value.CreateDelegate<Action<int>>(probe);
+ for(int i=0;i<1000;i++)append(i);
+ var start=GC.GetAllocatedBytesForCurrentThread();
+ for(int i=0;i<100000;i++)append(i);
+ var per=(GC.GetAllocatedBytesForCurrentThread()-start)/100000d;
+ const string line="春は桜、夏には海。秋には紅葉、冬は雪。";
+ var glyphs=face.GetGlyphIndices(line.Select(c=>(int)c).ToArray());
+ using var path=fac.CreatePathGeometry();
+ using(var builder=path.Open()){
+    face.GetGlyphRunOutline(24,glyphs,Enumerable.Repeat(24f,glyphs.Length).ToArray(),new GlyphOffset[glyphs.Length],false,false,builder);
+    builder.Close();
+ }
+ Console.WriteLine("trial,values,one_value_bytes,total_simplify_kib,value_calls_kib");
+ for(int n=0;n<6;n++) {
+    using var sink=(ID2D1SimplifiedGeometrySink)ctor.Invoke([hash]);
+    long prior=GC.GetAllocatedBytesForCurrentThread();
+    path.Simplify(GeometrySimplificationOption.CubicsAndLines,sink);
+    var actual=GC.GetAllocatedBytesForCurrentThread()-prior;
+    var countValues=(int)count.GetValue(sink)!;
+    if(n>0)Console.WriteLine($"{n},{countValues},{per:F3},{actual/1024d:F3},{per*countValues/1024d:F3}");
+ }

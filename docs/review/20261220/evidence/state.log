@@ -1,0 +1,19 @@
+PASS only the video effect is exported as a plugin
+PASS effect identity and settings remain available
+PASS effect defaults
+PASS v0.2.0 SDK fixture preserves old settings, new options disabled
+PASS advanced settings and independent SDK JSON copies
+PASS instance independence
+PASS SDK synthetic JSON all settings: Normal
+PASS SDK synthetic JSON all settings: LongestLine
+PASS SDK synthetic JSON all settings: FixedWidth
+PASS SDK synthetic JSON all settings: FirstLine
+PASS SDK synthetic JSON all settings: Anchor
+PASS missing and unknown settings retain SDK defaults
+PASS SDK JSON preserves wrapping settings
+PASS malformed JSON is rejected without changing original
+PASS enum values survive synthetic roundtrip without mutation
+PASS repeated independent restores
+PASS SDK JSON Animation and manual context reconnect: 直線移動
+PASS SDK JSON Animation and manual context reconnect: 加減速移動
+TOTAL 18 passed 0 failed; synthetic SDK contract only; YMM4 save/reload NOT_RUN

@@ -1,0 +1,278 @@
+{
+  "download": {
+    "sha256": "7f47cfc02b26dcd26e385c67ffc050088e4208afb77b8661e2b99bd88d0d59de",
+    "files": {
+      "YMMTextJustification/LICENSE": {
+        "sha256": "d4a21905aef3ae4bf9472633e2e3d04934df000779dc2ae77d46363578409fb9",
+        "size": 1093,
+        "method": 8,
+        "crc32": "2b2aaa74",
+        "compressed": 660,
+        "time": [
+          2020,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "scanFlag": false
+      },
+      "YMMTextJustification/README.md": {
+        "sha256": "d34dcde728de5e5bfdc031492beee721ac6a2e7f85c24ee8ff7aad0f006ba474",
+        "size": 2075,
+        "method": 8,
+        "crc32": "ab4cad2b",
+        "compressed": 1153,
+        "time": [
+          2020,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "scanFlag": false
+      },
+      "YMMTextJustification/THIRD_PARTY_NOTICES.md": {
+        "sha256": "3a114524ea576cc73a3aa4395f815738d7bca68f599f61ea596d3ae95255a8e0",
+        "size": 10069,
+        "method": 8,
+        "crc32": "32a346b7",
+        "compressed": 3637,
+        "time": [
+          2020,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "scanFlag": false
+      },
+      "YMMTextJustification/YMMTextJustification.dll": {
+        "sha256": "ffa0144cf978a1350b9193d7f27bd90111e0b39f15a102eef8e8ade20920d696",
+        "size": 96256,
+        "method": 8,
+        "crc32": "a9bcad5f",
+        "compressed": 43328,
+        "time": [
+          2020,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "scanFlag": false
+      }
+    }
+  },
+  "ci-tag": {
+    "sha256": "7f47cfc02b26dcd26e385c67ffc050088e4208afb77b8661e2b99bd88d0d59de",
+    "files": {
+      "YMMTextJustification/LICENSE": {
+        "sha256": "d4a21905aef3ae4bf9472633e2e3d04934df000779dc2ae77d46363578409fb9",
+        "size": 1093,
+        "method": 8,
+        "crc32": "2b2aaa74",
+        "compressed": 660,
+        "time": [
+          2020,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "scanFlag": false
+      },
+      "YMMTextJustification/README.md": {
+        "sha256": "d34dcde728de5e5bfdc031492beee721ac6a2e7f85c24ee8ff7aad0f006ba474",
+        "size": 2075,
+        "method": 8,
+        "crc32": "ab4cad2b",
+        "compressed": 1153,
+        "time": [
+          2020,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "scanFlag": false
+      },
+      "YMMTextJustification/THIRD_PARTY_NOTICES.md": {
+        "sha256": "3a114524ea576cc73a3aa4395f815738d7bca68f599f61ea596d3ae95255a8e0",
+        "size": 10069,
+        "method": 8,
+        "crc32": "32a346b7",
+        "compressed": 3637,
+        "time": [
+          2020,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "scanFlag": false
+      },
+      "YMMTextJustification/YMMTextJustification.dll": {
+        "sha256": "ffa0144cf978a1350b9193d7f27bd90111e0b39f15a102eef8e8ade20920d696",
+        "size": 96256,
+        "method": 8,
+        "crc32": "a9bcad5f",
+        "compressed": 43328,
+        "time": [
+          2020,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "scanFlag": false
+      }
+    }
+  },
+  "results": {
+    "sha256": "98dfaacad1c6100f0742e8c6439b39a3ece1159c194695d865465db9d0ee4f29",
+    "files": {
+      "YMMTextJustification/LICENSE": {
+        "sha256": "d4a21905aef3ae4bf9472633e2e3d04934df000779dc2ae77d46363578409fb9",
+        "size": 1093,
+        "method": 8,
+        "crc32": "2b2aaa74",
+        "compressed": 672,
+        "time": [
+          2020,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "scanFlag": false
+      },
+      "YMMTextJustification/README.md": {
+        "sha256": "d34dcde728de5e5bfdc031492beee721ac6a2e7f85c24ee8ff7aad0f006ba474",
+        "size": 2075,
+        "method": 8,
+        "crc32": "ab4cad2b",
+        "compressed": 1172,
+        "time": [
+          2020,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "scanFlag": false
+      },
+      "YMMTextJustification/THIRD_PARTY_NOTICES.md": {
+        "sha256": "3a114524ea576cc73a3aa4395f815738d7bca68f599f61ea596d3ae95255a8e0",
+        "size": 10069,
+        "method": 8,
+        "crc32": "32a346b7",
+        "compressed": 3729,
+        "time": [
+          2020,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "scanFlag": false
+      },
+      "YMMTextJustification/YMMTextJustification.dll": {
+        "sha256": "ffa0144cf978a1350b9193d7f27bd90111e0b39f15a102eef8e8ade20920d696",
+        "size": 96256,
+        "method": 8,
+        "crc32": "a9bcad5f",
+        "compressed": 44393,
+        "time": [
+          2020,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "scanFlag": false
+      }
+    }
+  },
+  "results313": {
+    "sha256": "7f47cfc02b26dcd26e385c67ffc050088e4208afb77b8661e2b99bd88d0d59de",
+    "files": {
+      "YMMTextJustification/LICENSE": {
+        "sha256": "d4a21905aef3ae4bf9472633e2e3d04934df000779dc2ae77d46363578409fb9",
+        "size": 1093,
+        "method": 8,
+        "crc32": "2b2aaa74",
+        "compressed": 660,
+        "time": [
+          2020,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "scanFlag": false
+      },
+      "YMMTextJustification/README.md": {
+        "sha256": "d34dcde728de5e5bfdc031492beee721ac6a2e7f85c24ee8ff7aad0f006ba474",
+        "size": 2075,
+        "method": 8,
+        "crc32": "ab4cad2b",
+        "compressed": 1153,
+        "time": [
+          2020,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "scanFlag": false
+      },
+      "YMMTextJustification/THIRD_PARTY_NOTICES.md": {
+        "sha256": "3a114524ea576cc73a3aa4395f815738d7bca68f599f61ea596d3ae95255a8e0",
+        "size": 10069,
+        "method": 8,
+        "crc32": "32a346b7",
+        "compressed": 3637,
+        "time": [
+          2020,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "scanFlag": false
+      },
+      "YMMTextJustification/YMMTextJustification.dll": {
+        "sha256": "ffa0144cf978a1350b9193d7f27bd90111e0b39f15a102eef8e8ade20920d696",
+        "size": 96256,
+        "method": 8,
+        "crc32": "a9bcad5f",
+        "compressed": 43328,
+        "time": [
+          2020,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "scanFlag": false
+      }
+    }
+  }
+}

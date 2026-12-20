@@ -1,0 +1,3 @@
+PASS product identity YMMTextJustification; no legacy product types or assembly references
+PASS test hooks=False friend=False injected-user-strings=False constructor-parameters=context,effect
+PASS test IL: bodies=551 instructions=11081 known-hook-references=0; MethodSpec target names are inspected, signatures are not

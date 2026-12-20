@@ -1,0 +1,3 @@
+order,status,output,reference,pixelDiff
+blur-justify,未適用：文字描画命令なし,4D7E26A9C46715DF,4D7E26A9C46715DF,0
+justify-blur,適用済み,285791A5E077236F,285791A5E077236F,0

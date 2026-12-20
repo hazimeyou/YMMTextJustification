@@ -1,0 +1,73 @@
+font,glyph,count,omit,style,result,status,output,retry
+Yu Gothic,響,200,False,plain,ok,適用済み,new,適用済み
+Yu Gothic,響,200,False,mixed,SharpGenException 0x80131515,適用済み,old,適用済み
+Yu Gothic,響,200,True,plain,ok,適用済み：字形ベース,new,適用済み
+Yu Gothic,響,200,True,mixed,SharpGenException 0x80131515,適用済み,old,適用済み
+Yu Gothic,響,500,False,plain,ok,適用済み,new,適用済み
+Yu Gothic,響,500,False,mixed,SharpGenException 0x80131515,適用済み,old,適用済み
+Yu Gothic,響,500,True,plain,ok,適用済み：字形ベース,new,適用済み
+Yu Gothic,響,500,True,mixed,SharpGenException 0x80131515,適用済み,old,適用済み
+Yu Gothic,響,800,False,plain,ok,適用済み,new,適用済み
+Yu Gothic,響,800,False,mixed,SharpGenException 0x80131515,適用済み,old,適用済み
+Yu Gothic,響,800,True,plain,ok,適用済み：字形ベース,new,適用済み
+Yu Gothic,響,800,True,mixed,SharpGenException 0x80131515,適用済み,old,適用済み
+Yu Gothic,森,200,False,plain,ok,適用済み,new,適用済み
+Yu Gothic,森,200,False,mixed,ok,適用済み：字形ベース,new,適用済み
+Yu Gothic,森,200,True,plain,ok,適用済み：字形ベース,new,適用済み
+Yu Gothic,森,200,True,mixed,ok,適用済み：字形ベース,new,適用済み
+Yu Gothic,森,500,False,plain,ok,適用済み,new,適用済み
+Yu Gothic,森,500,False,mixed,SharpGenException 0x80131515,適用済み,old,適用済み
+Yu Gothic,森,500,True,plain,ok,適用済み：字形ベース,new,適用済み
+Yu Gothic,森,500,True,mixed,SharpGenException 0x80131515,適用済み,old,適用済み
+Yu Gothic,森,800,False,plain,ok,適用済み,new,適用済み
+Yu Gothic,森,800,False,mixed,SharpGenException 0x80131515,適用済み,old,適用済み
+Yu Gothic,森,800,True,plain,ok,適用済み：字形ベース,new,適用済み
+Yu Gothic,森,800,True,mixed,SharpGenException 0x80131515,適用済み,old,適用済み
+Yu Gothic,a,200,False,plain,ok,適用済み,new,適用済み
+Yu Gothic,a,200,False,mixed,ok,適用済み：字形ベース,new,適用済み
+Yu Gothic,a,200,True,plain,ok,適用済み：字形ベース,new,適用済み
+Yu Gothic,a,200,True,mixed,ok,適用済み：字形ベース,new,適用済み
+Yu Gothic,a,500,False,plain,ok,適用済み,new,適用済み
+Yu Gothic,a,500,False,mixed,ok,適用済み：字形ベース,new,適用済み
+Yu Gothic,a,500,True,plain,ok,適用済み：字形ベース,new,適用済み
+Yu Gothic,a,500,True,mixed,ok,適用済み：字形ベース,new,適用済み
+Yu Gothic,a,800,False,plain,ok,適用済み,new,適用済み
+Yu Gothic,a,800,False,mixed,ok,適用済み：字形ベース,new,適用済み
+Yu Gothic,a,800,True,plain,ok,適用済み：字形ベース,new,適用済み
+Yu Gothic,a,800,True,mixed,ok,適用済み：字形ベース,new,適用済み
+Meiryo,響,200,False,plain,ok,適用済み,new,適用済み
+Meiryo,響,200,False,mixed,ok,適用済み：字形ベース,new,適用済み
+Meiryo,響,200,True,plain,ok,適用済み：字形ベース,new,適用済み
+Meiryo,響,200,True,mixed,ok,適用済み：字形ベース,new,適用済み
+Meiryo,響,500,False,plain,ok,適用済み,new,適用済み
+Meiryo,響,500,False,mixed,SharpGenException 0x80131515,適用済み,old,適用済み
+Meiryo,響,500,True,plain,ok,適用済み：字形ベース,new,適用済み
+Meiryo,響,500,True,mixed,SharpGenException 0x80131515,適用済み,old,適用済み
+Meiryo,響,800,False,plain,ok,適用済み,new,適用済み
+Meiryo,響,800,False,mixed,SharpGenException 0x80131515,適用済み,old,適用済み
+Meiryo,響,800,True,plain,ok,適用済み：字形ベース,new,適用済み
+Meiryo,響,800,True,mixed,SharpGenException 0x80131515,適用済み,old,適用済み
+Meiryo,森,200,False,plain,ok,適用済み,new,適用済み
+Meiryo,森,200,False,mixed,ok,適用済み：字形ベース,new,適用済み
+Meiryo,森,200,True,plain,ok,適用済み：字形ベース,new,適用済み
+Meiryo,森,200,True,mixed,ok,適用済み：字形ベース,new,適用済み
+Meiryo,森,500,False,plain,ok,適用済み,new,適用済み
+Meiryo,森,500,False,mixed,ok,適用済み：字形ベース,new,適用済み
+Meiryo,森,500,True,plain,ok,適用済み：字形ベース,new,適用済み
+Meiryo,森,500,True,mixed,ok,適用済み：字形ベース,new,適用済み
+Meiryo,森,800,False,plain,ok,適用済み,new,適用済み
+Meiryo,森,800,False,mixed,SharpGenException 0x80131515,適用済み,old,適用済み
+Meiryo,森,800,True,plain,ok,適用済み：字形ベース,new,適用済み
+Meiryo,森,800,True,mixed,SharpGenException 0x80131515,適用済み,old,適用済み
+Meiryo,a,200,False,plain,ok,適用済み,new,適用済み
+Meiryo,a,200,False,mixed,ok,適用済み：字形ベース,new,適用済み
+Meiryo,a,200,True,plain,ok,適用済み：字形ベース,new,適用済み
+Meiryo,a,200,True,mixed,ok,適用済み：字形ベース,new,適用済み
+Meiryo,a,500,False,plain,ok,適用済み,new,適用済み
+Meiryo,a,500,False,mixed,ok,適用済み：字形ベース,new,適用済み
+Meiryo,a,500,True,plain,ok,適用済み：字形ベース,new,適用済み
+Meiryo,a,500,True,mixed,ok,適用済み：字形ベース,new,適用済み
+Meiryo,a,800,False,plain,ok,適用済み,new,適用済み
+Meiryo,a,800,False,mixed,ok,適用済み：字形ベース,new,適用済み
+Meiryo,a,800,True,plain,ok,適用済み：字形ベース,new,適用済み
+Meiryo,a,800,True,mixed,ok,適用済み：字形ベース,new,適用済み

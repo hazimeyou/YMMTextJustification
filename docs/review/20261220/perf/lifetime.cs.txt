@@ -1,0 +1,58 @@
+ CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
+ using var process=Process.GetCurrentProcess();
+ [MethodImpl(MethodImplOptions.NoInlining)]
+ WeakReference[] Issue(bool apply, KeyFrames? keys, bool detach, bool onlySdk) {
+    if(onlySdk){
+       var a = new Animation(400,0,10000);
+       a.SetKeyFrames(keys);
+       if(detach) a.SetKeyFrames(null);
+       return [new WeakReference(a)];
+    }
+    var model=Settings();
+    if(keys!=null){
+       model.SetKeyFrames(keys);
+       model.SetAnimationParameters(120,30);
+    }
+    if(!apply) {
+       if(detach) model.SetKeyFrames(null);
+       return [new WeakReference(model),new WeakReference(model.Width)];
+    }
+    using var input=DecoratedInput("春の桜\n冬の雪",DecorationKind.Shadow,size:24);
+    using var devices=new TestDevices(dc);
+    using var fx=model.CreateVideoEffect(devices);
+    fx.SetInput(input);
+    fx.Update(description);
+    if(!Status(model).Contains("適用済み"))throw new InvalidOperationException(Status(model));
+    var output=fx.Output;
+    var result=new[]{new WeakReference(model),new WeakReference(model.Width),new WeakReference(input),new WeakReference(fx),new WeakReference(output)};
+    fx.ClearInput();
+    if(input.NativePointer==IntPtr.Zero || output.NativePointer!=IntPtr.Zero)throw new Exception("ownership");
+    if(detach) model.SetKeyFrames(null);
+    return result;
+ }
+ [MethodImpl(MethodImplOptions.NoInlining)]
+ static void Observe(string label,int n,List<WeakReference[]> refs, Process p) {
+    GC.Collect();GC.WaitForPendingFinalizers();GC.Collect();
+    var alive=Enumerable.Range(0,5).Select(k=>k>=refs[0].Length ? "" : refs.Count(row=>row[k].IsAlive).ToString());
+    p.Refresh();
+    Console.WriteLine($"{label},{n},{string.Join(",",alive)},{p.WorkingSet64/1048576d:F3},{p.PrivateMemorySize64/1048576d:F3},{GC.GetTotalMemory(false)/1048576d:F3},{p.HandleCount}");
+    if(p.PrivateMemorySize64>768*1048576L||p.HandleCount>5000)throw new Exception("Stopped at resource limit");
+ }
+ Console.WriteLine("scope,issued,live_models_or_sdk_only_animations,live_widths,live_inputs,live_processors,live_outputs,ws_mib,private_mib,managed_mib,handles");
+ [MethodImpl(MethodImplOptions.NoInlining)]
+ List<WeakReference[]> Batch(string label,bool apply,bool persistent,bool detach,bool onlySdk){
+    var refs=new List<WeakReference[]>();
+    KeyFrames? keys=persistent ? new KeyFrames() : null;
+    for(int group=1;group<=20;group++) {
+       for(int n=0;n<10;n++) refs.Add(Issue(apply,keys,detach,onlySdk));
+       if(group%5==0 || group==1)Observe(label,group*10,refs,process);
+    }
+    GC.KeepAlive(keys);
+    return refs;
+ }
+ foreach(var kind in new[]{"animation","model","paint"})
+ foreach(var scope in new[]{"unbound","bound","detached"}){
+    string label=kind+"_"+scope;
+    var all=Batch(label,kind=="paint",scope!="unbound",scope=="detached",kind=="animation");
+    Observe(label+"_owner_dropped",200,all,process);
+ }

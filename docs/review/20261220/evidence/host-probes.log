@@ -1,0 +1,64 @@
+v020 0.2.0+a23b2bb9f4188f49a0770d54037f50593425cf1f jitOptimizerDisabled=False
+System.Runtime@11.0.0.0, System.Collections@11.0.0.0, Vortice.Direct2D1@2.1.8.0, System.Numerics.Vectors@11.0.0.0, System.Security.Cryptography@11.0.0.0, SharpGen.Runtime@2.0.0.0, Vortice.Mathematics@1.4.0.0, Vortice.DirectX@2.1.8.0, System.Runtime.InteropServices@11.0.0.0, YukkuriMovieMaker.Plugin@1.0.0.0, System.ComponentModel.Annotations@11.0.0.0, System.Linq@11.0.0.0, System.Memory@11.0.0.0
+old-save mode=FixedWidth wrap=FixedWidth width=366 適用済み x=0,32,64,0,32,64,96
+v030 0.3.0+c1ba0e70a3af7fa54c4c001a13bc97cd4bbdbf20 jitOptimizerDisabled=False
+System.Runtime@11.0.0.0, System.Collections@11.0.0.0, Vortice.Direct2D1@2.1.8.0, System.Numerics.Vectors@11.0.0.0, System.Security.Cryptography@11.0.0.0, SharpGen.Runtime@2.0.0.0, Vortice.Mathematics@1.4.0.0, Vortice.DirectX@2.1.8.0, System.Runtime.InteropServices@11.0.0.0, YukkuriMovieMaker.Plugin@1.0.0.0, System.ComponentModel.Annotations@11.0.0.0, System.Memory@11.0.0.0, System.Linq@11.0.0.0
+old-in-new mode=FixedWidth wrap=FixedWidth width=366 適用済み x=0,32,64,0,32,64,96
+PASS all legacy keys retained 15
+new mode=Anchor wrap=None width=320 適用済み x=128,160,192,128,160,192,224
+Mode=999 update ArgumentException
+Mode=-1 update ArgumentException
+Mode=null decode JsonSerializationException
+Mode="Future" decode ArgumentException
+WrapBasis=999 update ArgumentOutOfRangeException
+Width=null mode=FixedWidth wrap=None width=400 適用済み x=0,184,368,0,122.666664,245.33333,368
+Width={"Values":[]} mode=FixedWidth wrap=None width=400 適用済み x=0,184,368,0,122.666664,245.33333,368
+Marker=null mode=Anchor wrap=None width=320 適用済み x=0,32,64,0,32,64,96
+Occurrence=-1 mode=Anchor wrap=None width=320 適用済み x=128,160,192,128,160,192,224
+BeforeMarker="Infinity" mode=Anchor wrap=None width=320 適用済み x=128,160,192,128,160,192,224
+LeftSpacing=999 mode=Anchor wrap=None width=320 適用済み x=128,160,192,128,160,192,224
+Width={"Values":[{"Value":"NaN"}]} update ArgumentException
+A。B before=(0.00,42.00) (20.77,42.00) (52.77,42.00) first=(0.00,42.00) (20.77,42.00) (52.77,42.00) second=(0.00,42.00) (20.77,42.00) (52.77,42.00)
+A。︀B before=(0.00,42.00) (20.77,42.00) (52.77,42.00) first=(0.00,42.00) (20.77,42.00) (298.27,42.00) second=(0.00,42.00) (20.77,42.00) (298.27,42.00)
+木：水 before=(0.00,42.00) (32.00,42.00) (64.00,42.00) first=(128.00,42.00) (160.00,42.00) (192.00,42.00) second=(256.00,42.00) (288.00,42.00) (320.00,42.00)
+雪国山川 before=(0.00,42.00) (32.00,42.00) (64.00,42.00) (96.00,42.00) first=(0.00,42.00) (32.00,42.00) (0.00,93.27) (32.00,93.27) second=(0.00,42.00) (32.00,42.00) (-64.00,144.53) (-32.00,144.53)
+春AéB before=(0.00,42.00) (32.00,42.00) (52.77,42.00) (70.62,42.00) first=(0.00,42.00) (0.00,93.27) (20.77,93.27) (38.62,93.27) second=(0.00,42.00) (-32.00,144.53) (-11.23,144.53) (6.62,144.53)
+春AéB before=(0.00,42.00) (32.00,42.00) (52.77,42.00) (70.62,42.00) first=(0.00,42.00) (32.00,42.00) (52.77,42.00) (0.00,93.27) second=(0.00,42.00) (32.00,42.00) (52.77,42.00) (-70.62,144.53)
+Arial size=24 適用済み：字形ベース advance=5.332 X=20,75.33203,130.66406 redPixels=0,39,102
+Arial size=32 適用済み：字形ベース advance=7.109 X=20,77.109375,134.21875 redPixels=0,42,126
+Arial size=40 適用済み：字形ベース advance=8.887 X=20,78.88672,137.77344 redPixels=130,104,104
+descriptionAbsent=False 適用済み allocatedB/update=17880 Gen2/240=0
+descriptionAbsent=True 適用済み：字形ベース allocatedB/update=614453 Gen2/240=22
+outline Meiryo plain 120: success, state=適用済み, output=new, retry=適用済み
+outline Meiryo mixed 120: success, state=適用済み：字形ベース, output=new, retry=適用済み
+outline Meiryo all-shadow 120: success, state=適用済み：字形ベース, output=new, retry=適用済み
+outline Meiryo plain 350: success, state=適用済み, output=new, retry=適用済み
+outline Meiryo mixed 350: success, state=適用済み：字形ベース, output=new, retry=適用済み
+outline Meiryo all-shadow 350: success, state=適用済み：字形ベース, output=new, retry=適用済み
+outline Meiryo plain 500: success, state=適用済み, output=new, retry=適用済み
+outline Meiryo mixed 500: SharpGenException 0x80131515, state=適用済み, output=old, retry=適用済み
+outline Meiryo all-shadow 500: success, state=未適用：文字に対応しない輪郭の装飾, output=input, retry=適用済み
+outline Meiryo plain 750: success, state=適用済み, output=new, retry=適用済み
+outline Meiryo mixed 750: SharpGenException 0x80131515, state=適用済み, output=old, retry=適用済み
+outline Meiryo all-shadow 750: success, state=未適用：文字に対応しない輪郭の装飾, output=input, retry=適用済み
+outline Yu Gothic plain 120: success, state=適用済み, output=new, retry=適用済み
+outline Yu Gothic mixed 120: success, state=適用済み：字形ベース, output=new, retry=適用済み
+outline Yu Gothic all-shadow 120: success, state=適用済み：字形ベース, output=new, retry=適用済み
+outline Yu Gothic plain 350: success, state=適用済み, output=new, retry=適用済み
+outline Yu Gothic mixed 350: SharpGenException 0x80131515, state=適用済み, output=old, retry=適用済み
+outline Yu Gothic all-shadow 350: success, state=未適用：文字に対応しない輪郭の装飾, output=input, retry=適用済み
+outline Yu Gothic plain 500: success, state=適用済み, output=new, retry=適用済み
+outline Yu Gothic mixed 500: SharpGenException 0x80131515, state=適用済み, output=old, retry=適用済み
+outline Yu Gothic all-shadow 500: success, state=未適用：文字に対応しない輪郭の装飾, output=input, retry=適用済み
+outline Yu Gothic plain 750: success, state=適用済み, output=new, retry=適用済み
+outline Yu Gothic mixed 750: SharpGenException 0x80131515, state=適用済み, output=old, retry=適用済み
+outline Yu Gothic all-shadow 750: success, state=未適用：文字に対応しない輪郭の装飾, output=input, retry=適用済み
+order default 適用済み beforeDx=96, afterDx=0, afterDy=0, sameImage=False
+order fixed 適用済み beforeDx=96, afterDx=0, afterDy=0, sameImage=False
+order fixed+wrap 適用済み beforeDx=96, afterDx=0, afterDy=0, sameImage=False
+order exceptions 未適用：行の並び順 beforeDx=96, afterDx=96, afterDy=0, sameImage=True
+order anchor 未適用：行の並び順 beforeDx=96, afterDx=96, afterDy=0, sameImage=True
+rollback 0.2.0+a23b2bb9f4188f49a0770d54037f50593425cf1f jitOptimizerDisabled=False
+System.Runtime@11.0.0.0, System.Collections@11.0.0.0, Vortice.Direct2D1@2.1.8.0, System.Numerics.Vectors@11.0.0.0, System.Security.Cryptography@11.0.0.0, SharpGen.Runtime@2.0.0.0, Vortice.Mathematics@1.4.0.0, Vortice.DirectX@2.1.8.0, System.Runtime.InteropServices@11.0.0.0, YukkuriMovieMaker.Plugin@1.0.0.0, System.ComponentModel.Annotations@11.0.0.0, System.Linq@11.0.0.0, System.Memory@11.0.0.0
+rollback-anchor decode ArgumentException
+rollback-classic mode=FixedWidth wrap=FixedWidth width=366 適用済み x=0,32,64,0,32,64,96

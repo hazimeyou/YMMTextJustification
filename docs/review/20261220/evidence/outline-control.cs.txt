@@ -1,0 +1,32 @@
+
+ // Inline outline + text on the same command list, all at 28 px. Controls use only text.
+ foreach(var fontName in new[]{"Meiryo","Yu Gothic"}) {
+   using var fmt=factory.CreateTextFormat(fontName,FontWeight.Normal,FontStyle.Normal,FontStretch.Normal,28);
+   fmt.WordWrapping=WordWrapping.NoWrap;
+   using var white=dc.CreateSolidColorBrush(new Color4(1,1,1,1));
+   using var red=dc.CreateSolidColorBrush(new Color4(1,0,0,1));
+   using var gf=dc.Factory; using var renderer=new DecoratedTextRenderer(dc,gf,white,red,DecorationKind.Shadow,true,true);
+   using var label=factory.CreateTextLayout("夏空",fmt,520,180);
+   var settings=Settings();
+   using var proc=settings.CreateVideoEffect(new TestDevices(dc));
+   using var good=Input("晴\n朝",fontName,fontSize:28);
+   foreach(var count in new[]{120,350,500,750}) {
+     foreach(var mode in new[]{"plain","mixed","all-shadow"}) {
+       using var layout=factory.CreateTextLayout(new string('議',count),fmt,30000,200);
+       using var list=dc.CreateCommandList();
+       dc.Target=list; dc.BeginDraw();
+       if (mode!="plain") label.Draw(IntPtr.Zero,renderer,0,0);
+       if(mode=="all-shadow") layout.Draw(IntPtr.Zero,renderer,0,80); else dc.DrawTextLayout(new Vector2(0,80),layout,white);
+       dc.EndDraw().CheckError(); dc.Target=null; list.Close().CheckError();
+       proc.SetInput(good); proc.Update(description);
+       var lastGood=proc.Output;
+       proc.SetInput(list);
+       var outcome="success";
+       try { proc.Update(description); } catch(Exception ex) { outcome=ex.GetType().Name+$" 0x{ex.HResult:X8}"; }
+       var current=ReferenceEquals(lastGood,proc.Output)?"old":ReferenceEquals(list,proc.Output)?"input":"new";
+       var state=Status(settings);
+       proc.SetInput(good); proc.Update(description);
+       Console.WriteLine($"outline {fontName} {mode} {count}: {outcome}, state={state}, output={current}, retry={Status(settings)}");
+     }
+   }
+ }

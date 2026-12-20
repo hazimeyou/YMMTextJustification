@@ -1,0 +1,4 @@
+PASS version product=0.3.0 assembly=1.0.0.0 file=0.3.0.0 info=0.3.0+c1ba0e70a3af7fa54c4c001a13bc97cd4bbdbf20
+PASS product identity YMMTextJustification; no legacy product types or assembly references
+PASS release hooks=False friend=False injected-user-strings=False constructor-parameters=context,effect
+PASS release IL: bodies=551 instructions=11081 known-hook-references=0; MethodSpec target names are inspected, signatures are not

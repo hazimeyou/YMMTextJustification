@@ -1,0 +1,5 @@
+mode,status,output,originalDx,finalDx,finalDy
+longest,適用済み,new,96,0,0
+fixed,適用済み,new,96,0,0
+wrap-wide,適用済み,new,96,0,0
+wrap-narrow,未適用：行の並び順,input,96,96,0

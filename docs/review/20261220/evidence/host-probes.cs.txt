@@ -1,0 +1,106 @@
+
+ var stage=Environment.GetEnvironmentVariable("YMMTJ_PROBE_STAGE")!;
+ var path=evidenceDirectory!;
+ var type=typeof(TextJustificationEffect);
+ var api=type.BaseType!.Assembly.GetType("YukkuriMovieMaker.Json.Json")!;
+ var encoder=api.GetMethods().Single(m=>m.Name=="GetJsonText" && m.IsGenericMethodDefinition).MakeGenericMethod(type);
+ var decoder=api.GetMethods().Single(m=>m.Name=="LoadFromText" && m.IsGenericMethodDefinition).MakeGenericMethod(type);
+ string Encode(TextJustificationEffect p)=>(string)encoder.Invoke(null,[p,null])!;
+ TextJustificationEffect Decode(string json)=>(TextJustificationEffect)decoder.Invoke(null,[json])!;
+ var info=System.Diagnostics.FileVersionInfo.GetVersionInfo(type.Assembly.Location);
+ Console.WriteLine($"{stage} {info.ProductVersion} jitOptimizerDisabled={type.Assembly.GetCustomAttributes(typeof(System.Diagnostics.DebuggableAttribute),false).Cast<System.Diagnostics.DebuggableAttribute>().FirstOrDefault()?.IsJITOptimizerDisabled}");
+ Console.WriteLine(string.Join(", ",type.Assembly.GetReferencedAssemblies().Select(a=>a.Name+"@"+a.Version)));
+ void Sample(string key,string json) {
+   string phase="decode";
+   try {
+     var e=Decode(json);
+     phase="create";
+     using var p=e.CreateVideoEffect(new TestDevices(dc));
+     using var im=Input("雪：山\n春：新緑","Yu Gothic",fontSize:32);
+     p.SetInput(im);
+     phase="update";
+     p.Update(description);
+     Console.WriteLine($"{key} mode={e.Mode} wrap={e.WrapBasis} width={e.Width.GetFirstValue()} {Status(e)} x={string.Join(',',GlyphProbe.Read(p.Output).Select(g=>g.X))}");
+   } catch(Exception ex) { Console.WriteLine($"{key} {phase} {ex.GetBaseException().GetType().Name}"); }
+ }
+ if(stage=="v020") {
+   var legacy=Settings();
+   legacy.Width.SetFirstValue(366);
+   legacy.WrapBasis=WrapBasis.FixedWidth;
+   legacy.WrapWidth.SetFirstValue(480);
+   legacy.KeepPunctuation=true;
+   legacy.JustifyLast=false;
+   File.WriteAllText(Path.Combine(path,"legacy.json"),Encode(legacy));
+   Sample("old-save",Encode(legacy));
+   return;
+ }
+ if(stage=="rollback") {
+   foreach(var name in new[]{"anchor","classic"}) Sample("rollback-"+name, File.ReadAllText(Path.Combine(path,name+".json")));
+   return;
+ }
+ var old=File.ReadAllText(Path.Combine(path,"legacy.json"));
+ Sample("old-in-new",old);
+ var load=Decode(old);
+ var classic=Encode(load);
+ File.WriteAllText(Path.Combine(path,"classic.json"),classic);
+ var oldObj=System.Text.Json.Nodes.JsonNode.Parse(old)!.AsObject();
+ var newObj=System.Text.Json.Nodes.JsonNode.Parse(classic)!.AsObject();
+ Check(oldObj.All(k=>System.Text.Json.Nodes.JsonNode.DeepEquals(k.Value,newObj[k.Key])),"all legacy keys retained "+oldObj.Count);
+ var anchor=new TextJustificationEffect { Mode=(Mode)4 };
+ anchor.Width.SetFirstValue(320);
+ var special=Encode(anchor);
+ File.WriteAllText(Path.Combine(path,"anchor.json"),special);
+ Sample("new",special);
+ foreach(var (key,value) in new (string,string)[]{("Mode","999"),("Mode","-1"),("Mode","null"),("Mode","\"Future\""),("WrapBasis","999"),("Width","null"),("Width","{\"Values\":[]}"),("Marker","null"),("Occurrence","-1"),("BeforeMarker","\"Infinity\""),("LeftSpacing","999"),("Width","{\"Values\":[{\"Value\":\"NaN\"}]}")}) {
+   var node=System.Text.Json.Nodes.JsonNode.Parse(key is "Width" or "Mode" or "WrapBasis" ? Encode(Settings()) : special)!.AsObject();
+   node[key]=System.Text.Json.Nodes.JsonNode.Parse(value);
+   Sample(key+"="+value,node.ToJsonString());
+ }
+ foreach (var sample in new[]{"A。B","A。\uFE00B","木：水","雪国山川","春AéB","春Ae\u0301B"}) {
+   using var raw=Input(sample,"Yu Gothic",fontSize:32);
+   var e=Settings();
+   e.Width.SetFirstValue(320);
+   e.KeepPunctuation=true;
+   if(sample=="木：水") e=anchor;
+   if(sample.StartsWith("春") || sample=="雪国山川") {
+     e.Mode=Mode.Normal; e.WrapBasis=WrapBasis.FixedWidth;
+     e.WrapWidth.SetFirstValue(sample.StartsWith("春")?GlyphProbe.Read(raw)[^1].X+.5:66);
+   }
+   using var p=e.CreateVideoEffect(new TestDevices(dc));
+   using var q=Decode(Encode(e)).CreateVideoEffect(new TestDevices(dc));
+   p.SetInput(raw); p.Update(description);
+   q.SetInput(p.Output); q.Update(description);
+   string Points(ID2D1Image image)=>string.Join(' ',GlyphProbe.Read(image).Select(g=>$"({g.X:F2},{g.Y:F2})"));
+   Console.WriteLine($"{sample} before={Points(raw)} first={Points(p.Output)} second={Points(q.Output)}");
+ }
+ // Track red pixels in disjoint horizontal bands around each i. No reference renderer.
+ foreach(int size in new[]{24,32,40}) {
+   using var fmt=factory.CreateTextFormat("Arial",FontWeight.Normal,FontStyle.Normal,FontStretch.Normal,size);
+   using var layout=factory.CreateTextLayout("iii",fmt,600,200);
+   using var gf=dc.Factory;
+   using var fg=dc.CreateSolidColorBrush(new Color4(1,1,1,1));
+   using var red=dc.CreateSolidColorBrush(new Color4(1,0,0,1));
+   layout.SetDrawingEffect(red,new TextRange(1,1));
+   using var list=dc.CreateCommandList();
+   dc.Target=list;
+   dc.BeginDraw();
+   using(var renderer=new DecoratedTextRenderer(dc,gf,fg,red,DecorationKind.Shadow,true,true))layout.Draw(IntPtr.Zero,renderer,20,20);
+   dc.EndDraw().CheckError(); dc.Target=null; list.Close().CheckError();
+   var effect=Settings();
+   effect.MaxSpacing.SetFirstValue(50);
+   using var p=effect.CreateVideoEffect(new TestDevices(dc));
+   p.SetInput(list); p.Update(description);
+   var bytes=Pixels(p.Output);
+   var cols=GlyphProbe.Read(p.Output).Select(g=>g.X).ToArray();
+   var bands=cols.Select(x=>Enumerable.Range((int)x,20).Sum(i=>Enumerable.Range(0,120).Count(y=>{int off=(y*640+i)*4;return bytes[off+2]>bytes[off+1];})));
+   Console.WriteLine($"Arial size={size} {Status(effect)} advance={GlyphProbe.Read(list)[0].Advance:F3} X={string.Join(',',cols)} redPixels={string.Join(',',bands)}");
+ }
+ foreach(var free in new[]{false,true}) {
+   using var raw=Input("風と水\n山川草木","Yu Gothic",metadataFree:free,fontSize:32);
+   var e=Settings(); using var p=e.CreateVideoEffect(new TestDevices(dc)); p.SetInput(raw);
+   for(int i=0;i<20;i++) p.Update(description);
+   long initial=GC.GetAllocatedBytesForCurrentThread(); int gc=GC.CollectionCount(2);
+   for(int i=0;i<240;i++) p.Update(description);
+   long allocated=GC.GetAllocatedBytesForCurrentThread()-initial;
+   Console.WriteLine($"descriptionAbsent={free} {Status(e)} allocatedB/update={allocated/240} Gen2/240={GC.CollectionCount(2)-gc}");
+ }

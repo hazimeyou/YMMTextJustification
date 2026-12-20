@@ -1,0 +1,549 @@
+PASS marker and decoration match DirectWrite spacing Round
+PASS marker and decoration match DirectWrite spacing RoundThin
+PASS marker and decoration match DirectWrite spacing Square
+PASS marker and decoration match DirectWrite spacing SquareThin
+PASS marker and decoration match DirectWrite spacing Shadow
+PASS marker and decoration match DirectWrite spacing ShadowThin
+OBS full-em anchor fixture font=Meiryo
+OBS punctuation requested=Meiryo original X=0,24,48,72,96,120,144 output X=128,152,176,200,224,248,272
+PASS punctuation preserves every original relative position for Meiryo
+OBS punctuation requested=Arial original X=0,19.582031,35.51953,55.101562,79.10156,94.94531,110.88281 output X=144.89844,164.48047,180.41797,200,224,239.84375,255.78125
+PASS punctuation preserves every original relative position for Arial
+PASS marker ： 25% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker ： 50% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker ： 75% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker : 25% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker : 50% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker : 75% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker = 25% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker = 50% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker = 75% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker | 25% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker | 50% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker | 75% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker / 25% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker / 50% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker / 75% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker → 25% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker → 50% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker → 75% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker © 25% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker © 50% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker © 75% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker 発 25% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker 発 50% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker 発 75% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker X 25% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker X 50% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker X 75% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker 4 25% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker 4 50% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker 4 75% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker ★ 25% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker ★ 50% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker ★ 75% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker ※ 25% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker ※ 50% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker ※ 75% 16px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker ： 25% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker ： 50% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker ： 75% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker : 25% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker : 50% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker : 75% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker = 25% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker = 50% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker = 75% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker | 25% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker | 50% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker | 75% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker / 25% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker / 50% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker / 75% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker → 25% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker → 50% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker → 75% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker © 25% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker © 50% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker © 75% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker 発 25% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker 発 50% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker 発 75% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker X 25% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker X 50% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker X 75% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker 4 25% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker 4 50% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker 4 75% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker ★ 25% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker ★ 50% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker ★ 75% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker ※ 25% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker ※ 50% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker ※ 75% 28px free=False maxError=0.000000px, IDs and missing row preserved
+PASS marker ： 25% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker ： 50% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker ： 75% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker : 25% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker : 50% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker : 75% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker = 25% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker = 50% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker = 75% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker | 25% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker | 50% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker | 75% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker / 25% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker / 50% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker / 75% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker → 25% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker → 50% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker → 75% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker © 25% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker © 50% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker © 75% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker 発 25% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker 発 50% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker 発 75% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker X 25% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker X 50% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker X 75% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker 4 25% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker 4 50% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker 4 75% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker ★ 25% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker ★ 50% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker ★ 75% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker ※ 25% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker ※ 50% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker ※ 75% 16px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker ： 25% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker ： 50% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker ： 75% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker : 25% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker : 50% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker : 75% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker = 25% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker = 50% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker = 75% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker | 25% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker | 50% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker | 75% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker / 25% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker / 50% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker / 75% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker → 25% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker → 50% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker → 75% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker © 25% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker © 50% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker © 75% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker 発 25% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker 発 50% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker 発 75% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker X 25% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker X 50% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker X 75% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker 4 25% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker 4 50% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker 4 75% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker ★ 25% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker ★ 50% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker ★ 75% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker ※ 25% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker ※ 50% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS marker ※ 75% 28px free=True maxError=0.000000px, IDs and missing row preserved
+PASS mixed size markers at 200.000000/200.000000px, advances unchanged
+PASS independent sides Natural/Natural
+PASS independent sides Natural/Justify
+PASS independent sides Justify/Natural
+PASS independent sides Justify/Justify
+PASS spacing caps and separate margins
+PASS punctuation blocks both internal gaps
+PASS 30px region clamps once to 120px without compression or overlap
+PASS missing marker placement Preserve
+PASS missing marker placement Left
+PASS missing marker placement Center
+PASS missing marker placement Right
+PASS missing marker placement Justify
+PASS invalid marker length 0 preserves natural row
+PASS invalid marker length 2 preserves natural row
+PASS invalid marker length 100001 preserves natural row
+PASS occurrence 1
+PASS occurrence 0
+PASS occurrence 2
+PASS occurrence 3
+PASS blank and trailing rows, number OR prefix and last display row
+PASS number and text conditions have independent placements
+PASS exception range overrides last-row switch and marker
+PASS marker at wrap end, missing continuation, exception inherited by next segment
+PASS marker starts continuation and numbers refer to pre-wrap rows
+PASS nonmonotonic baseline with only final row wrapping passes through Anchor
+PASS nonmonotonic baseline with only final row wrapping passes through LongestLine
+PASS disjoint branches on a repeated baseline without wrapping pass through Anchor
+PASS disjoint branches on a repeated baseline without wrapping pass through FixedWidth
+PASS contains exception survives insert/delete
+PASS contains exception survives insert/delete
+PASS contains exception survives insert/delete
+PASS single-item measurements preserves all 117 glyphs, baselines and advances: 適用済み：字形ベース
+PASS measurements separator X(px) 168.000000, 168.000000, 168.000000, 168.000000, 168.000000, 168.000000, 168.000000, 168.000000
+PASS all eight labels start at the same left edge
+PASS natural values, no overlapping advances
+PASS copyright excluded
+PASS copyright justified
+PASS numbered headings and copyright restored together
+PASS v0.2.0 passes the entire metadata-free item through by default
+PASS Arial metadata-free symbols match DirectWrite clusters: AB/A©B, 適用済み：字形ベース
+PASS Arial metadata-free symbols match DirectWrite clusters: © 2026 テスト, 適用済み：字形ベース
+PASS Arial metadata-free symbols match DirectWrite clusters: Copyright © 2026, 適用済み：字形ベース
+PASS Arial metadata-free symbols match DirectWrite clusters: © ® ™, 適用済み：字形ベース
+PASS Arial metadata-free symbols match DirectWrite clusters: A©B, 適用済み：字形ベース
+PASS Arial metadata-free symbols match DirectWrite clusters: 天気：くもり, 適用済み：字形ベース
+PASS Arial metadata-free symbols match DirectWrite clusters: 観測所：<synthetic-mail>, 適用済み：字形ベース
+PASS Arial metadata-free symbols match DirectWrite clusters: YMM4 v4.58.0.0 Lite, 適用済み：字形ベース
+PASS Arial metadata-free symbols match DirectWrite clusters: 12:30:45, 適用済み：字形ベース
+PASS Arial metadata-free symbols match DirectWrite clusters: A：B：C, 適用済み：字形ベース
+PASS Arial metadata-free symbols match DirectWrite clusters: 日本語→English, 適用済み：字形ベース
+PASS Arial metadata-free symbols match DirectWrite clusters: ± × ÷ ≠, 適用済み：字形ベース
+PASS Arial metadata-free symbols match DirectWrite clusters: Sensor Status, 適用済み：字形ベース
+PASS Arial metadata-free symbols match DirectWrite clusters: ： : ； ;, 適用済み：字形ベース
+PASS Arial metadata-free symbols match DirectWrite clusters: → ← ↑ ↓, 適用済み：字形ベース
+PASS Arial metadata-free symbols match DirectWrite clusters: 【】（）「」, 適用済み：字形ベース
+PASS Arial outlined © preserves original and reflows
+PASS Times New Roman metadata-free symbols match DirectWrite clusters: AB/A©B, 適用済み：字形ベース
+PASS Times New Roman metadata-free symbols match DirectWrite clusters: © 2026 テスト, 適用済み：字形ベース
+PASS Times New Roman metadata-free symbols match DirectWrite clusters: Copyright © 2026, 適用済み：字形ベース
+PASS Times New Roman metadata-free symbols match DirectWrite clusters: © ® ™, 適用済み：字形ベース
+PASS Times New Roman metadata-free symbols match DirectWrite clusters: A©B, 適用済み：字形ベース
+PASS Times New Roman metadata-free symbols match DirectWrite clusters: 天気：くもり, 適用済み：字形ベース
+PASS Times New Roman metadata-free symbols match DirectWrite clusters: 観測所：<synthetic-mail>, 適用済み：字形ベース
+PASS Times New Roman metadata-free symbols match DirectWrite clusters: YMM4 v4.58.0.0 Lite, 適用済み：字形ベース
+PASS Times New Roman metadata-free symbols match DirectWrite clusters: 12:30:45, 適用済み：字形ベース
+PASS Times New Roman metadata-free symbols match DirectWrite clusters: A：B：C, 適用済み：字形ベース
+PASS Times New Roman metadata-free symbols match DirectWrite clusters: 日本語→English, 適用済み：字形ベース
+PASS Times New Roman metadata-free symbols match DirectWrite clusters: ± × ÷ ≠, 適用済み：字形ベース
+PASS Times New Roman metadata-free symbols match DirectWrite clusters: Sensor Status, 適用済み：字形ベース
+PASS Times New Roman metadata-free symbols match DirectWrite clusters: ： : ； ;, 適用済み：字形ベース
+PASS Times New Roman metadata-free symbols match DirectWrite clusters: → ← ↑ ↓, 適用済み：字形ベース
+PASS Times New Roman metadata-free symbols match DirectWrite clusters: 【】（）「」, 適用済み：字形ベース
+PASS Times New Roman outlined © preserves original and reflows
+PASS Meiryo metadata-free symbols match DirectWrite clusters: AB/A©B, 適用済み：字形ベース
+PASS Meiryo metadata-free symbols match DirectWrite clusters: © 2026 テスト, 適用済み：字形ベース
+PASS Meiryo metadata-free symbols match DirectWrite clusters: Copyright © 2026, 適用済み：字形ベース
+PASS Meiryo metadata-free symbols match DirectWrite clusters: © ® ™, 適用済み：字形ベース
+PASS Meiryo metadata-free symbols match DirectWrite clusters: A©B, 適用済み：字形ベース
+PASS Meiryo metadata-free symbols match DirectWrite clusters: 天気：くもり, 適用済み：字形ベース
+PASS Meiryo metadata-free symbols match DirectWrite clusters: 観測所：<synthetic-mail>, 適用済み：字形ベース
+PASS Meiryo metadata-free symbols match DirectWrite clusters: YMM4 v4.58.0.0 Lite, 適用済み：字形ベース
+PASS Meiryo metadata-free symbols match DirectWrite clusters: 12:30:45, 適用済み：字形ベース
+PASS Meiryo metadata-free symbols match DirectWrite clusters: A：B：C, 適用済み：字形ベース
+PASS Meiryo metadata-free symbols match DirectWrite clusters: 日本語→English, 適用済み：字形ベース
+PASS Meiryo metadata-free symbols match DirectWrite clusters: ± × ÷ ≠, 適用済み：字形ベース
+PASS Meiryo metadata-free symbols match DirectWrite clusters: Sensor Status, 適用済み：字形ベース
+PASS Meiryo metadata-free symbols match DirectWrite clusters: ： : ； ;, 適用済み：字形ベース
+PASS Meiryo metadata-free symbols match DirectWrite clusters: → ← ↑ ↓, 適用済み：字形ベース
+PASS Meiryo metadata-free symbols match DirectWrite clusters: 【】（）「」, 適用済み：字形ベース
+PASS Meiryo outlined © preserves original and reflows
+PASS Yu Gothic metadata-free symbols match DirectWrite clusters: AB/A©B, 適用済み：字形ベース
+PASS Yu Gothic metadata-free symbols match DirectWrite clusters: © 2026 テスト, 適用済み：字形ベース
+PASS Yu Gothic metadata-free symbols match DirectWrite clusters: Copyright © 2026, 適用済み：字形ベース
+PASS Yu Gothic metadata-free symbols match DirectWrite clusters: © ® ™, 適用済み：字形ベース
+PASS Yu Gothic metadata-free symbols match DirectWrite clusters: A©B, 適用済み：字形ベース
+PASS Yu Gothic metadata-free symbols match DirectWrite clusters: 天気：くもり, 適用済み：字形ベース
+PASS Yu Gothic metadata-free symbols match DirectWrite clusters: 観測所：<synthetic-mail>, 適用済み：字形ベース
+PASS Yu Gothic metadata-free symbols match DirectWrite clusters: YMM4 v4.58.0.0 Lite, 適用済み：字形ベース
+PASS Yu Gothic metadata-free symbols match DirectWrite clusters: 12:30:45, 適用済み：字形ベース
+PASS Yu Gothic metadata-free symbols match DirectWrite clusters: A：B：C, 適用済み：字形ベース
+PASS Yu Gothic metadata-free symbols match DirectWrite clusters: 日本語→English, 適用済み：字形ベース
+PASS Yu Gothic metadata-free symbols match DirectWrite clusters: ± × ÷ ≠, 適用済み：字形ベース
+PASS Yu Gothic metadata-free symbols match DirectWrite clusters: Sensor Status, 適用済み：字形ベース
+PASS Yu Gothic metadata-free symbols match DirectWrite clusters: ： : ； ;, 適用済み：字形ベース
+PASS Yu Gothic metadata-free symbols match DirectWrite clusters: → ← ↑ ↓, 適用済み：字形ベース
+PASS Yu Gothic metadata-free symbols match DirectWrite clusters: 【】（）「」, 適用済み：字形ベース
+PASS Yu Gothic outlined © preserves original and reflows
+PASS Noto Sans JP metadata-free symbols match DirectWrite clusters: AB/A©B, 適用済み：字形ベース
+PASS Noto Sans JP metadata-free symbols match DirectWrite clusters: © 2026 テスト, 適用済み：字形ベース
+PASS Noto Sans JP metadata-free symbols match DirectWrite clusters: Copyright © 2026, 適用済み：字形ベース
+PASS Noto Sans JP metadata-free symbols match DirectWrite clusters: © ® ™, 適用済み：字形ベース
+PASS Noto Sans JP metadata-free symbols match DirectWrite clusters: A©B, 適用済み：字形ベース
+PASS Noto Sans JP metadata-free symbols match DirectWrite clusters: 天気：くもり, 適用済み：字形ベース
+PASS Noto Sans JP metadata-free symbols match DirectWrite clusters: 観測所：<synthetic-mail>, 適用済み：字形ベース
+PASS Noto Sans JP metadata-free symbols match DirectWrite clusters: YMM4 v4.58.0.0 Lite, 適用済み：字形ベース
+PASS Noto Sans JP metadata-free symbols match DirectWrite clusters: 12:30:45, 適用済み：字形ベース
+PASS Noto Sans JP metadata-free symbols match DirectWrite clusters: A：B：C, 適用済み：字形ベース
+PASS Noto Sans JP metadata-free symbols match DirectWrite clusters: 日本語→English, 適用済み：字形ベース
+PASS Noto Sans JP metadata-free symbols match DirectWrite clusters: ± × ÷ ≠, 適用済み：字形ベース
+PASS Noto Sans JP metadata-free symbols match DirectWrite clusters: Sensor Status, 適用済み：字形ベース
+PASS Noto Sans JP metadata-free symbols match DirectWrite clusters: ： : ； ;, 適用済み：字形ベース
+PASS Noto Sans JP metadata-free symbols match DirectWrite clusters: → ← ↑ ↓, 適用済み：字形ベース
+PASS Noto Sans JP metadata-free symbols match DirectWrite clusters: 【】（）「」, 適用済み：字形ベース
+PASS Noto Sans JP outlined © preserves original and reflows
+PASS Noto Serif JP metadata-free symbols match DirectWrite clusters: AB/A©B, 適用済み：字形ベース
+PASS Noto Serif JP metadata-free symbols match DirectWrite clusters: © 2026 テスト, 適用済み：字形ベース
+PASS Noto Serif JP metadata-free symbols match DirectWrite clusters: Copyright © 2026, 適用済み：字形ベース
+PASS Noto Serif JP metadata-free symbols match DirectWrite clusters: © ® ™, 適用済み：字形ベース
+PASS Noto Serif JP metadata-free symbols match DirectWrite clusters: A©B, 適用済み：字形ベース
+PASS Noto Serif JP metadata-free symbols match DirectWrite clusters: 天気：くもり, 適用済み：字形ベース
+PASS Noto Serif JP metadata-free symbols match DirectWrite clusters: 観測所：<synthetic-mail>, 適用済み：字形ベース
+PASS Noto Serif JP metadata-free symbols match DirectWrite clusters: YMM4 v4.58.0.0 Lite, 適用済み：字形ベース
+PASS Noto Serif JP metadata-free symbols match DirectWrite clusters: 12:30:45, 適用済み：字形ベース
+PASS Noto Serif JP metadata-free symbols match DirectWrite clusters: A：B：C, 適用済み：字形ベース
+PASS Noto Serif JP metadata-free symbols match DirectWrite clusters: 日本語→English, 適用済み：字形ベース
+PASS Noto Serif JP metadata-free symbols match DirectWrite clusters: ± × ÷ ≠, 適用済み：字形ベース
+PASS Noto Serif JP metadata-free symbols match DirectWrite clusters: Sensor Status, 適用済み：字形ベース
+PASS Noto Serif JP metadata-free symbols match DirectWrite clusters: ： : ； ;, 適用済み：字形ベース
+PASS Noto Serif JP metadata-free symbols match DirectWrite clusters: → ← ↑ ↓, 適用済み：字形ベース
+PASS Noto Serif JP metadata-free symbols match DirectWrite clusters: 【】（）「」, 適用済み：字形ベース
+PASS Noto Serif JP outlined © preserves original and reflows
+PASS Arial 日本語→English uses 2 actual font faces without missing glyphs
+PASS metadata-free unknown clusters pass through with symbols enabled: AéB
+PASS metadata keeps inner grapheme together: AéB
+PASS metadata-free unknown clusters pass through with symbols enabled: A😀B
+PASS metadata keeps inner grapheme together: A😀B
+PASS metadata-free unknown clusters pass through with symbols enabled: A𠮷B
+PASS metadata keeps inner grapheme together: A𠮷B
+PASS metadata-free unknown clusters pass through with symbols enabled: A👩‍💻B
+PASS metadata keeps inner grapheme together: A👩‍💻B
+PASS fixed-width wrapping preserves glyphs and moves the existing second line, metadataFree=False: 適用済み, relative pixel difference 0.0902
+PASS wrapping precedes justification, metadataFree=False: 適用済み, relative pixel difference 0.0899
+PASS fixed-width wrapping preserves glyphs and moves the existing second line, metadataFree=True: 適用済み：字形ベース, relative pixel difference 0.0902
+PASS wrapping precedes justification, metadataFree=True: 適用済み：字形ベース, relative pixel difference 0.0899
+PASS line-start kinsoku keeps the comma with the previous glyph: 適用済み：字形ベース, relative pixel difference 0.0747
+PASS hanging punctuation stays at the end of the first line: 適用済み：字形ベース, relative pixel difference 0.0000
+PASS wrapping relocates both foreground and Round decoration: 適用済み：字形ベース, relative pixel difference 0.0412
+PASS wrapping relocates both foreground and Shadow decoration: 適用済み：字形ベース, relative pixel difference 0.0621
+PASS pixels equal independent DirectWrite character-spacing reference
+PASS glyph input accepted ABCDE/AB
+PASS font size and line height unchanged
+PASS fixed width 400 without glyph scaling
+PASS glyph input accepted 今日は晴れです/海。
+PASS font size and line height unchanged
+PASS glyph input accepted éAB/が空
+PASS font size and line height unchanged
+PASS glyph input accepted AB
+/
+/CD
+PASS font size and line height unchanged
+PASS glyph input accepted A
+PASS font size and line height unchanged
+PASS glyph input accepted
+PASS font size and line height unchanged
+PASS borrowed context target/transform/AA restored
+PASS context tags restored
+PASS invalid width retains previous output
+PASS redraw after failure
+PASS normal mode is identity pass-through
+PASS longest line uses measured advances
+PASS first line mode
+PASS zero spacing limit preserves original bounds
+PASS double disposal keeps borrowed input alive
+PASS disposed update rejected
+OBS decorated input Round layers=False status=適用済み：字形ベース
+PASS decorated zero-spacing pixels unchanged Round layers=False
+PASS outline/shadow stays with independently spaced glyphs Round layers=False
+OBS decorated input Round layers=True status=適用済み：字形ベース
+PASS decorated zero-spacing pixels unchanged Round layers=True
+PASS outline/shadow stays with independently spaced glyphs Round layers=True
+OBS decorated input RoundThin layers=False status=適用済み：字形ベース
+PASS decorated zero-spacing pixels unchanged RoundThin layers=False
+PASS outline/shadow stays with independently spaced glyphs RoundThin layers=False
+OBS decorated input RoundThin layers=True status=適用済み：字形ベース
+PASS decorated zero-spacing pixels unchanged RoundThin layers=True
+PASS outline/shadow stays with independently spaced glyphs RoundThin layers=True
+OBS decorated input Square layers=False status=適用済み：字形ベース
+PASS decorated zero-spacing pixels unchanged Square layers=False
+PASS outline/shadow stays with independently spaced glyphs Square layers=False
+OBS decorated input Square layers=True status=適用済み：字形ベース
+PASS decorated zero-spacing pixels unchanged Square layers=True
+PASS outline/shadow stays with independently spaced glyphs Square layers=True
+OBS decorated input SquareThin layers=False status=適用済み：字形ベース
+PASS decorated zero-spacing pixels unchanged SquareThin layers=False
+PASS outline/shadow stays with independently spaced glyphs SquareThin layers=False
+OBS decorated input SquareThin layers=True status=適用済み：字形ベース
+PASS decorated zero-spacing pixels unchanged SquareThin layers=True
+PASS outline/shadow stays with independently spaced glyphs SquareThin layers=True
+OBS decorated input Shadow layers=False status=適用済み：字形ベース
+PASS decorated zero-spacing pixels unchanged Shadow layers=False
+PASS outline/shadow stays with independently spaced glyphs Shadow layers=False
+OBS decorated input Shadow layers=True status=適用済み：字形ベース
+PASS decorated zero-spacing pixels unchanged Shadow layers=True
+PASS outline/shadow stays with independently spaced glyphs Shadow layers=True
+OBS decorated input ShadowThin layers=False status=適用済み：字形ベース
+PASS decorated zero-spacing pixels unchanged ShadowThin layers=False
+PASS outline/shadow stays with independently spaced glyphs ShadowThin layers=False
+OBS decorated input ShadowThin layers=True status=適用済み：字形ベース
+PASS decorated zero-spacing pixels unchanged ShadowThin layers=True
+PASS outline/shadow stays with independently spaced glyphs ShadowThin layers=True
+PASS decorated row anchor matches independent aligned layout Center LongestLine Round
+PASS decorated row anchor matches independent aligned layout Center LongestLine Shadow
+PASS decorated row anchor matches independent aligned layout Center FixedWidth Round
+PASS decorated row anchor matches independent aligned layout Center FixedWidth Shadow
+PASS decorated row anchor matches independent aligned layout Trailing LongestLine Round
+PASS decorated row anchor matches independent aligned layout Trailing LongestLine Shadow
+PASS decorated row anchor matches independent aligned layout Trailing FixedWidth Round
+PASS decorated row anchor matches independent aligned layout Trailing FixedWidth Shadow
+OBS reported Noto 70.8px Leading LongestLine maxChannelDifference=0 status=適用済み：字形ベース
+PASS reported title aligned with outline and punctuation Leading LongestLine
+OBS reported Noto 70.8px Leading FixedWidth maxChannelDifference=0 status=適用済み：字形ベース
+PASS reported title aligned with outline and punctuation Leading FixedWidth
+OBS reported Noto 70.8px Center LongestLine maxChannelDifference=0 status=適用済み：字形ベース
+PASS reported title aligned with outline and punctuation Center LongestLine
+OBS reported Noto 70.8px Center FixedWidth maxChannelDifference=0 status=適用済み：字形ベース
+PASS reported title aligned with outline and punctuation Center FixedWidth
+OBS reported Noto 70.8px Trailing LongestLine maxChannelDifference=0 status=適用済み：字形ベース
+PASS reported title aligned with outline and punctuation Trailing LongestLine
+OBS reported Noto 70.8px Trailing FixedWidth maxChannelDifference=0 status=適用済み：字形ベース
+PASS reported title aligned with outline and punctuation Trailing FixedWidth
+PASS Japanese/ligature decoration pixel identity Meiryo Round
+PASS Japanese/ligature decorated punctuation reflow Meiryo Round
+PASS Japanese/ligature decoration pixel identity Meiryo RoundThin
+PASS Japanese/ligature decorated punctuation reflow Meiryo RoundThin
+PASS Japanese/ligature decoration pixel identity Meiryo Square
+PASS Japanese/ligature decorated punctuation reflow Meiryo Square
+PASS Japanese/ligature decoration pixel identity Meiryo SquareThin
+PASS Japanese/ligature decorated punctuation reflow Meiryo SquareThin
+PASS Japanese/ligature decoration pixel identity Meiryo Shadow
+PASS Japanese/ligature decorated punctuation reflow Meiryo Shadow
+PASS Japanese/ligature decoration pixel identity Meiryo ShadowThin
+PASS Japanese/ligature decorated punctuation reflow Meiryo ShadowThin
+PASS Japanese/ligature decoration pixel identity Noto Sans JP Round
+PASS Japanese/ligature decorated punctuation reflow Noto Sans JP Round
+PASS Japanese/ligature decoration pixel identity Noto Sans JP RoundThin
+PASS Japanese/ligature decorated punctuation reflow Noto Sans JP RoundThin
+PASS Japanese/ligature decoration pixel identity Noto Sans JP Square
+PASS Japanese/ligature decorated punctuation reflow Noto Sans JP Square
+PASS Japanese/ligature decoration pixel identity Noto Sans JP SquareThin
+PASS Japanese/ligature decorated punctuation reflow Noto Sans JP SquareThin
+PASS Japanese/ligature decoration pixel identity Noto Sans JP Shadow
+PASS Japanese/ligature decorated punctuation reflow Noto Sans JP Shadow
+PASS Japanese/ligature decoration pixel identity Noto Sans JP ShadowThin
+PASS Japanese/ligature decorated punctuation reflow Noto Sans JP ShadowThin
+PASS Japanese/ligature decoration pixel identity Noto Serif JP Round
+PASS Japanese/ligature decorated punctuation reflow Noto Serif JP Round
+PASS Japanese/ligature decoration pixel identity Noto Serif JP RoundThin
+PASS Japanese/ligature decorated punctuation reflow Noto Serif JP RoundThin
+PASS Japanese/ligature decoration pixel identity Noto Serif JP Square
+PASS Japanese/ligature decorated punctuation reflow Noto Serif JP Square
+PASS Japanese/ligature decoration pixel identity Noto Serif JP SquareThin
+PASS Japanese/ligature decorated punctuation reflow Noto Serif JP SquareThin
+PASS Japanese/ligature decoration pixel identity Noto Serif JP Shadow
+PASS Japanese/ligature decorated punctuation reflow Noto Serif JP Shadow
+PASS Japanese/ligature decoration pixel identity Noto Serif JP ShadowThin
+PASS Japanese/ligature decorated punctuation reflow Noto Serif JP ShadowThin
+PASS scaled decorated input preserves zero-spacing pixels Round
+PASS scaled decoration follows reflow Round
+PASS scaled outline/shadow pixels match independent spacing reference Round
+PASS 100 decorated redraws keep borrowed context usable Round
+PASS scaled decorated input preserves zero-spacing pixels SquareThin
+PASS scaled decoration follows reflow SquareThin
+PASS scaled outline/shadow pixels match independent spacing reference SquareThin
+PASS 100 decorated redraws keep borrowed context usable SquareThin
+PASS scaled decorated input preserves zero-spacing pixels Shadow
+PASS scaled decoration follows reflow Shadow
+PASS scaled outline/shadow pixels match independent spacing reference Shadow
+PASS 100 decorated redraws keep borrowed context usable Shadow
+PASS equidistant identical glyph paths are not assigned to the wrong character
+PASS mixed font and color runs reflow
+PASS unsupported underline keeps complete input
+PASS punctuation spacing option renders
+PASS nested glyph command list is reflowed
+PASS native-format nested glyphs without text metadata reflow, size unchanged
+PASS native-format nested glyphs without text metadata reflow, size unchanged
+PASS native-format nested glyphs without text metadata reflow, size unchanged
+PASS reported Meiryo 34px plain text: composed lists, no text metadata, transparent bounds, longest-line spacing; status=適用済み：字形ベース
+PASS flattened translated native-format image has identical pixels at zero spacing
+PASS nested scale and draw state preserved at zero spacing
+PASS fixed width accounts for nested scale
+OBS exact reported Meiryo filename text status=適用済み：字形ベース
+PASS reported Meiryo 34px filename text without metadata
+PASS metadata-free Latin ligatures preserve original pixels at zero spacing: Meiryo
+PASS metadata-free ligatures match native cluster metadata without splitting: Meiryo
+PASS metadata-free Latin ligatures preserve original pixels at zero spacing: Meiryo
+PASS metadata-free ligatures match native cluster metadata without splitting: Meiryo
+PASS metadata-free Latin ligatures preserve original pixels at zero spacing: Yu Gothic
+PASS metadata-free ligatures match native cluster metadata without splitting: Yu Gothic
+PASS metadata-free Latin ligatures preserve original pixels at zero spacing: Yu Gothic
+PASS metadata-free ligatures match native cluster metadata without splitting: Yu Gothic
+PASS metadata-free Latin ligatures preserve original pixels at zero spacing: Noto Sans JP
+PASS metadata-free ligatures match native cluster metadata without splitting: Noto Sans JP
+PASS metadata-free Latin ligatures preserve original pixels at zero spacing: Noto Sans JP
+PASS metadata-free ligatures match native cluster metadata without splitting: Noto Sans JP
+PASS metadata-free Latin ligatures preserve original pixels at zero spacing: Noto Serif JP
+PASS metadata-free ligatures match native cluster metadata without splitting: Noto Serif JP
+PASS metadata-free Latin ligatures preserve original pixels at zero spacing: Noto Serif JP
+PASS metadata-free ligatures match native cluster metadata without splitting: Noto Serif JP
+PASS metadata-free Latin ligatures preserve original pixels at zero spacing: Arial
+PASS metadata-free ligatures match native cluster metadata without splitting: Arial
+PASS metadata-free Latin ligatures preserve original pixels at zero spacing: Arial
+PASS metadata-free ligatures match native cluster metadata without splitting: Arial
+PASS metadata-free Latin ligatures preserve original pixels at zero spacing: Times New Roman
+PASS metadata-free ligatures match native cluster metadata without splitting: Times New Roman
+PASS metadata-free Latin ligatures preserve original pixels at zero spacing: Times New Roman
+PASS metadata-free ligatures match native cluster metadata without splitting: Times New Roman
+OBS reported text font=Noto Sans JP status=適用済み：字形ベース
+PASS metadata-free reported Japanese text Noto Sans JP
+OBS reported text font=Noto Serif JP status=適用済み：字形ベース
+PASS metadata-free reported Japanese text Noto Serif JP
+OBS reported text font=Meiryo status=適用済み：字形ベース
+PASS metadata-free reported Japanese text Meiryo
+OBS reported text font=Yu Gothic status=適用済み：字形ベース
+PASS metadata-free reported Japanese text Yu Gothic
+PASS Noto Sans JP U+FF5E preserves glyphs at zero spacing: 適用済み：字形ベース
+PASS Noto Sans JP U+FF5E matches text metadata after reflow: 適用済み：字形ベース
+PASS Noto Sans JP U+301C preserves glyphs at zero spacing: 適用済み：字形ベース
+PASS Noto Sans JP U+301C matches text metadata after reflow: 適用済み：字形ベース
+PASS DotGothic16 U+FF5E preserves glyphs at zero spacing: 適用済み：字形ベース
+PASS DotGothic16 U+FF5E matches text metadata after reflow: 適用済み：字形ベース
+PASS DotGothic16 U+301C preserves glyphs at zero spacing: 適用済み：字形ベース
+PASS DotGothic16 U+301C matches text metadata after reflow: 適用済み：字形ベース
+PASS RocknRoll One U+FF5E preserves glyphs at zero spacing: 適用済み：字形ベース
+PASS RocknRoll One U+FF5E matches text metadata after reflow: 適用済み：字形ベース
+PASS RocknRoll One U+301C preserves glyphs at zero spacing: 適用済み：字形ベース
+PASS RocknRoll One U+301C matches text metadata after reflow: 適用済み：字形ベース
+PASS unknown metadata-free glyphs are not split or guessed
+PASS unknown metadata-free glyphs are not split or guessed
+PASS explicit nonempty crop keeps original input
+PASS empty clipped source never reveals hidden glyphs
+PASS deep nested images stop at bounded traversal
+PASS preserve clipped or erased pixels: mixed-zero-crop
+PASS empty cropped glyphs are excluded from layout while visible siblings reflow
+PASS preserve clipped or erased pixels: parent-transparent-bounds
+PASS preserve clipped or erased pixels: direct-parent
+PASS preserve clipped or erased pixels: clear-only-sibling
+PASS preserve clipped or erased pixels: multiple-visible-images
+PASS preserve clipped or erased pixels: copy-erase
+PASS native null image rectangles preserve multiple visible branches and parent transparent bounds
+PASS multiple visible branches reflow instead of unsupported nested composition
+PASS font change preserves each font's original size Yu Gothic
+PASS font change preserves each font's original size Arial
+PASS font change preserves each font's original size MS Mincho
+PASS same processor preserves newly selected font at zero spacing: Arial Normal Normal
+PASS same processor reflows new font without replacing its face or size: Arial Normal Normal
+PASS same processor preserves newly selected font at zero spacing: Arial Bold Normal
+PASS same processor reflows new font without replacing its face or size: Arial Bold Normal
+PASS same processor preserves newly selected font at zero spacing: Arial Normal Italic
+PASS same processor reflows new font without replacing its face or size: Arial Normal Italic
+PASS same processor preserves newly selected font at zero spacing: Yu Gothic Medium Normal
+PASS same processor reflows new font without replacing its face or size: Yu Gothic Medium Normal
+PASS native command ABI preserves unsupported input: line
+PASS native command ABI preserves unsupported input: rectangle
+PASS native command ABI preserves unsupported input: geometry
+PASS native command ABI preserves unsupported input: filled-geometry
+PASS native command ABI preserves unsupported input: clip
+PASS public SDK synthetic JSON effect roundtrip
+PASS SDK JSON restored effect produces identical rendered pixels
+PASS restored marker animation frame 0 X=140.000000
+PASS restored marker animation frame 90 X=308.000000
+PASS animated marker moves after SDK JSON restore
+PASS restored Animation changes rendered width at frame 0
+PASS restored Animation changes rendered width at frame 90
+PASS Animation evaluated frame affects actual glyph placement
+PASS 100 updates keep context usable
+OBS real EndDraw cross-resource-domain HRESULT=0x88990012
+PASS real render failure retains old output and restores borrowed target
+PASS redraw after real Direct2D failure
+PASS callback font-face COM reference count stable after 100 updates (5->5) withoutMetadata=False decorated=False
+PASS callback font-face COM reference count stable after 100 updates (5->5) withoutMetadata=True decorated=False
+PASS callback font-face COM reference count stable after 100 updates (5->5) withoutMetadata=False decorated=True
+PASS callback font-face COM reference count stable after 100 updates (5->5) withoutMetadata=True decorated=True
+TOTAL 519 passed 0 failed; YMM4 host acceptance NOT_RUN

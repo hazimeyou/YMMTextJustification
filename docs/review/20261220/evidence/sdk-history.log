@@ -1,0 +1,7 @@
+v010 runtime=10.0.0.0 info=0.1.0+1cc39da94de2ed613d1b364ec1dde54cf7ea667b file=0.1.0.0 assembly=1.0.0.0
+v011 runtime=11.0.0.0 info=0.1.1+792780064434600e680c745e95da008c03cfa19e file=0.1.1.0 assembly=1.0.0.0
+v020 runtime=11.0.0.0 info=0.2.0+a23b2bb9f4188f49a0770d54037f50593425cf1f file=0.2.0.0 assembly=1.0.0.0
+v030 runtime=11.0.0.0 info=0.3.0+c1ba0e70a3af7fa54c4c001a13bc97cd4bbdbf20 file=0.3.0.0 assembly=1.0.0.0
+plugin=YMMTextJustification updater=GitHubReleasesPluginUpdater`1 effectAttribute=True
+v011 saved keys stable=7/7 after 100 restores, new defaults useExceptions=false includeSymbols=false mode=FirstLine width=612.5
+v020 saved keys stable=15/15 after 100 restores, new defaults useExceptions=false includeSymbols=false mode=FirstLine width=612.5

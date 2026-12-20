@@ -1,0 +1,56 @@
+ CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
+ using var fonts=factory.GetSystemFontCollection(false);
+ if(!fonts.FindFamilyName("Meiryo",out int index))throw new Exception("Meiryo");
+ using var family=fonts.GetFontFamily(index);
+ using var font=family.GetFirstMatchingFont(FontWeight.Normal,FontStretch.Normal,FontStyle.Normal);
+ using var face=font.CreateFontFace();
+ using var brush=dc.CreateSolidColorBrush(new Color4(1,1,1,1));
+ void Emit(string text,float x,float y,float size,float advance) {
+    var ids=face.GetGlyphIndices(text.Select(c=>(int)c).ToArray());
+    // The face is owned by this function's enclosing scope. The temporary run borrows it.
+    var run=new GlyphRun{FontFace=face,FontEmSize=size,Indices=ids,Advances=Enumerable.Repeat(advance,text.Length).ToArray(),Offsets=new GlyphOffset[text.Length]};
+    dc.DrawGlyphRun(new(x,y),run,brush,Vortice.DCommon.MeasuringMode.Natural);
+ }
+ ID2D1CommandList Make(Action emit){
+    var list=dc.CreateCommandList();
+    using var target=dc.Target;
+    try{
+       dc.Target=list;dc.BeginDraw();emit();dc.EndDraw().CheckError();list.Close().CheckError();
+       return list;
+    } catch {list.Dispose();throw;}
+    finally{dc.Target=target;}
+ }
+ Console.WriteLine("id,n,parts,expected_end,measured_end,largest_boundary_gap,input_distance,first_wrap,second_wrap,original_distance,status");
+ // 004: bypass internal plan types, interrogate a real output command list with the existing public-stream probe.
+ foreach(int n in new[]{100,500,1000,5000,10000})
+ foreach(int parts in new[]{1,5,10}) {
+    int len=n/parts;
+    using var raw=Make(()=>{
+       Emit(new string('Ｍ',n),0,30,25,25);
+       for(int i=0;i<parts;i++)Emit(new string('i',len),8*len*i,70,18,8);
+    });
+    var e=new TextJustificationEffect();
+    using var fx=e.CreateVideoEffect(new TestDevices(dc));
+    fx.SetInput(raw);fx.Update(description);
+    var measured=GlyphProbe.Read(fx.Output);
+    if(measured.Length!=n*2 || !Status(e).Contains("適用済み")) throw new Exception(Status(e));
+    double EndOf(int end)=>(double)measured[end-1].X+measured[end-1].Advance;
+    double largest=0;
+    for(int i=n+len;i<2*n;i+=len)largest=Math.Max(largest,Math.Abs(measured[i].X-EndOf(i)));
+    Console.WriteLine($"004,{n},{parts},{25*n},{EndOf(2*n):F7},{largest:F7},,,,,{Status(e)}");
+ }
+ // 012: explicit, metadata-free baseline inputs with 2 new lines after wrapping.
+ foreach(float distance in new[]{27f,40f,43f,43.125f,43.25f,44f,54f}) {
+    using var raw=Make(()=>{
+       Emit("春夏秋冬朝夕",0,25,18,18);
+       Emit("花",0,25+distance,18,18);
+    });
+    var e=new TextJustificationEffect{Mode=Mode.Normal,WrapBasis=WrapBasis.FixedWidth};
+    e.WrapWidth.SetFirstValue(40);
+    using var fx=e.CreateVideoEffect(new TestDevices(dc));
+    fx.SetInput(raw);fx.Update(description);
+    var measured=GlyphProbe.Read(fx.Output);
+    if(measured.Length!=7 || !Status(e).Contains("適用済み")) throw new Exception(Status(e));
+    float Step(int i)=>measured[i+2].Y-measured[i].Y;
+    Console.WriteLine($"012,,,,,,{distance},{Step(0)},{Step(2)},{Step(4)},{Status(e)}");
+ }

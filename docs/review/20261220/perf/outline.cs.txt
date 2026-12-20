@@ -1,0 +1,35 @@
+ CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
+ ID2D1CommandList Mixed(ID2D1Image a,ID2D1Image b){
+    var image=dc.CreateCommandList();
+    using var original=dc.Target;
+    try{
+       dc.Target=image;dc.BeginDraw();dc.DrawImage(a);
+       dc.Transform=Matrix3x2.CreateTranslation(0,80);
+       dc.DrawImage(b);dc.Transform=Matrix3x2.Identity;
+       dc.EndDraw().CheckError();image.Close().CheckError();
+       return image;
+    } catch {image.Dispose();throw;}
+    finally{dc.Target=original;}
+ }
+ using var shortBorder=DecoratedInput("春の空",DecorationKind.Round,size:24);
+ Console.WriteLine("kind,count,trial,status,outcome,output,retry");
+ foreach(var count in new[]{10,100,200,350,500,750,1000}) {
+    string repeated=new string('議',count);
+    using var plain=Input(repeated,"Meiryo",fontSize:24);
+    using var border=DecoratedInput(repeated,DecorationKind.Round,size:24);
+    using var mix=Mixed(shortBorder,plain);
+    foreach(var (key,raw) in new[]{("plain",plain),("border",border),("mixed",mix)}) {
+       for(int trial=1;trial<=2;trial++){
+          var e=Settings();
+          using var fx=e.CreateVideoEffect(new TestDevices(dc));
+          fx.SetInput(raw);
+          string outcome="ok";
+          try {fx.Update(description);} catch(Exception ex){outcome=ex.GetType().Name+$"(0x{ex.HResult:X8})";}
+          var status=Status(e);
+          string result=ReferenceEquals(raw,fx.Output)?"input":"new";
+          fx.SetInput(shortBorder);
+          fx.Update(description);
+          Console.WriteLine($"{key},{count},{trial},{status},{outcome},{result},{Status(e)}");
+       }
+    }
+ }

@@ -1,0 +1,53 @@
+ CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+ using var process=Process.GetCurrentProcess();
+ var api = typeof(TextJustificationEffect).BaseType!.Assembly.GetType("YukkuriMovieMaker.Json.Json")!;
+ var encode = api.GetMethods().Single(m=>m.Name=="GetJsonText" && m.IsGenericMethodDefinition).MakeGenericMethod(typeof(TextJustificationEffect));
+ var decode = api.GetMethods().Single(m=>m.Name=="LoadFromText" && m.IsGenericMethodDefinition).MakeGenericMethod(typeof(TextJustificationEffect));
+ string Save(TextJustificationEffect e) => (string)encode.Invoke(null,[e,null])!;
+ TextJustificationEffect Load(string json) => (TextJustificationEffect)decode.Invoke(null,[json])!;
+ static int Ref(ID2D1Image im) {
+    var p = im.NativePointer;
+    System.Runtime.InteropServices.Marshal.AddRef(p);
+    return System.Runtime.InteropServices.Marshal.Release(p);
+ }
+ void Assert(bool ok, string info) { if(!ok) throw new InvalidOperationException(info); }
+ const string sample = "天気：晴れ\n明日：曇り";
+ using var stable = DecoratedInput(sample,DecorationKind.Square);
+ using var invalid = Input(sample,underline:true);
+ var json = Save(Settings());
+ var model = Settings();
+ using var processor = model.CreateVideoEffect(new TestDevices(dc));
+ var clock = Stopwatch.StartNew();
+ void Record(string step, int count) {
+    GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+    process.Refresh();
+    const double m=1048576;
+    Console.WriteLine($"{step},{count},{clock.Elapsed.TotalSeconds:F3},{process.WorkingSet64/m:F3},{process.PrivateMemorySize64/m:F3},{GC.GetTotalMemory(false)/m:F3},{GC.GetTotalAllocatedBytes()/m:F2},{process.HandleCount},{GC.CollectionCount(0)},{GC.CollectionCount(1)},{GC.CollectionCount(2)},{process.TotalProcessorTime.TotalSeconds:F2},{Ref(stable)},{Ref(invalid)}");
+    if(process.PrivateMemorySize64 > 768*m || process.HandleCount > 5000) throw new Exception("Stopped at resource limit");
+ }
+ Console.WriteLine("action,n,elapsed_s,ws_mib,private_mib,managed_mib,allocated_mib,handles,gen0,gen1,gen2,cpu_seconds,references_valid_input,references_unsupported_input");
+ void Paint(TextJustificationEffect settings, IVideoEffectProcessor fx, ID2D1CommandList src) {
+    fx.SetInput(src);
+    fx.Update(description);
+    Assert(Status(settings).Contains("適用済み") && fx.Output.NativePointer != src.NativePointer,Status(settings));
+    fx.ClearInput();
+ }
+ Action<int>[] actions = [
+    i => {using var raw=Input(sample+" "+i); Paint(model, processor, raw);},
+    i => {model.Width.SetFirstValue(300 + i%200); Paint(model, processor, stable);},
+    i => {using var fx=Settings().CreateVideoEffect(new TestDevices(dc)); fx.SetInput(stable); fx.Update(description); Assert(fx.Output.NativePointer!=stable.NativePointer,"fx"); fx.Dispose();},
+    i => {using var raw=DecoratedInput(sample,DecorationKind.Shadow); var m=Settings(); using var fx=m.CreateVideoEffect(new TestDevices(dc)); Paint(m, fx, raw);},
+    i => {var m=Load(json); m.Width.SetFirstValue(i%200+400); using var fx=m.CreateVideoEffect(new TestDevices(dc)); Paint(m, fx, stable); Assert(Load(Save(m)).Width.GetFirstValue()==i%200+400,"save");},
+    i => { processor.SetInput(stable); processor.Update(description); var old=processor.Output; processor.SetInput(invalid); processor.Update(description); Assert(old.NativePointer==IntPtr.Zero && processor.Output.NativePointer==invalid.NativePointer && Status(model).Contains("未適用"),"passthrough"); processor.ClearInput();},
+    i => { processor.SetInput(stable); processor.Update(description); var old=processor.Output; processor.Update(description); Assert(old.NativePointer==IntPtr.Zero && processor.Output.NativePointer!=stable.NativePointer,"replace"); processor.ClearInput();},
+ ];
+ string[] labels=["text","setting","effect","item","sdk_restore","fallback","replace"];
+ for(int i=0;i<20;i++) foreach(var action in actions) action(i);
+ Record("warm",20);
+ for(int round=1; round<=10;round++) {
+    for(int a=0; a<actions.Length;a++) {
+       int n=a==4?20:100;
+       for(int i=0; i<n; i++) actions[a]((round-1)*n+i);
+       Record(labels[a],round*n);
+    }
+ }

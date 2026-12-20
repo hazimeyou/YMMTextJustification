@@ -1,0 +1,166 @@
+{
+  "seed": 20261220,
+  "caseCount": 12500,
+  "counts": {
+    "align_0": 5495,
+    "align_0.5": 3447,
+    "align_1": 3558,
+    "cases": 12500,
+    "clusters": 569480,
+    "clusters_multi_glyph": 19360,
+    "glyphs": 588840,
+    "mode_Anchor": 2500,
+    "mode_FirstLine": 2500,
+    "mode_FixedWidth": 2500,
+    "mode_LongestLine": 2500,
+    "mode_Normal": 2500,
+    "rows": 43900,
+    "rows_forced": 11914,
+    "rows_with_marker": 4072,
+    "runs": 150254,
+    "wrapped_segments": 200960
+  },
+  "tokenCoverage": 46,
+  "tokenCount": 46,
+  "maxPositionError": 0.00341796875,
+  "maxEndError": 0.00341796875,
+  "maxDoubleError": 7.275957614183426E-12,
+  "planTolerance": 0.01,
+  "layoutTolerance": 1E-08,
+  "mismatches": 0,
+  "examples": [],
+  "boundaryChecks": [
+    "Empty line",
+    "Single cluster",
+    "Empty plan",
+    "LF and CRLF",
+    "CR",
+    "Spacing epsilon \u003C= 1e-9",
+    "Spacing epsilon \u003E 1e-9",
+    "Spacing cap",
+    "No compression",
+    "Invalid exception number ignored",
+    "100000 exception inputs",
+    "100001 exception inputs",
+    "Null exception inputs",
+    "width -1 -\u003E ArgumentException",
+    "cap -1 -\u003E ArgumentException",
+    "advance -1 -\u003E ArgumentException",
+    "width NaN -\u003E ArgumentException",
+    "cap NaN -\u003E ArgumentException",
+    "advance NaN -\u003E ArgumentException",
+    "width \u221E -\u003E ArgumentException",
+    "cap \u221E -\u003E ArgumentException",
+    "advance \u221E -\u003E ArgumentException",
+    "width -\u221E -\u003E ArgumentException",
+    "cap -\u221E -\u003E ArgumentException",
+    "advance -\u221E -\u003E ArgumentException",
+    "unknown mode -\u003E ArgumentException",
+    "invalid grapheme -\u003E ArgumentException",
+    "sum overflow -\u003E ArgumentException",
+    "cross-font mark -\u003E NotSupportedException",
+    "Wrap epsilon \u003C .001",
+    "Wrap epsilon \u003E .001",
+    "Margin floor",
+    "Negative margin",
+    "Existing advance"
+  ],
+  "drift": [
+    {
+      "length": 100,
+      "parts": 1,
+      "expected": 2500,
+      "actualEnd": 2499.999952316284,
+      "error": -4.76837158203125E-05,
+      "largestDiscontinuity": 0
+    },
+    {
+      "length": 100,
+      "parts": 5,
+      "expected": 2500,
+      "actualEnd": 2500.0000438690186,
+      "error": 4.38690185546875E-05,
+      "largestDiscontinuity": 0.00072479248046875
+    },
+    {
+      "length": 500,
+      "parts": 1,
+      "expected": 12500,
+      "actualEnd": 12500.00046157837,
+      "error": 0.000461578369140625,
+      "largestDiscontinuity": 0
+    },
+    {
+      "length": 500,
+      "parts": 5,
+      "expected": 12500,
+      "actualEnd": 12500.03006362915,
+      "error": 0.030063629150390625,
+      "largestDiscontinuity": 0.0110626220703125
+    },
+    {
+      "length": 1000,
+      "parts": 1,
+      "expected": 25000,
+      "actualEnd": 25000.00034713745,
+      "error": 0.000347137451171875,
+      "largestDiscontinuity": 0
+    },
+    {
+      "length": 1000,
+      "parts": 5,
+      "expected": 25000,
+      "actualEnd": 24999.89133834839,
+      "error": -0.10866165161132812,
+      "largestDiscontinuity": 0.083160400390625
+    },
+    {
+      "length": 5000,
+      "parts": 1,
+      "expected": 125000,
+      "actualEnd": 125000.00061225891,
+      "error": 0.0006122589111328125,
+      "largestDiscontinuity": 0
+    },
+    {
+      "length": 5000,
+      "parts": 5,
+      "expected": 125000,
+      "actualEnd": 125000.74896430969,
+      "error": 0.7489643096923828,
+      "largestDiscontinuity": 0.5054473876953125
+    },
+    {
+      "length": 10000,
+      "parts": 1,
+      "expected": 250000,
+      "actualEnd": 249999.99277687073,
+      "error": -0.0072231292724609375,
+      "largestDiscontinuity": 0
+    },
+    {
+      "length": 10000,
+      "parts": 5,
+      "expected": 250000,
+      "actualEnd": 249989.99094581604,
+      "error": -10.009054183959961,
+      "largestDiscontinuity": 3.398895263671875
+    },
+    {
+      "length": 50000,
+      "parts": 1,
+      "expected": 1250000,
+      "actualEnd": 1249999.975063324,
+      "error": -0.024936676025390625,
+      "largestDiscontinuity": 0
+    },
+    {
+      "length": 50000,
+      "parts": 5,
+      "expected": 1250000,
+      "actualEnd": 1249986.6447410583,
+      "error": -13.35525894165039,
+      "largestDiscontinuity": 3.39508056640625
+    }
+  ]
+}

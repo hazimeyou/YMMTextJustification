@@ -1,0 +1,8 @@
+PASS SDK cache normal and repeated verification (synthetic archive)
+PASS SDK cache same-size DLL tampering rejected
+PASS SDK cache missing DLL rejected
+PASS SDK cache extra DLL rejected and repaired cache revalidated
+PASS SDK fresh extraction verified without deleting failed cache
+PASS invalid pinned ZIP hash rejected; cache preserved; SDK environment cleared
+PASS SDK unsafe archive paths rejected
+PASS SDK Windows-case duplicate archive entries rejected

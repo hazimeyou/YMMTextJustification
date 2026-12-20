@@ -1,0 +1,79 @@
+ CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+ var api=typeof(TextJustificationEffect).BaseType!.Assembly.GetType("YukkuriMovieMaker.Json.Json")!;
+ var encode=api.GetMethods().Single(m=>m.Name=="GetJsonText" && m.IsGenericMethodDefinition).MakeGenericMethod(typeof(TextJustificationEffect));
+ var decode=api.GetMethods().Single(m=>m.Name=="LoadFromText" && m.IsGenericMethodDefinition).MakeGenericMethod(typeof(TextJustificationEffect));
+ string Save(TextJustificationEffect e)=>(string)encode.Invoke(null,[e,null])!;
+ TextJustificationEffect Load(string json)=>(TextJustificationEffect)decode.Invoke(null,[json])!;
+ const string sample="天気：晴れ\n明日：曇り";
+ using var stable=Input(sample);
+ using var blank=Input("");
+ using var underline=Input(sample,underline:true);
+ using var fallback=Input(sample,font:"NoSuchFont_87875");
+ using var bitmap=dc.CreateBitmap(new SizeI(40,40),IntPtr.Zero,0,new BitmapProperties1(new Vortice.DCommon.PixelFormat(Format.B8G8R8A8_UNorm,Vortice.DCommon.AlphaMode.Premultiplied),96,96,BitmapOptions.Target));
+ string ExceptionName(Exception e) => e.GetBaseException().GetType().Name + $"(0x{e.GetBaseException().HResult:X8})";
+ Console.WriteLine("case,path,mode,wrap,width,spacing,status,result,output,evaluated");
+ void Attempt(string name, Func<TextJustificationEffect> create,ID2D1Image? src, bool dispose=false, string path="sdk_json") {
+    TextJustificationEffect? e=null;
+    try {
+       e=create();
+       using var fx=e.CreateVideoEffect(new TestDevices(dc));
+       if(dispose) fx.Dispose();
+       fx.SetInput(src);
+       string outcome="ok";
+       try { fx.Update(description); }
+       catch(Exception ex){ outcome=ExceptionName(ex); }
+       string result="";
+       try{ result = ReferenceEquals(src,fx.Output) ? "input" : "new"; }
+       catch(Exception ex) {result=ExceptionName(ex);}
+       double? Read(Animation a){try{return a.GetFirstValue();}catch{return null;}}
+       double? evaluated=null;
+       string property=name.Split('_')[0];
+       if(e.GetType().GetProperty(property)?.GetValue(e) is Animation a) evaluated=a.GetValue(0,120,30);
+       else if(property=="BeforeMarker") evaluated=e.BeforeMarker;
+       Console.WriteLine($"{name},{path},{e.Mode},{e.WrapBasis},{Read(e.Width)},{Read(e.MaxSpacing)},{Status(e)},{outcome},{result},{evaluated}");
+    } catch(Exception ex){Console.WriteLine($"{name},{path},,,,,create_or_read_failure,{ExceptionName(ex)},,");}
+ }
+ foreach(var (key,im) in new (string,ID2D1Image?)[]{("no_input",null),("empty",blank),("unsupported_bitmap",bitmap),("underline",underline),("unknown_font",fallback)}) Attempt(key,Settings,im,path:"sdk");
+ Attempt("disposed",Settings,stable,true,"sdk");
+ Attempt("missing",()=>Load("{}"),stable);
+ Attempt("null_string",()=>Load("{\"Mode\":\"Anchor\",\"Marker\":null,\"ExceptionText\":null,\"ExceptionNumbers\":null}"),stable);
+ Attempt("null_animation",()=>Load("{\"Mode\":\"FixedWidth\",\"Width\":null}"),stable);
+ Attempt("null_mode",()=>Load("{\"Mode\":null}"),stable);
+ Attempt("missing_values",()=>Load("{\"Mode\":\"FixedWidth\",\"Width\":{\"Values\":[]}}"),stable);
+ Attempt("unknown_mode_text",()=>Load("{\"Mode\":\"FutureMode\"}"),stable);
+ Attempt("unknown_mode",()=>Load(Save(new TextJustificationEffect{Mode=(Mode)999})),stable);
+ Attempt("unknown_wrap",()=>Load(Save(new TextJustificationEffect{WrapBasis=(WrapBasis)999})),stable);
+ Attempt("unknown_side",()=>Load(Save(new TextJustificationEffect{Mode=Mode.Anchor,LeftSpacing=(SideSpacing)999})),stable);
+ Attempt("unknown_placement",()=>Load(Save(new TextJustificationEffect{UseExceptions=true,ExceptionNumbers="1",NumberPlacement=(RowPlacement)999})),stable);
+ Attempt("unknown_match",()=>Load(Save(new TextJustificationEffect{UseExceptions=true,ExceptionText="天気",ExceptionMatch=(MatchKind)999})),stable);
+ foreach(var value in new[]{-1d,0d,1e300,double.NaN,double.PositiveInfinity,double.NegativeInfinity}) {
+    foreach(string field in new[]{"Width","MaxSpacing","WrapWidth","WrapMargin","MarkerPosition","BeforeMarker"}) {
+       string id=field+"_"+value;
+       TextJustificationEffect Create() {
+          var e=Settings();
+          if(field.StartsWith("Wrap",StringComparison.Ordinal)) e.WrapBasis=WrapBasis.FixedWidth;
+          if(field.Contains("Marker")) e.Mode=Mode.Anchor;
+          if(field=="BeforeMarker")e.BeforeMarker=value;
+          else ((Animation)e.GetType().GetProperty(field)!.GetValue(e)!).SetFirstValue(value);
+          return e;
+       }
+       Attempt(id,Create,stable,path:"setter");
+       Attempt(id,()=>Load(Save(Create())),stable);
+       string token = double.IsFinite(value)?value.ToString():"\""+value+"\"";
+       string literal=field=="BeforeMarker"?token:"{\"Values\":[{\"Value\":"+token+"}]}";
+       Attempt(id,()=>Load("{\"Mode\":\""+(field.Contains("Marker")?"Anchor":"FixedWidth")+"\",\"WrapBasis\":\"FixedWidth\",\""+field+"\":"+literal+"}"),stable,path:"literal");
+    }
+ }
+ // Repeated call after rejected settings. A borrowed image may remain as the last successful output.
+ var fxModel=Settings();
+ using var selected=fxModel.CreateVideoEffect(new TestDevices(dc));
+ selected.SetInput(stable);
+ selected.Update(description);
+ var old=selected.Output;
+ fxModel.Mode=(Mode)999;
+ selected.SetInput(fallback);
+ try {selected.Update(description);}
+ catch(Exception ex){ Console.WriteLine($"stale_after_invalid,sdk,{fxModel.Mode},,,,{Status(fxModel)},{ExceptionName(ex)},{(ReferenceEquals(old,selected.Output)?"old":"changed")},"); }
+ fxModel.Mode=Mode.FixedWidth;
+ selected.Update(description);
+ Console.WriteLine($"recovered,sdk,{fxModel.Mode},,,,{Status(fxModel)},ok,{(old.NativePointer==IntPtr.Zero?"old_released":"old_retained")},");

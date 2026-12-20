@@ -1,0 +1,12 @@
+using System.Reflection;
+using System.Runtime.Loader;
+using System.IO;
+var dir = Path.GetFullPath(args[0]);
+AssemblyLoadContext.Default.Resolving += (_, n) => File.Exists(Path.Combine(dir,n.Name+".dll")) ? AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(dir,n.Name+".dll")) : null;
+try {
+    var a=AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(dir,"TextEffectTests.dll"));
+    a.EntryPoint!.Invoke(null,[Array.Empty<string>()]);
+    Console.WriteLine("completed suite");
+} catch(TargetInvocationException ex) {
+    Console.WriteLine("first failure: "+ex.GetBaseException().Message);
+}

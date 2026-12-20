@@ -1,0 +1,106 @@
+ CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
+ using var process=Process.GetCurrentProcess();
+ [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+ static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
+ const string typical = "朝：晴れのち雨\n気温：二十三度\n明日：曇り";
+ const int samples=101;
+ Console.WriteLine("case,width,height,items,enabled,frames,first_ms,mean_ms,median_ms,p95_ms,fps_equiv,update_mean_ms,cpu_machine_pct,system_busy_pct,allocated_kib_per_frame,gen0,gen1,gen2,ws_mib,private_mib");
+ void Test(string label,int w=1920,int h=1080,int items=1,bool offFirst=true) {
+    var timelineFrames=Enumerable.Range(0,120).Select(frame=>{
+       var f=new TimelineSourceDescription(new System.Drawing.Size(w,h),new YukkuriMovieMaker.Player.Video.FrameTime(frame,30),new YukkuriMovieMaker.Player.Video.FrameTime(120,30),30,default,Guid.Empty,Array.Empty<ISceneInfo>());
+       return new EffectDescription(new TimelineItemSourceDescription(f,frame,120,0),description.DrawDescription,0,1,0,1);
+    }).ToArray();
+    using var target = dc.CreateBitmap(new SizeI(w,h),IntPtr.Zero,0,new BitmapProperties1(new Vortice.DCommon.PixelFormat(Format.B8G8R8A8_UNorm,Vortice.DCommon.AlphaMode.Premultiplied),96,96,BitmapOptions.Target));
+    using var cpu = dc.CreateBitmap(new SizeI(w,h),IntPtr.Zero,0,new BitmapProperties1(new Vortice.DCommon.PixelFormat(Format.B8G8R8A8_UNorm,Vortice.DCommon.AlphaMode.Premultiplied),96,96,BitmapOptions.CpuRead|BitmapOptions.CannotDraw));
+    ID2D1CommandList MakeInput() => label switch {
+      "single"=>Input("いろは",fontSize:24),
+      "explicit" or "items_explicit"=>Input(typical,"Meiryo",fontSize:24),
+      "long"=>Input(string.Concat(Enumerable.Repeat("春夏秋冬",125)),"Meiryo",fontSize:24),
+      "manyrows"=>Input(string.Join("\n",Enumerable.Repeat("いろはにほへと",40)),"Meiryo",fontSize:16),
+      "border"=>DecoratedInput(typical,DecorationKind.Round,size:24),
+      _ => Input(typical,"Meiryo",metadataFree:true,fontSize:24)
+    };
+    var list=Enumerable.Range(0,items).Select(_=>MakeInput()).ToArray();
+    var config=list.Select(_=>Settings()).ToArray();
+    if(label=="seek"){
+       var e=config[0];
+       var keys=new KeyFrames();e.SetKeyFrames(keys);foreach(var frame in new[]{20,60,100})keys.Insert(frame);e.SetAnimationParameters(120,30);
+       e.BeginEdit();e.Width.AnimationType=AnimationType.直線移動;e.EndEditAsync().GetAwaiter().GetResult();
+       for(int i=0;i<e.Width.Values.Count;i++)e.Width.Values[i].Value=300+100*i;
+    }
+    var fx=config.Select(e=>e.CreateVideoEffect(new TestDevices(dc))).ToArray();
+    var second=Settings();
+    second.Width.SetFirstValue(600);
+    using var secondFx=second.CreateVideoEffect(new TestDevices(dc));
+    var images=new ID2D1Image[items];
+    var elapsed=new double[samples]; var update=new double[samples];
+    dc.Target=target;
+    try {
+       foreach(bool enabled in new[]{!offFirst,offFirst}) {
+          void Paint(int n, int j) {
+             var frame=timelineFrames[(n*37)%120];
+             var start=Stopwatch.GetTimestamp();
+             for(int i=0; i<list.Length;i++){
+                var item=list[i];
+                if(enabled) {
+                   if(label=="change") config[i].Width.SetFirstValue(400+n%120);
+                   fx[i].SetInput(item);
+                   fx[i].Update(frame);
+                   images[i]=fx[i].Output;
+                   if(label=="pair"){
+                      secondFx.SetInput(images[i]);
+                      secondFx.Update(frame);
+                      images[i]=secondFx.Output;
+                      secondFx.SetInput(null);
+                   }
+                } else images[i]=item;
+             }
+             var after=Stopwatch.GetTimestamp();
+             dc.BeginDraw();dc.Clear(null);
+             for(int i=0;i<list.Length;i++){
+                dc.Transform=Matrix3x2.CreateTranslation((i%4)*450,(i/4)*155);
+                dc.DrawImage(images[i]);
+             }
+             dc.Transform=Matrix3x2.Identity;
+             dc.EndDraw().CheckError();
+             // Full-frame copy and map for a completion barrier (same cost in both paths).
+             cpu.CopyFromBitmap(target).CheckError();
+             var mapped=cpu.Map(MapOptions.Read);
+             if(mapped.Bits==IntPtr.Zero)throw new Exception("map");
+             cpu.Unmap();
+             var end=Stopwatch.GetTimestamp();
+             elapsed[j]=Stopwatch.GetElapsedTime(start,end).TotalMilliseconds;
+             update[j]=Stopwatch.GetElapsedTime(start,after).TotalMilliseconds;
+          }
+          Paint(0,0);
+          double first=elapsed[0];
+          for(int n=1;n<=15;n++)Paint(n,0);
+          var gcs=Enumerable.Range(0,3).Select(GC.CollectionCount).ToArray();
+          process.Refresh();
+          var cpu0=process.TotalProcessorTime;
+          if(!GetSystemTimes(out var i0,out var k0,out var u0))throw new Exception("GetSystemTimes");
+          var start=Stopwatch.GetTimestamp();
+          var allocated=GC.GetTotalAllocatedBytes(true);
+          for(int n=0;n<samples;n++)Paint(n+16,n);
+          allocated=GC.GetTotalAllocatedBytes(true)-allocated;
+          double wall=Stopwatch.GetElapsedTime(start).TotalSeconds;
+          if(!GetSystemTimes(out var i1,out var k1,out var u1))throw new Exception("GetSystemTimes");
+          process.Refresh();
+          var cpuPct=(process.TotalProcessorTime-cpu0).TotalSeconds/wall/Environment.ProcessorCount*100;
+          var busy=100*(1-(i1-i0)/(double)(k1-k0+u1-u0));
+          if(enabled && (config.Any(e=>!Status(e).Contains("適用済み")) || label=="pair" && !Status(second).Contains("適用済み"))) throw new Exception(Status(config[0])+Status(second));
+          Array.Sort(elapsed);
+          Console.WriteLine($"{label},{w},{h},{items},{(enabled?1:0)},{samples},{first:F4},{elapsed.Average():F4},{elapsed[samples/2]:F4},{elapsed[(int)Math.Ceiling(.95*samples)-1]:F4},{1000/elapsed.Average():F1},{update.Average():F4},{cpuPct:F2},{busy:F2},{allocated/1024d/samples:F2},{GC.CollectionCount(0)-gcs[0]},{GC.CollectionCount(1)-gcs[1]},{GC.CollectionCount(2)-gcs[2]},{process.WorkingSet64/1048576d:F2},{process.PrivateMemorySize64/1048576d:F2}");
+          if(process.PrivateMemorySize64 > 768*1048576L || process.HandleCount > 5000) throw new Exception("Stopped at resource limit");
+       }
+    } finally {
+       dc.Target=null;
+       foreach(var x in fx)x.Dispose();
+       foreach(var x in list)x.Dispose();
+    }
+ }
+ // Switch order between runs using the lowest bit of the run parameter.
+ bool offFirst = int.Parse(evidenceDirectory!)%2==1;
+ foreach(var scenario in new[]{"single","explicit","nometa","border","long","manyrows","change","seek","pair","items","items_explicit"})
+    Test(scenario,items:scenario.StartsWith("items",StringComparison.Ordinal)?24:1,offFirst:offFirst);
+ Test("nometa",3840,2160,offFirst:offFirst);

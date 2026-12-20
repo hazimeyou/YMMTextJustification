@@ -1,0 +1,64 @@
+ CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+ using var process=Process.GetCurrentProcess();
+ using var foreignDevice=D2D1CreateDevice(dxgi,null);
+ using var foreignBasic=foreignDevice.CreateDeviceContext();
+ using var foreign=foreignBasic.QueryInterface<ID2D1DeviceContext6>();
+ using var bad=foreign.CreateCommandList();
+ using var format=factory.CreateTextFormat("Arial",FontWeight.Normal,FontStyle.Normal,FontStretch.Normal,40);
+ using var layout=factory.CreateTextLayout("ABC",format,500,200);
+ using var brush=foreign.CreateSolidColorBrush(new Color4(1,1,1,1));
+ foreign.Target=bad;foreign.BeginDraw();foreign.DrawTextLayout(Vector2.Zero,layout,brush);
+ foreign.EndDraw().CheckError();foreign.Target=null;bad.Close().CheckError();
+ using var good=Input("春の風","Meiryo");
+ using var sentinel=dc.CreateCommandList();
+ using var rendering=factory.CreateRenderingParams();
+ dc.Target=sentinel;
+ dc.Transform=Matrix3x2.CreateScale(1.25f);
+ dc.AntialiasMode=AntialiasMode.Aliased;
+ dc.TextAntialiasMode=Vortice.Direct2D1.TextAntialiasMode.Grayscale;
+ dc.TextRenderingParams=rendering;
+ dc.SetTags(123,456);
+ dc.PrimitiveBlend=PrimitiveBlend.Copy;
+ dc.UnitMode=UnitMode.Pixels;
+ var effect=Settings();
+ using var processor=effect.CreateVideoEffect(new TestDevices(dc));
+ void CheckContext(){
+   dc.GetTags(out var t1,out var t2);
+   using var target=dc.Target;
+   using var parameters=dc.TextRenderingParams;
+   if(target.NativePointer!=sentinel.NativePointer || dc.Transform!=Matrix3x2.CreateScale(1.25f) || dc.AntialiasMode!=AntialiasMode.Aliased ||
+      dc.TextAntialiasMode!=Vortice.Direct2D1.TextAntialiasMode.Grayscale || parameters.NativePointer!=rendering.NativePointer ||
+      t1!=123 || t2!=456 || dc.PrimitiveBlend!=PrimitiveBlend.Copy || dc.UnitMode!=UnitMode.Pixels) throw new Exception("state not restored");
+ }
+ void Success() {
+    processor.SetInput(good);
+    processor.Update(description);
+    if(!Status(effect).Contains("適用済み")) throw new Exception("retry failed");
+    CheckContext();
+ }
+ void Fault() {
+    var old=processor.Output;
+    processor.SetInput(bad);
+    bool failed=false;
+    try {processor.Update(description);}
+    catch(SharpGen.Runtime.SharpGenException ex) when ((uint)ex.HResult==0x88990012u) { failed=true; }
+    if(!failed || !ReferenceEquals(old,processor.Output) || Status(effect)!="描画失敗") throw new Exception("unexpected failure");
+    CheckContext();
+    Success();
+    if(old.NativePointer!=IntPtr.Zero)throw new Exception("previous output still held");
+ }
+ static int Ref(IntPtr p){
+    System.Runtime.InteropServices.Marshal.AddRef(p);
+    return System.Runtime.InteropServices.Marshal.Release(p);
+ }
+ Console.WriteLine("errors,retries,ws_mib,private_mib,managed_mib,handles,gen2,good_refs,bad_refs,target_refs,rendering_params_refs,brush_refs");
+ Success();
+ for(int n=1;n<=1000;n++) {
+    Fault();
+    if(n%100!=0 && n!=1)continue;
+    GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); process.Refresh();
+    const double m=1048576;
+    Console.WriteLine($"{n},{n},{process.WorkingSet64/m:F3},{process.PrivateMemorySize64/m:F3},{GC.GetTotalMemory(false)/m:F3},{process.HandleCount},{GC.CollectionCount(2)},{Ref(good.NativePointer)},{Ref(bad.NativePointer)},{Ref(sentinel.NativePointer)},{Ref(rendering.NativePointer)},{Ref(brush.NativePointer)}");
+    if(process.PrivateMemorySize64 > 768*m || process.HandleCount > 5000) throw new Exception("Stopped at resource limit");
+ }
+ dc.Target=null;
