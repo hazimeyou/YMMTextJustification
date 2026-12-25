@@ -234,11 +234,11 @@ internal static class AnchorTests
         effect.ExceptionNumbers = "";
         effect.ExceptionText = "見出し";
         effect.ExceptionMatch = MatchKind.Contains;
-        foreach (var prefix in new[] { "", "追加\n", "" })
+        foreach (var (step, prefix) in new[] { ("initial", ""), ("insert", "追加\n"), ("delete", "") })
         {
             using var image = input(prefix + "【見出し】\n本文", false, 24);
             var g = Render(image);
-            check(Near(g[^3].X, 96) && Near(g[^1].X + g[^1].Advance, 400), "contains exception survives insert/delete");
+            check(Near(g[^3].X, 96) && Near(g[^1].X + g[^1].Advance, 400), $"contains exception survives insert/delete: {step}");
         }
 
         var sample = Sample();

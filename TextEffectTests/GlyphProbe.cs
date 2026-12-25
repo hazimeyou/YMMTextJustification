@@ -11,13 +11,17 @@ internal sealed class GlyphProbe : CallbackBase, ID2D1CommandSink
 {
     internal record struct Glyph(ushort Id, float X, float Y, float Advance);
     private readonly List<Glyph> glyphs = [];
+    private int nonemptyRuns;
     private Matrix3x2 transform = Matrix3x2.Identity;
 
-    internal static Glyph[] Read(ID2D1Image image)
+    internal static Glyph[] Read(ID2D1Image image) => Read(image, out _);
+
+    internal static Glyph[] Read(ID2D1Image image, out int runCount)
     {
         using var commands = image.QueryInterface<ID2D1CommandList>();
         using var sink = new GlyphProbe();
         commands.Stream(sink);
+        runCount = sink.nonemptyRuns;
         return sink.glyphs.ToArray();
     }
 
@@ -26,6 +30,7 @@ internal sealed class GlyphProbe : CallbackBase, ID2D1CommandSink
     {
         try
         {
+            if (run.Indices is { Length: > 0 }) nonemptyRuns++;
             double x = origin.X;
             for (int i = 0; i < run.Indices!.Length; i++)
             {

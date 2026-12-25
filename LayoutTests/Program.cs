@@ -111,6 +111,27 @@ Test("text exceptions follow insertions and deletions including empty and traili
         Check(lines.Where(line => rule.MatchesText(line.Text)).Single().Text == "気象情報");
     }
 });
+foreach (string mark in new[] { "。\uFE00", "，\uFE01", "！\uFE0F", "、\U000E0100" })
+{
+    Test($"REV-001 punctuation U+{(int)mark[0]:X4} + U+{char.ConvertToUtf32(mark, 1):X4}", () => {
+        var line = L("春" + mark + "秋冬");
+        var kept = YMMTextJustification.SpacingPolicy.Apply(line, true);
+        Check(kept.Clusters.Select(c => c.EligibleAfter).SequenceEqual([false, false, true, true]));
+        Check(kept.Clusters[1].Text == mark && YMMTextJustification.SpacingPolicy.Apply(line, false).Clusters.All(c => c.EligibleAfter));
+    });
+}
+Test("REV-001 preferred break follows punctuation with a selector", () =>
+    Check(Wrap("春。\uFE00秋冬", 3, wrap with { BreakAfterPunctuation = true }).SequenceEqual(["春。\uFE00", "秋冬"])));
+Test("REV-003 decomposed word is kept intact unless disabled", () => {
+    const string word = "Ae\u0301B";
+    Check(Wrap("春" + word, 3, wrap).SequenceEqual(["春", word]));
+    Check(Wrap("春" + word, 3, wrap with { KeepWords = false }).SequenceEqual(["春Ae\u0301", "B"]));
+    Check(Wrap("春AéB", 3, wrap).SequenceEqual(["春", "AéB"]));
+});
+Test("REV-003 trailing marks on a multi-character cluster use the last base", () => {
+    var groups = new Cluster[] { new("秋", 1), new("春e\u0301\u0323", 2), new("B", 1) };
+    Check(TextWrapping.Split(groups, 3, wrap).SequenceEqual(new Range[] { 0..1, 1..3 }));
+});
 Console.WriteLine($"TOTAL {passed} passed {failed} failed");
 foreach (int n in new[] { 10, 100, 1000, 10000 }) { var line = L(new string('あ', n)); var input = new[] { line }; for (int i=0;i<10;i++) Calc(input, Mode.FixedWidth, width:n*1.5); const int count=100; GC.Collect(); long before=GC.GetAllocatedBytesForCurrentThread(); var sw=Stopwatch.StartNew(); for(int i=0;i<count;i++) Calc(input, Mode.FixedWidth, width:n*1.5); sw.Stop(); Console.WriteLine($"BENCH n={n} mean_ms={sw.Elapsed.TotalMilliseconds/count:F4} bytes_per_call={(GC.GetAllocatedBytesForCurrentThread()-before)/count}"); }
 return failed == 0 ? 0 : 1;

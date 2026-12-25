@@ -6,6 +6,8 @@ using System.Text.Json.Nodes;
 using YMMTextJustification;
 using YMMTextJustification.Layout;
 using YukkuriMovieMaker.Commons;
+using YukkuriMovieMaker.Plugin;
+using YukkuriMovieMaker.Plugin.Update;
 
 var dir = Environment.GetEnvironmentVariable("YMM4_DIR") ?? throw new InvalidOperationException("Set YMM4_DIR");
 AssemblyLoadContext.Default.Resolving += (_, name) => {
@@ -30,6 +32,28 @@ static int Run()
     string Save(TextJustificationEffect effect) => (string)encode.Invoke(null, [effect, null])!;
     TextJustificationEffect Load(string json) => (TextJustificationEffect)decode.Invoke(null, [json])!;
 
+    Test("REV-035 SDK plugin and updater construction (offline)", () => {
+        IPlugin plugin = new YMMTextJustificationPlugin();
+#pragma warning disable CS0618 // Exercise the same pinned beta SDK contract as the plugin.
+        Check(plugin.Name == "YMMTextJustification" &&
+            plugin.Updater is GitHubReleasesPluginUpdater<YMMTextJustificationPlugin>);
+#pragma warning restore CS0618
+        Check(type.CustomAttributes.Any(a => a.AttributeType.Name == "VideoEffectAttribute"));
+    });
+    Test("REV-035 native command sink IID and 25 slots in Windows SDK order", () => {
+        var sink = type.Assembly.GetType("YMMTextJustification.INativeTextCommandSink", true)!;
+        Check(sink.GUID == new Guid("54d7898a-a061-40a7-bec7-e465bcba2c4f"));
+        // ID2D1CommandSink in d2d1_1.h, after IUnknown. Also exercise marshaling in TextEffectTests.
+        string[] slots = ["BeginDraw", "EndDraw", "SetAntialiasMode", "SetTags", "SetTextAntialiasMode",
+            "SetTextRenderingParams", "SetTransform", "SetPrimitiveBlend", "SetUnitMode", "Clear", "DrawGlyphRun",
+            "DrawLine", "DrawGeometry", "DrawRectangle", "DrawBitmap", "DrawImage", "DrawGdiMetafile", "FillMesh",
+            "FillOpacityMask", "FillGeometry", "FillRectangle", "PushAxisAlignedClip", "PushLayer", "PopAxisAlignedClip", "PopLayer"];
+        var methods = sink.GetMethods().OrderBy(m => m.MetadataToken).ToArray();
+        Check(methods.Select(m => m.Name).SequenceEqual(slots));
+        Check(methods.All(m => m.ReturnType == typeof(int) && m.MethodImplementationFlags.HasFlag(MethodImplAttributes.PreserveSig)));
+        Check(methods[15].GetParameters().Select(p => p.ParameterType)
+            .SequenceEqual([typeof(IntPtr), typeof(IntPtr), typeof(IntPtr), typeof(uint), typeof(uint)]));
+    });
     Test("only the video effect is exported as a plugin", () => {
         Check(!type.Assembly.GetTypes().Any(t => t.GetInterfaces().Any(i => i.FullName == "YukkuriMovieMaker.Plugin.Shape.IShapePlugin")));
         Check(!type.Assembly.GetTypes().Any(t => t.Name is "TextJustificationShapeParameter" or "SegmentEditorWindow"));

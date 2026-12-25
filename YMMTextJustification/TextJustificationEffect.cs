@@ -184,6 +184,7 @@ internal sealed class TextJustificationProcessor(ID2D1DeviceContext6 context, Te
             try {
                 using var outlines = new TextCommandSink(plans: plans, decorations: decorations, collectOutlines: true);
                 TextCommandStream.Stream(commands, outlines);
+                if (outlines.Unsupported is { } limit) { PassThrough("未適用：" + limit); return description.DrawDescription; }
                 if (!decorations.Resolve()) { PassThrough("未適用：文字に対応しない・曖昧な装飾"); return description.DrawDescription; }
             }
             catch (NotSupportedException ex) { PassThrough("未適用：" + ex.Message); return description.DrawDescription; }

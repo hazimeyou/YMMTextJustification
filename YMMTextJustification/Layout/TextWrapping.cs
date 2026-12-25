@@ -56,7 +56,7 @@ internal static class TextWrapping
             double used = clusters[start].Advance;
             int lastBreak = start, preferredBreak = start;
             int end = start + 1;
-            char lastVisible = IsBlank(clusters[start]) ? '\0' : clusters[start].Text[^1];
+            char lastVisible = IsBlank(clusters[start]) ? '\0' : clusters[start].LastBase;
             for (; end < clusters.Count; end++)
             {
                 var next = clusters[end];
@@ -75,7 +75,7 @@ internal static class TextWrapping
                     break;
                 }
                 if (!blank)
-                    lastVisible = next.Text[^1];
+                    lastVisible = next.LastBase;
             }
             while (end < clusters.Count && IsBlank(clusters[end]))
                 end++;
@@ -86,7 +86,7 @@ internal static class TextWrapping
 
     private static bool CanBreak(Cluster previous, Cluster next, WrapOptions options)
     {
-        char before = previous.Text[^1], after = next.Text[0];
+        char before = previous.LastBase, after = next.Text[0];
         if (options.AvoidLineStart && ForbiddenAtStart.Contains(after))
             return false;
         if (IsBlank(previous))

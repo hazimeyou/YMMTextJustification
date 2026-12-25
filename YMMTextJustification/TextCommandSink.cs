@@ -76,7 +76,11 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
         if (glyphs.Indices is { Length: 0 }) return;
         hasDrawn = true;
         if (collectOutlines) {
-            decorations!.AddGlyph(glyphs, origin, transform, plans![runIndex++]);
+            // Expected limits must not escape the native callback as a generic HRESULT.
+            if (Unsupported is not null) return;
+            if (glyphs.FontFace is null) { Reject("フォント情報のない装飾"); return; }
+            if (!decorations!.TryAddGlyph(glyphs, origin, transform, plans![runIndex++]))
+                Reject("文字輪郭の上限または不正な座標");
             return;
         }
         if (context is not null)
@@ -208,7 +212,7 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
         if (decorations is null || (width is float w && (!float.IsFinite(w) || w < 0))) { Reject("未対応の装飾"); return; }
         if (collectOutlines) return;
         if (context is not null) decorations.Draw(decorationIndex++, context, geometry, brush, width, style, transform);
-        else if (!decorations.AddRequest(geometry, transform)) Reject("文字に対応しない輪郭の装飾");
+        else if (!decorations.AddRequest(geometry, transform, width.HasValue)) Reject("文字に対応しない輪郭の装飾");
     }
     public void FillRectangle(RawRectF rect, ID2D1Brush brush)
     {

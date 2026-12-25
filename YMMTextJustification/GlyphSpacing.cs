@@ -30,11 +30,27 @@ internal static class GlyphSpacing
         if (runs.Count == 0)
             return [];
         var rows = new List<List<int>>();
+        const float baselineTolerance = .01f;
+        bool outOfOrder = false;
         for (int i = 0; i < runs.Count; i++)
         {
-            if (rows.Count == 0 || Math.Abs(runs[rows[^1][0]].Origin.Y - runs[i].Origin.Y) > .01f)
+            if (rows.Count == 0 || Math.Abs(runs[rows[^1][0]].Origin.Y - runs[i].Origin.Y) > baselineTolerance)
+            {
+                if (rows.Count > 0 && runs[i].Origin.Y < runs[rows[^1][0]].Origin.Y)
+                    outOfOrder = true;
                 rows.Add([]);
+            }
             rows[^1].Add(i);
+        }
+        // A nonadjacent return to an earlier baseline creates two independently
+        // expanding segments on one row. Keep distinct, unordered rows usable.
+        if (outOfOrder)
+        {
+            var baselines = rows.SelectMany((row, id) => row.Select(i => (Y: runs[i].Origin.Y, Row: id)))
+                .OrderBy(b => b.Y).ToArray();
+            for (int i = 1; i < baselines.Length; i++)
+                if (baselines[i].Row != baselines[i - 1].Row && baselines[i].Y - baselines[i - 1].Y <= baselineTolerance)
+                    throw new NotSupportedException("行の並び順");
         }
         var lines = new List<Line>();
         foreach (var row in rows)
@@ -100,18 +116,18 @@ internal static class GlyphSpacing
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
         {
             var row = rows[rowIndex];
-            float extra = (float)layout.Lines[rowIndex].Adjustment;
-            float shift = (float)(-alignment * (layout.Lines[rowIndex].FinalWidth - layout.Lines[rowIndex].Width));
+            double extra = layout.Lines[rowIndex].Adjustment;
+            double shift = -alignment * (layout.Lines[rowIndex].FinalWidth - layout.Lines[rowIndex].Width);
             int clusterIndex = 0;
             foreach (int index in row)
             {
                 var run = runs[index];
                 var advances = (float[])run.Advances.Clone();
-                float startShift = shift;
+                float startShift = (float)shift;
                 for (int i = 1; i < run.Ends.Length; i += 2)
                 {
                     bool last = index == row[^1] && i == run.Ends.Length - 1;
-                    if (!last && lines[rowIndex].Clusters[clusterIndex].EligibleAfter) { advances[run.Ends[i] - 1] += extra; shift += extra; }
+                    if (!last && lines[rowIndex].Clusters[clusterIndex].EligibleAfter) { advances[run.Ends[i] - 1] += (float)extra; shift += extra; }
                     clusterIndex++;
                 }
                 plans[index] = new(startShift, advances);

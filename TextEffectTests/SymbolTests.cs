@@ -10,7 +10,8 @@ internal static class SymbolTests
 {
     internal static void Run(ID2D1DeviceContext6 dc, IDWriteFactory factory, EffectDescription description,
         Func<string, string, bool, ID2D1CommandList> input, Func<string, string, ID2D1CommandList> outlined,
-        Func<ID2D1Image, byte[]> pixels, Func<TextJustificationEffect, string> status, Action<bool, string> check)
+        Func<ID2D1Image, byte[]> pixels, Func<TextJustificationEffect, string> status, Action<bool, string> check,
+        Action<string, int> skip)
     {
         var effect = new TextJustificationEffect { Mode = Mode.FixedWidth };
         effect.Width.SetFirstValue(535);
@@ -26,17 +27,18 @@ internal static class SymbolTests
 
         effect.IncludeSymbols = true;
         using var fonts = factory.GetSystemFontCollection(false);
+        string[] samples = [
+            "AB\nA©B", "© 2026 テスト", "Copyright © 2026", "© ® ™", "A©B", "天気：くもり",
+            "観測所：station@example.org", "YMM4 v4.58.0.0 Lite", "12:30:45", "A：B：C",
+            "日本語→English", "± × ÷ ≠", "Sensor Status", "： : ； ;", "→ ← ↑ ↓", "【】（）「」" ];
         foreach (string font in new[] { "Arial", "Times New Roman", "Meiryo", "Yu Gothic", "Noto Sans JP", "Noto Serif JP" })
         {
             if (!fonts.FindFamilyName(font, out _))
             {
-                Console.WriteLine($"SKIP symbols: {font} is unavailable");
+                skip($"symbols {font}", samples.Length + 1);
                 continue;
             }
-            foreach (string sample in new[] {
-                "AB\nA©B", "© 2026 テスト", "Copyright © 2026", "© ® ™", "A©B", "天気：くもり",
-                "観測所：station@example.org", "YMM4 v4.58.0.0 Lite", "12:30:45", "A：B：C",
-                "日本語→English", "± × ÷ ≠", "Sensor Status", "： : ； ;", "→ ← ↑ ↓", "【】（）「」" })
+            foreach (string sample in samples)
             {
                 using var original = input(sample, font, true);
                 using var reference = input(sample, font, false);

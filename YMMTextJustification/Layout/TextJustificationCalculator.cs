@@ -10,7 +10,28 @@ public enum Mode
     [System.ComponentModel.DataAnnotations.Display(Name = "基準文字に合わせる")] Anchor = 4,
 }
 public enum BreakKind { Explicit, SoftWrap, ParagraphEnd }
-public record Cluster(string Text, double Advance, bool EligibleAfter = true);
+public record Cluster(string Text, double Advance, bool EligibleAfter = true)
+{
+    // Existing punctuation and word tables use BMP characters. Skip only trailing
+    // marks (including supplementary variation selectors), without reshaping text.
+    internal char LastBase
+    {
+        get
+        {
+            int i = Text.Length - 1;
+            while (i > 0)
+            {
+                if (char.IsSurrogatePair(Text, i - 1)) i--;
+                if (CharUnicodeInfo.GetUnicodeCategory(Text, i) is not
+                    (UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark))
+                    break;
+                if (i == 0) break;
+                i--;
+            }
+            return Text[i];
+        }
+    }
+}
 public record Line(string Text, IReadOnlyList<Cluster> Clusters, BreakKind Break);
 public record LineResult(double Width, double Adjustment, double FinalWidth, double[] Positions, string? Diagnostic);
 public record LayoutResult(double Target, IReadOnlyList<LineResult> Lines);

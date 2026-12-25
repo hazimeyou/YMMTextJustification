@@ -10,30 +10,33 @@ namespace YMMTextJustification;
 // Never infer characters from arbitrary geometry or split a shaped run into guessed glyphs.
 internal sealed class GlyphDecorations(ID2D1Factory factory) : IDisposable
 {
-    private sealed record Request(string Key, Matrix3x2 Transform);
+    private sealed record Request(string Key, Matrix3x2 Transform, bool Stroke, int Index);
     private sealed record Glyph(string Key, Matrix3x2 Transform, Vector2 Origin, float EmSize, float Shift, ID2D1PathGeometry Geometry);
     private readonly List<Request> requests = [];
     private readonly List<Glyph> glyphs = [];
-    private readonly List<Glyph> resolved = [];
+    private Glyph[] resolved = [];
     internal bool HasCommands => requests.Count != 0;
 
-    internal bool AddRequest(ID2D1Geometry geometry, Matrix3x2 transform)
+    internal bool AddRequest(ID2D1Geometry geometry, Matrix3x2 transform, bool stroke)
     {
         if (requests.Count >= 10000 || !Read(geometry, out var key, out var inner)) return false;
-        requests.Add(new(key!, inner * transform));
+        var combined = inner * transform;
+        if (!float.IsFinite(combined.M31) || !float.IsFinite(combined.M32) ||
+            combined.M12 != 0 || combined.M21 != 0) return false;
+        requests.Add(new(key!, combined, stroke, requests.Count));
         return true;
     }
 
-    internal void AddGlyph(GlyphRun run, Vector2 origin, Matrix3x2 transform, GlyphRunPlan plan)
+    internal bool TryAddGlyph(GlyphRun run, Vector2 origin, Matrix3x2 transform, GlyphRunPlan plan)
     {
-        var face = run.FontFace ?? throw new NotSupportedException("フォント情報のない装飾");
+        var face = run.FontFace!;
         using var original = factory.CreatePathGeometry();
         using (var sink = original.Open()) {
             face.GetGlyphRunOutline(run.FontEmSize, run.Indices, run.Advances, run.Offsets, run.IsSideways, false, sink);
             sink.Close();
         }
         var key = Fingerprint(original);
-        if (key is null) throw new NotSupportedException("文字輪郭の上限");
+        if (key is null) return false;
         var adjusted = factory.CreatePathGeometry();
         try {
             using (var sink = adjusted.Open()) {
@@ -42,6 +45,7 @@ internal sealed class GlyphDecorations(ID2D1Factory factory) : IDisposable
                 sink.Close();
             }
             glyphs.Add(new(key, transform, Vector2.Transform(origin, transform), run.FontEmSize, plan.Shift, adjusted));
+            return true;
         }
         catch (Exception primary) {
             try { adjusted.Dispose(); }
@@ -52,27 +56,66 @@ internal sealed class GlyphDecorations(ID2D1Factory factory) : IDisposable
 
     internal bool Resolve()
     {
-        foreach (var request in requests) {
-            Glyph? nearest = null; float best = float.PositiveInfinity; bool ambiguous = false;
-            foreach (var glyph in glyphs) {
-                if (request.Key != glyph.Key || !SameLinear(request.Transform, glyph.Transform)) continue;
-                var delta = new Vector2(request.Transform.M31, request.Transform.M32) - glyph.Origin;
-                // Permit the local shadow offset, but never associate a path with a distant row.
-                if (Math.Abs(delta.X) > glyph.EmSize * glyph.Transform.M11 * .5f ||
-                    Math.Abs(delta.Y) > glyph.EmSize * glyph.Transform.M22 * .5f) continue;
-                float distance = delta.LengthSquared();
-                if (distance < best - .001f) { nearest = glyph; best = distance; ambiguous = false; }
-                else if (Math.Abs(distance - best) <= .001f) ambiguous = true;
+        resolved = new Glyph[requests.Count];
+        var byShape = glyphs.ToLookup(g => g.Key);
+        foreach (var layer in requests.GroupBy(r => (Shape: r.Key, r.Stroke, r.Transform.M11, r.Transform.M22))) {
+            var transform = layer.First().Transform;
+            var candidates = byShape[layer.Key.Shape].Where(g => SameLinear(transform, g.Transform)).ToArray();
+            bool ambiguous = false;
+            foreach (var request in layer) {
+                Glyph? match = null;
+                foreach (var glyph in candidates) {
+                    if (!Nearby(request, glyph)) continue;
+                    if (match is not null) { ambiguous = true; break; }
+                    match = glyph;
+                }
+                if (match is null) return false;
+                if (ambiguous) break;
+                resolved[request.Index] = match;
             }
-            if (nearest is null || ambiguous) return false;
-            resolved.Add(nearest);
+            if (ambiguous && !MatchTranslatedLayer(layer, candidates)) return false;
+        }
+        return true;
+    }
+
+    private static bool Nearby(Request request, Glyph glyph) =>
+        Math.Abs(request.Transform.M31 - glyph.Origin.X) <= glyph.EmSize * glyph.Transform.M11 * .5f &&
+        Math.Abs(request.Transform.M32 - glyph.Origin.Y) <= glyph.EmSize * glyph.Transform.M22 * .5f;
+
+    // A shadow can be closer to its neighbor than its own narrow glyph. A complete
+    // translated layer has a known offset (difference of centroids), independent
+    // of command order. Require a unique bijection before applying any shifts.
+    private bool MatchTranslatedLayer(IEnumerable<Request> layer, Glyph[] candidates)
+    {
+        // An undecorated glyph elsewhere on the page is not part of this layer.
+        int count = layer.Count();
+        if (candidates.Length > count)
+            candidates = candidates.Where(g => layer.Any(r => Nearby(r, g))).ToArray();
+        if (count != candidates.Length) return false;
+        double dx = layer.Average(r => (double)r.Transform.M31) - candidates.Average(g => (double)g.Origin.X);
+        double dy = layer.Average(r => (double)r.Transform.M32) - candidates.Average(g => (double)g.Origin.Y);
+        var matched = new bool[candidates.Length];
+        foreach (var request in layer) {
+            int index = -1;
+            for (int i = 0; i < candidates.Length; i++) {
+                var glyph = candidates[i];
+                if (!Nearby(request, glyph) ||
+                    Math.Abs(request.Transform.M31 - dx - glyph.Origin.X) > .01 ||
+                    Math.Abs(request.Transform.M32 - dy - glyph.Origin.Y) > .01) continue;
+                if (index != -1 || matched[i]) return false;
+                index = i;
+            }
+            if (index < 0) return false;
+            matched[index] = true;
+            resolved[request.Index] = candidates[index];
         }
         return true;
     }
 
     internal void Draw(int index, ID2D1DeviceContext6 dc, ID2D1Geometry original, ID2D1Brush brush, float? width, ID2D1StrokeStyle? style, Matrix3x2 transform)
     {
-        if (index >= resolved.Count || !Read(original, out var key, out var inner) || key != requests[index].Key) throw new InvalidOperationException("Decoration replay differs from analysis.");
+        if (index >= resolved.Length || width.HasValue != requests[index].Stroke ||
+            !Read(original, out var key, out var inner) || key != requests[index].Key) throw new InvalidOperationException("Decoration replay differs from analysis.");
         var glyph = resolved[index];
         using var geometry = factory.CreateTransformedGeometry(glyph.Geometry, inner);
         try {
@@ -119,14 +162,20 @@ internal sealed class GlyphDecorations(ID2D1Factory factory) : IDisposable
             try { glyph.Geometry.Dispose(); }
             catch (Exception ex) { failure = failure is null ? ex : new AggregateException(failure, ex); }
         }
-        glyphs.Clear(); requests.Clear(); resolved.Clear();
+        glyphs.Clear(); requests.Clear(); resolved = [];
         if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
     }
 
     private sealed class OutlineSignature(IncrementalHash hash) : CallbackBase, ID2D1SimplifiedGeometrySink
     {
         private int count; private bool invalid;
-        private void Value(int value) { if (++count > 200000) { invalid = true; return; } hash.AppendData(BitConverter.GetBytes(value)); }
+        private void Value(int value)
+        {
+            if (++count > 200000) { invalid = true; return; }
+            Span<byte> bytes = stackalloc byte[sizeof(int)];
+            BitConverter.TryWriteBytes(bytes, value);
+            hash.AppendData(bytes);
+        }
         private void Point(Vector2 point) { if (!float.IsFinite(point.X) || !float.IsFinite(point.Y)) invalid = true; Value(BitConverter.SingleToInt32Bits(point.X)); Value(BitConverter.SingleToInt32Bits(point.Y)); }
         public void SetFillMode(FillMode mode) { Value(1); Value((int)mode); }
         public void SetSegmentFlags(PathSegment flags) { Value(2); Value((int)flags); }

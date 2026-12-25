@@ -29,6 +29,12 @@ static void Run(string? evidenceDirectory) {
  var description=new EffectDescription(time,new DrawDescription(Vector3.Zero,Vector2.Zero,Vector2.One,Vector3.Zero,Matrix4x4.Identity,Vortice.Direct2D1.InterpolationMode.Linear,1,false,[]),0,1,0,1);
  string Status(TextJustificationEffect effect)=>(string)typeof(TextJustificationEffect).GetField("Status",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.GetValue(effect)!;
  int passed=0;
+ int skippedGroups = 0, skippedChecks = 0;
+ void Skip(string group, int count) {
+  skippedGroups++;
+  skippedChecks += count;
+  Console.WriteLine($"SKIP optional {group}: font unavailable, checks={count}");
+ }
  void Check(bool condition,string name) {if(!condition) throw new Exception(name); Console.WriteLine("PASS "+name);passed++;}
  ID2D1CommandList Input(string value,string font="Yu Gothic",bool underline=false,bool colored=false,bool metadataFree=false,float fontSize=40,FontWeight weight=FontWeight.Normal,FontStyle style=FontStyle.Normal) {
   using var format=factory.CreateTextFormat(font,weight,style,FontStretch.Normal,fontSize);
@@ -154,7 +160,7 @@ static void Run(string? evidenceDirectory) {
  }
  AnchorTests.Run(dc, description, (text, free, size) => Input(text, anchorFont, metadataFree: free, fontSize: size), Status, Check);
  SymbolTests.Run(dc, factory, description, (text, font, free) => Input(text, font, metadataFree: free, fontSize: 24),
-     (text, font) => DecoratedInput(text, DecorationKind.Round, font: font, size: 24), Pixels, Status, Check);
+     (text, font) => DecoratedInput(text, DecorationKind.Round, font: font, size: 24), Pixels, Status, Check, Skip);
  foreach (var metadataFree in new[] { false, true }) {
   using var input = Input("ABCDEFGHIJ\nXY", "Consolas", metadataFree: metadataFree);
   using var manual = Input("ABCD\nEFGH\nIJ\nXY", "Consolas", metadataFree: metadataFree);
@@ -203,7 +209,8 @@ static void Run(string? evidenceDirectory) {
   using var input=Input(sample);var effect=Settings();using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(input);processor.Update(description);
   var before=dc.GetImageLocalBounds(input);var after=dc.GetImageLocalBounds(processor.Output);
   Check(!Status(effect).Contains("未適用"),"glyph input accepted "+sample.Replace("\n","/"));
-  Check(before.Equals(after) || (Math.Abs(before.Top-after.Top)<.01 && Math.Abs(before.Bottom-after.Bottom)<.01),"font size and line height unchanged");
+  Check(before.Equals(after) || (Math.Abs(before.Top-after.Top)<.01 && Math.Abs(before.Bottom-after.Bottom)<.01),
+      $"font size and line height unchanged: {System.Text.Json.JsonSerializer.Serialize(sample)}");
   if(sample.StartsWith("ABCDE")) Check(after.Right>395 && after.Right<405,"fixed width 400 without glyph scaling");
  }
  using(var input=Input("ABCDE\nAB")) {
@@ -318,7 +325,8 @@ static void Run(string? evidenceDirectory) {
   dc.Target=nested;dc.BeginDraw();dc.Clear(null);dc.DrawImage(plain,new Vector2(20,10));dc.EndDraw().CheckError();dc.Target=null;nested.Close().CheckError();
   var effect=Settings();effect.Width.SetFirstValue(600);effect.KeepPunctuation=true;using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(nested);processor.Update(description);
   var original=dc.GetImageLocalBounds(nested);var changed=dc.GetImageLocalBounds(processor.Output);
-  Check(Status(effect).Contains("字形ベース") && changed.Right>590 && changed.Top==original.Top && changed.Bottom==original.Bottom,"native-format nested glyphs without text metadata reflow, size unchanged");
+  Check(Status(effect).Contains("字形ベース") && changed.Right>590 && changed.Top==original.Top && changed.Bottom==original.Bottom,
+      $"native-format nested glyphs without text metadata reflow, size unchanged: {value.Replace('\n','/')}");
  }
  using(var text=Input("今日はとてもいい天気です\n青い空に白い雲が浮かんでいます\n窓を開けると、涼しい風が入ってきました\n少し散歩に出かけよう",font:"Meiryo",metadataFree:true,fontSize:34))
  using(var empty=dc.CreateCommandList()) using(var composed=dc.CreateCommandList()) using(var transparent=dc.CreateSolidColorBrush(new Color4(0,0,0,0))) {
@@ -353,9 +361,10 @@ static void Run(string? evidenceDirectory) {
    using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(input);
    using var referenceProcessor=referenceEffect.CreateVideoEffect(new TestDevices(dc));referenceProcessor.SetInput(metadata);
    effect.MaxSpacing.SetFirstValue(0);processor.Update(description);
-   Check(Status(effect).Contains("適用済み") && Pixels(input).SequenceEqual(Pixels(processor.Output)),"metadata-free Latin ligatures preserve original pixels at zero spacing: "+font);
+   string fixture = sample == reportedFilenameText ? "filename" : "ligatures";
+   Check(Status(effect).Contains("適用済み") && Pixels(input).SequenceEqual(Pixels(processor.Output)),$"metadata-free Latin ligatures preserve original pixels at zero spacing: {font} {fixture}");
    effect.MaxSpacing.SetFirstValue(500);processor.Update(description);referenceProcessor.Update(description);
-   Check(Status(effect).Contains("適用済み") && Pixels(referenceProcessor.Output).SequenceEqual(Pixels(processor.Output)),"metadata-free ligatures match native cluster metadata without splitting: "+font);
+   Check(Status(effect).Contains("適用済み") && Pixels(referenceProcessor.Output).SequenceEqual(Pixels(processor.Output)),$"metadata-free ligatures match native cluster metadata without splitting: {font} {fixture}");
   }
  }
  foreach(var font in new[]{"Noto Sans JP","Noto Serif JP","Meiryo","Yu Gothic"}) {
@@ -371,7 +380,7 @@ static void Run(string? evidenceDirectory) {
   {
    if (!fonts.FindFamilyName(font, out _))
    {
-    Console.WriteLine($"SKIP screenshot text: {font} is unavailable");
+    Skip($"screenshot text {font}", 4); // two wave characters, each with zero and nonzero spacing
     continue;
    }
 
@@ -404,7 +413,7 @@ static void Run(string? evidenceDirectory) {
  }
  foreach(var unsupported in new[]{"e\u0301","कर्म"}) {
   using var input=Input(unsupported,metadataFree:true);var effect=Settings();using var processor=effect.CreateVideoEffect(new TestDevices(dc));processor.SetInput(input);processor.Update(description);
-  Check(processor.Output.NativePointer==input.NativePointer && Status(effect).Contains("未適用"),"unknown metadata-free glyphs are not split or guessed");
+  Check(processor.Output.NativePointer==input.NativePointer && Status(effect).Contains("未適用"),$"unknown metadata-free glyphs are not split or guessed: {unsupported}");
  }
  using(var input=Input("ABC")) using(var cropped=dc.CreateCommandList()) {
   dc.Target=cropped;dc.BeginDraw();dc.DrawImage(input,Vector2.Zero,new Vortice.RawRectF(0,0,30,50),Vortice.Direct2D1.InterpolationMode.Linear,CompositeMode.SourceOver);dc.EndDraw().CheckError();dc.Target=null;cropped.Close().CheckError();
@@ -610,7 +619,13 @@ static void Run(string? evidenceDirectory) {
   }
 
  }
- Console.WriteLine($"TOTAL {passed} passed 0 failed; YMM4 host acceptance NOT_RUN");
+ int failures = StabilityTests.Run(dc, factory, description, anchorFont,
+     (text, font, size) => Input(text, font, fontSize: size),
+     text => DecoratedInput(text, DecorationKind.Round, font: anchorFont, size: 24),
+     Pixels, Status, Check);
+ if (failures != 0) Environment.ExitCode = 1;
+ Console.WriteLine($"OPTIONAL skippedGroups={skippedGroups} skippedChecks={skippedChecks}");
+ Console.WriteLine($"TOTAL {passed} passed {failures} failed; YMM4 host acceptance NOT_RUN");
  }
 }
 sealed class TestDevices(ID2D1DeviceContext6 context) : IGraphicsDevicesAndContext {

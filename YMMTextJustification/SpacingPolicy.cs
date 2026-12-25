@@ -9,7 +9,7 @@ internal static class SpacingPolicy
         if (!keepPunctuation) return line;
         var clusters = line.Clusters.ToArray();
         for (int i = 0; i + 1 < clusters.Length; i++)
-            if (IsPunctuation(clusters[i].Text[^1]) || IsPunctuation(clusters[i + 1].Text[0]))
+            if (IsPunctuation(clusters[i].LastBase) || IsPunctuation(clusters[i + 1].Text[0]))
                 clusters[i] = clusters[i] with { EligibleAfter = false };
         return line with { Clusters = clusters };
     }
