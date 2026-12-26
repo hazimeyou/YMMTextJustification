@@ -14,7 +14,7 @@ namespace YMMTextJustification;
 // No callback brush, cluster-map pointer or GlyphRun is kept after Stream returns.
 internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IReadOnlyList<GlyphRunPlan>? plans = null,
     GlyphDecorations? decorations = null, bool collectOutlines = false, bool measureLineHeight = false, bool includeSymbols = false,
-    string? marker = null)
+    string? marker = null, GlyphCharacterMapCache? cache = null)
     : CallbackBase, ID2D1CommandSink
 {
     internal List<GlyphRunMetrics> Runs { get; } = [];
@@ -88,7 +88,7 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
             var plan = plans![runIndex++];
             // The wrapper here borrows FontFace. Do not Dispose this managed GlyphRun: doing so would release the borrowed face.
             var adjusted = new GlyphRun { FontFace = glyphs.FontFace, FontEmSize = glyphs.FontEmSize, Indices = glyphs.Indices,
-                Advances = plan.Advances.Select(x => x / transform.M11).ToArray(), Offsets = plan.GetOffsets(glyphs.Offsets, transform),
+                Advances = plan.GetAdvances(transform), Offsets = plan.GetOffsets(glyphs.Offsets, transform),
                 BidiLevel = glyphs.BidiLevel, IsSideways = glyphs.IsSideways };
             context.DrawGlyphRun(origin + new Vector2(plan.Shift / transform.M11, 0), adjusted, description, brush, mode);
             return;
@@ -100,8 +100,13 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
         if (!hasDescription)
         {
             if (glyphs.FontFace is null) { Reject("フォント情報なし"); return; }
+            // Raw pointers are valid only for this stream, whose command list retains the faces.
             if (!characterMaps.TryGetValue(glyphs.FontFace.NativePointer, out var mapForFace))
-                characterMaps.Add(glyphs.FontFace.NativePointer, mapForFace = new GlyphCharacterMap(glyphs.FontFace, includeSymbols, marker));
+            {
+                mapForFace = cache?.Get(glyphs.FontFace, includeSymbols, marker)
+                    ?? new GlyphCharacterMap(glyphs.FontFace, includeSymbols, marker);
+                characterMaps.Add(glyphs.FontFace.NativePointer, mapForFace);
+            }
             text = mapForFace.Read(glyphs);
             if (text is null) { Reject("文字情報のない未対応字形"); return; }
             UsedGlyphMap = true;
@@ -117,12 +122,15 @@ internal sealed class TextCommandSink(ID2D1DeviceContext6? context = null, IRead
         if (hasDescription) Marshal.Copy(description!.ClusterMap, map, 0, map.Length);
         else for (int i = 0; i < map.Length; i++) map[i] = unchecked((short)i);
         if (map[0] != 0 || map.Any(x => (ushort)x >= glyphs.Indices.Length)) { Reject("未対応のクラスタ対応"); return; }
-        var boundaries = StringInfo.ParseCombiningCharacters(text).ToHashSet();
-        var ends = new List<int>();
+        var boundaries = StringInfo.ParseCombiningCharacters(text);
+        int next = 1; // start at the second text element
+        var ends = new List<int>(2 * Math.Min(boundaries.Length, glyphs.Indices.Length));
         for (int i = 1; i < map.Length; i++)
         {
             if ((ushort)map[i] < (ushort)map[i - 1]) { Reject("逆順の字形情報"); return; }
-            if (map[i] != map[i - 1] && boundaries.Contains(i)) { ends.Add(i); ends.Add((ushort)map[i]); }
+            if (next == boundaries.Length || boundaries[next] != i) continue;
+            next++;
+            if (map[i] != map[i - 1]) { ends.Add(i); ends.Add((ushort)map[i]); }
         }
         ends.Add(text.Length); ends.Add(glyphs.Indices.Length);
         var advances = glyphs.Advances.Select(x => x * transform.M11).ToArray();

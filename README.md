@@ -181,6 +181,7 @@ PowerShellで固定の参照環境を使う場合は、次のコマンドを同�
 毎回、新しい結果ディレクトリを指定してください。
 Release／ReleaseTestを分離し、回帰テストと製品DLL検査後にYMMe・CRC検証・SHA-256出力を行います。
 
+- [v0.3.1 描画負荷の改善と比較手順](docs/update-performance.md)
 - [v0.3.1 検証候補・再現手順](docs/release/v0.3.1-release-notes.md)
 - [v0.3.0 変更履歴・導入と復元](docs/release/v0.3.0-release-notes.md)
 - [v0.2.0 リリース説明](docs/release/v0.2.0-release-notes.md)

@@ -132,6 +132,20 @@ Test("REV-003 trailing marks on a multi-character cluster use the last base", ()
     var groups = new Cluster[] { new("秋", 1), new("春e\u0301\u0323", 2), new("B", 1) };
     Check(TextWrapping.Split(groups, 3, wrap).SequenceEqual(new Range[] { 0..1, 1..3 }));
 });
+Test("OPT cluster walk agrees with Unicode boundaries at every possible split", () => {
+    foreach (string value in new[] { "fi春e\u0301秋", "A👩‍💻B", "日\U000E0100本\uFE00", "🇯🇵🇰🇷🇨🇳", "ｶﾞ\r\n나한", "e\u0301\u0323!" })
+    {
+        var valid = StringInfo.ParseCombiningCharacters(value);
+        for (int i = 1; i < value.Length; i++)
+        {
+            var split = new Line(value, [new Cluster(value[..i], 1), new Cluster(value[i..], 2)], BreakKind.Explicit);
+            bool accepted;
+            try { accepted = Calc([split]).Target == 3; }
+            catch (ArgumentException) { accepted = false; }
+            Check(accepted == valid.Contains(i));
+        }
+    }
+});
 Console.WriteLine($"TOTAL {passed} passed {failed} failed");
 foreach (int n in new[] { 10, 100, 1000, 10000 }) { var line = L(new string('あ', n)); var input = new[] { line }; for (int i=0;i<10;i++) Calc(input, Mode.FixedWidth, width:n*1.5); const int count=100; GC.Collect(); long before=GC.GetAllocatedBytesForCurrentThread(); var sw=Stopwatch.StartNew(); for(int i=0;i<count;i++) Calc(input, Mode.FixedWidth, width:n*1.5); sw.Stop(); Console.WriteLine($"BENCH n={n} mean_ms={sw.Elapsed.TotalMilliseconds/count:F4} bytes_per_call={(GC.GetAllocatedBytesForCurrentThread()-before)/count}"); }
 return failed == 0 ? 0 : 1;

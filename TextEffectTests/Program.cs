@@ -96,6 +96,12 @@ static void Run(string? evidenceDirectory) {
   try {var pixels=new byte[w*h*4];for(int y=0;y<h;y++)System.Runtime.InteropServices.Marshal.Copy(data.Bits+y*(int)data.Pitch,pixels,y*w*4,w*4);return pixels;}
   finally {cpu.Unmap();}
  }
+ if (evidenceDirectory == "--profile" || evidenceDirectory?.StartsWith("--profile=", StringComparison.Ordinal) == true) {
+  UpdateProfile.Run(evidenceDirectory.Split('=', 2).ElementAtOrDefault(1), dc, factory, description, Settings, Status,
+      (text, font, omit) => Input(text, font, metadataFree: omit, fontSize: 24),
+      (text, kind) => DecoratedInput(text, kind, size: 24), image => Raster(image, 760));
+  return;
+ }
  float Measure(string value, string font) {
   using var format = factory.CreateTextFormat(font, FontWeight.Normal, FontStyle.Normal, FontStretch.Normal, 40);
   using var layout = factory.CreateTextLayout(value, format, 1000, 500);
@@ -161,6 +167,10 @@ static void Run(string? evidenceDirectory) {
  AnchorTests.Run(dc, description, (text, free, size) => Input(text, anchorFont, metadataFree: free, fontSize: size), Status, Check);
  SymbolTests.Run(dc, factory, description, (text, font, free) => Input(text, font, metadataFree: free, fontSize: 24),
      (text, font) => DecoratedInput(text, DecorationKind.Round, font: font, size: 24), Pixels, Status, Check, Skip);
+ CacheTests.Run(dc, factory, description, Settings, Status,
+     (text, font, bold) => Input(text, font, metadataFree: true, fontSize: 24,
+         weight: bold ? FontWeight.Bold : FontWeight.Normal),
+     kind => DecoratedInput("春夏秋冬", kind, size: 24), Pixels, Check);
  foreach (var metadataFree in new[] { false, true }) {
   using var input = Input("ABCDEFGHIJ\nXY", "Consolas", metadataFree: metadataFree);
   using var manual = Input("ABCD\nEFGH\nIJ\nXY", "Consolas", metadataFree: metadataFree);

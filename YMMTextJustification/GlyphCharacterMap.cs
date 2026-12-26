@@ -19,7 +19,10 @@ internal sealed class GlyphCharacterMap
     // Keep the v0.2.0 mapping intact unless opted in. Only add standalone BMP symbols,
     // not entire blocks containing composed letters, modifiers or controls.
     private static readonly int[] SymbolCodePoints = "©®™←↑→↓±×÷≠".Select(c => (int)c).Concat(CodePoints).ToArray();
-    private readonly Dictionary<ushort, char> characters = [];
+    // Allocate only populated pages of the 16-bit glyph space. U+0000 is neither a
+    // candidate nor an eligible marker, so zero denotes an unmapped or ambiguous glyph.
+    private readonly char[]?[] pages = new char[256][];
+    private char Lookup(ushort glyph) => pages[glyph >> 8]?[glyph & 255] ?? '\0';
 
     internal GlyphCharacterMap(IDWriteFontFace face, bool includeSymbols, string? marker)
     {
@@ -41,7 +44,7 @@ internal sealed class GlyphCharacterMap
         }
         var substitutions = LocalizedGlyphSubstitutions.Read(face);
         var nominal = substitutions.Select(pair => pair.Source).Distinct()
-            .Where(characters.ContainsKey).ToDictionary(source => source, source => characters[source]);
+            .Where(source => Lookup(source) != '\0').ToDictionary(source => source, Lookup);
         foreach (var (source, substitute) in substitutions)
         {
             // Always resolve the source through the nominal map. A localized form isn't evidence
@@ -53,11 +56,14 @@ internal sealed class GlyphCharacterMap
         void Add(ushort glyph, char value)
         {
             if (glyph == 0 || ambiguous.Contains(glyph)) return;
-            if (characters.TryGetValue(glyph, out var previous))
+            var page = pages[glyph >> 8] ??= new char[256];
+            ref char previous = ref page[glyph & 255];
+            if (previous == '\0') previous = value;
+            else if (SpacingClass(previous) != SpacingClass(value))
             {
-                if (SpacingClass(previous) != SpacingClass(value)) { characters.Remove(glyph); ambiguous.Add(glyph); }
+                previous = '\0';
+                ambiguous.Add(glyph);
             }
-            else characters.Add(glyph, value);
         }
     }
 
@@ -70,7 +76,8 @@ internal sealed class GlyphCharacterMap
         for (int i = 0; i < text.Length; i++)
         {
             // A zero-advance or displaced glyph could be a combining component. Do not invent its cluster boundary.
-            if (run.Advances[i] <= 0 || !characters.TryGetValue(run.Indices[i], out text[i])) return null;
+            text[i] = Lookup(run.Indices[i]);
+            if (run.Advances[i] <= 0 || text[i] == '\0') return null;
             if (run.Offsets is { } offsets && (i >= offsets.Length || offsets[i].AdvanceOffset != 0 || offsets[i].AscenderOffset != 0)) return null;
         }
         return new string(text);

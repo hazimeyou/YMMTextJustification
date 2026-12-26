@@ -1,4 +1,6 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using SharpGen.Runtime;
 using Vortice.Direct2D1;
@@ -14,6 +16,9 @@ internal sealed class GlyphDecorations(ID2D1Factory factory) : IDisposable
     private sealed record Glyph(string Key, Matrix3x2 Transform, Vector2 Origin, float EmSize, float Shift, ID2D1PathGeometry Geometry);
     private readonly List<Request> requests = [];
     private readonly List<Glyph> glyphs = [];
+    // A closed path is immutable. Keep our own reference until replay finishes so an address
+    // cannot be recycled. Transforms and stroke/fill checks are still evaluated on each pass.
+    private readonly Dictionary<IntPtr, (ID2D1PathGeometry Path, string Key)> paths = [];
     private Glyph[] resolved = [];
     internal bool HasCommands => requests.Count != 0;
 
@@ -40,7 +45,7 @@ internal sealed class GlyphDecorations(ID2D1Factory factory) : IDisposable
         var adjusted = factory.CreatePathGeometry();
         try {
             using (var sink = adjusted.Open()) {
-                face.GetGlyphRunOutline(run.FontEmSize, run.Indices, plan.Advances.Select(a => a / transform.M11).ToArray(),
+                face.GetGlyphRunOutline(run.FontEmSize, run.Indices, plan.GetAdvances(transform),
                     plan.GetOffsets(run.Offsets, transform), run.IsSideways, false, sink);
                 sink.Close();
             }
@@ -130,7 +135,7 @@ internal sealed class GlyphDecorations(ID2D1Factory factory) : IDisposable
         a.M11 > 0 && a.M22 > 0 && Math.Abs(a.M11-b.M11) < .0001f && Math.Abs(a.M22-b.M22) < .0001f &&
         a.M12 == 0 && a.M21 == 0 && b.M12 == 0 && b.M21 == 0;
 
-    private static bool Read(ID2D1Geometry geometry, out string? key, out Matrix3x2 inner, int depth = 0)
+    private bool Read(ID2D1Geometry geometry, out string? key, out Matrix3x2 inner, int depth = 0)
     {
         key = null; inner = Matrix3x2.Identity;
         if (depth >= 8) return false;
@@ -141,10 +146,25 @@ internal sealed class GlyphDecorations(ID2D1Factory factory) : IDisposable
             inner = sourceTransform * transformed.Transform;
             return true;
         }
-        using var path = geometry.QueryInterfaceOrNull<ID2D1PathGeometry>();
+        var path = geometry.QueryInterfaceOrNull<ID2D1PathGeometry>();
         if (path is null) return false;
-        key = Fingerprint(path);
-        return key is not null;
+        try
+        {
+            if (paths.TryGetValue(path.NativePointer, out var cached))
+            {
+                key = cached.Key;
+                return true;
+            }
+            key = Fingerprint(path);
+            if (key is null) return false;
+            if (paths.Count < 512)
+            {
+                paths.Add(path.NativePointer, (path, key));
+                path = null;
+            }
+            return true;
+        }
+        finally { path?.Dispose(); }
     }
 
     private static string? Fingerprint(ID2D1PathGeometry geometry)
@@ -162,19 +182,35 @@ internal sealed class GlyphDecorations(ID2D1Factory factory) : IDisposable
             try { glyph.Geometry.Dispose(); }
             catch (Exception ex) { failure = failure is null ? ex : new AggregateException(failure, ex); }
         }
-        glyphs.Clear(); requests.Clear(); resolved = [];
+        foreach (var entry in paths.Values) {
+            try { entry.Path.Dispose(); }
+            catch (Exception ex) { failure = failure is null ? ex : new AggregateException(failure, ex); }
+        }
+        paths.Clear(); glyphs.Clear(); requests.Clear(); resolved = [];
         if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
     }
 
     private sealed class OutlineSignature(IncrementalHash hash) : CallbackBase, ID2D1SimplifiedGeometrySink
     {
+        // Preserve the original native-endian Int32 sequence, including the final partial block.
+        // Batch the calls into the hash provider instead of crossing that boundary per coordinate.
+        private const int BlockLength = 64;
+        [InlineArray(BlockLength)]
+        private struct Block { private int first; }
+        private Block block;
+        private int used;
         private int count; private bool invalid;
         private void Value(int value)
         {
             if (++count > 200000) { invalid = true; return; }
-            Span<byte> bytes = stackalloc byte[sizeof(int)];
-            BitConverter.TryWriteBytes(bytes, value);
-            hash.AppendData(bytes);
+            block[used++] = value;
+            if (used == BlockLength) Flush();
+        }
+        private void Flush()
+        {
+            if (used == 0) return;
+            hash.AppendData(MemoryMarshal.AsBytes(block[..used]));
+            used = 0;
         }
         private void Point(Vector2 point) { if (!float.IsFinite(point.X) || !float.IsFinite(point.Y)) invalid = true; Value(BitConverter.SingleToInt32Bits(point.X)); Value(BitConverter.SingleToInt32Bits(point.Y)); }
         public void SetFillMode(FillMode mode) { Value(1); Value((int)mode); }
@@ -184,6 +220,11 @@ internal sealed class GlyphDecorations(ID2D1Factory factory) : IDisposable
         public void AddBeziers(BezierSegment[] curves) { foreach (var curve in curves) { Value(5); Point(curve.Point1); Point(curve.Point2); Point(curve.Point3); } }
         public void EndFigure(FigureEnd end) { Value(6); Value((int)end); }
         public void Close() { }
-        internal string? Finish() => invalid ? null : Convert.ToHexString(hash.GetHashAndReset());
+        internal string? Finish()
+        {
+            if (invalid) return null;
+            Flush();
+            return Convert.ToHexString(hash.GetHashAndReset());
+        }
     }
 }

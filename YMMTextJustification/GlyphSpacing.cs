@@ -7,6 +7,15 @@ namespace YMMTextJustification;
 internal sealed record GlyphRunMetrics(Vector2 Origin, string Text, float LineHeight, float[] Advances, int[] Ends);
 internal sealed record GlyphRunPlan(float Shift, float[] Advances, Vector2[]? GlyphShifts = null)
 {
+    // Both native draw and outline calls consume the array as read-only input.
+    internal float[] GetAdvances(Matrix3x2 transform)
+    {
+        if (transform.M11 == 1) return Advances;
+        var scaled = new float[Advances.Length];
+        for (int i = 0; i < scaled.Length; i++) scaled[i] = Advances[i] / transform.M11;
+        return scaled;
+    }
+
     internal GlyphOffset[]? GetOffsets(GlyphOffset[]? original, Matrix3x2 transform)
     {
         if (GlyphShifts is null)
@@ -74,11 +83,10 @@ internal static class GlyphSpacing
                 }
                 expected += run.Advances.Sum();
             }
-            var text = string.Concat(clusters.Select(c => c.Text));
+            var text = row.Count == 1 ? runs[row[0]].Text : string.Concat(clusters.Select(c => c.Text));
             // A callback boundary may split a grapheme across fonts. Reject rather than introduce a new spacing boundary.
-            var valid = System.Globalization.StringInfo.ParseCombiningCharacters(text).Append(text.Length).ToHashSet();
-            int offset = 0;
-            foreach (var cluster in clusters) { offset += cluster.Text.Length; if (!valid.Contains(offset)) throw new NotSupportedException("フォントをまたぐ結合文字"); }
+            if (!TextJustificationCalculator.HasWholeTextElements(text, clusters))
+                throw new NotSupportedException("フォントをまたぐ結合文字");
             lines.Add(SpacingPolicy.Apply(new(text, clusters, BreakKind.Explicit), keepPunctuation));
         }
         var widths = lines.Select(line => line.Clusters.Sum(cluster => cluster.Advance)).ToArray();

@@ -50,9 +50,7 @@ public static class TextJustificationCalculator
                 line.Clusters.Any(c => string.IsNullOrEmpty(c.Text) || !double.IsFinite(c.Advance) || c.Advance < 0))
                 throw new ArgumentException("Invalid measured clusters");
             // Never accept a boundary within a Unicode text element, even if a caller supplies one.
-            var boundaries = StringInfo.ParseCombiningCharacters(line.Text).Append(line.Text.Length).ToHashSet();
-            int offset = 0;
-            foreach (var c in line.Clusters) { offset += c.Text.Length; if (!boundaries.Contains(offset)) throw new ArgumentException("Cluster splits a text element"); }
+            if (!HasWholeTextElements(line.Text, line.Clusters)) throw new ArgumentException("Cluster splits a text element");
         }
         var widths = lines.Select(l => l.Clusters.Sum(c => c.Advance)).ToArray();
         if (widths.Any(width => !double.IsFinite(width)))
@@ -66,6 +64,21 @@ public static class TextJustificationCalculator
             results.Add(Place(line.Clusters, width, mode != Mode.Normal && (justifyLast || !last) ? target : null, maxSpacing));
         }
         return new(target, results);
+    }
+
+    // Both callers have already established that the clusters concatenate to text.
+    // Walk forward once, allowing a shaped cluster to contain multiple text elements.
+    internal static bool HasWholeTextElements(string text, IReadOnlyList<Cluster> clusters)
+    {
+        int boundary = 0, end = 0;
+        for (int i = 0; i < clusters.Count; i++)
+        {
+            end += clusters[i].Text.Length;
+            while (boundary < end && boundary < text.Length)
+                boundary += StringInfo.GetNextTextElementLength(text.AsSpan(boundary));
+            if (boundary != end) return false;
+        }
+        return end == text.Length;
     }
 
     // The same spacing limits and eligible boundaries apply to a full row and either side of a marker.

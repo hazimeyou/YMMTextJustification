@@ -123,15 +123,52 @@ internal sealed class TextJustificationProcessor(ID2D1DeviceContext6 context, Te
 {
     private ID2D1Image? input;
     private ID2D1CommandList? output;
+    private readonly GlyphCharacterMapCache characterMaps = new();
+    private SpacingSnapshot? lastSpacing;
     private bool disposed;
     public ID2D1Image Output => output ?? input ?? throw new InvalidOperationException("入力画像がありません。");
-    public void SetInput(ID2D1Image? image) { input = image; }
-    public void ClearInput() { input = null; ReleaseOutput(); }
+    public void SetInput(ID2D1Image? image)
+    {
+        input = image;
+        if (image is null) { lastSpacing = null; characterMaps.Clear(); }
+    }
+    public void ClearInput()
+    {
+        try { SetInput(null); }
+        finally { ReleaseOutput(); }
+    }
+
+    // Only the pure, unwrapped spacing calculation is reusable. Always inspect and replay
+    // the current commands, including their actual brushes, glyphs, offsets and decorations.
+    private readonly record struct SpacingOptions(Mode Mode, double Width, double MaxSpacing, bool JustifyLast, bool KeepPunctuation);
+    private sealed record SpacingSnapshot(SpacingOptions Options, List<GlyphRunMetrics> Runs, List<GlyphRunPlan> Plans)
+    {
+        // Bound both object count and array sizes. Larger inputs still use the regular plan.
+        internal static bool Fits(List<GlyphRunMetrics> runs) =>
+            runs.Count <= 256 && runs.Sum(r => r.Text.Length + r.Advances.Length) <= 4096;
+
+        internal bool Matches(SpacingOptions options, List<GlyphRunMetrics> runs)
+        {
+            if (Options != options || Runs.Count != runs.Count) return false;
+            for (int i = 0; i < runs.Count; i++)
+            {
+                var a = Runs[i];
+                var b = runs[i];
+                if (a.Origin != b.Origin || a.Text != b.Text || a.LineHeight != b.LineHeight ||
+                    !a.Advances.AsSpan().SequenceEqual(b.Advances) || !a.Ends.AsSpan().SequenceEqual(b.Ends))
+                    return false;
+            }
+            return true;
+        }
+    }
 
     public DrawDescription Update(EffectDescription description)
     {
         if (disposed) throw new ObjectDisposedException(nameof(TextJustificationProcessor));
         if (input is null) throw new InvalidOperationException("入力画像がありません。");
+        var priorSpacing = lastSpacing;
+        lastSpacing = null;
+        SpacingSnapshot? nextSpacing = null;
         bool wrap = effect.WrapBasis != WrapBasis.None;
         bool moveExceptions = effect.UseExceptions &&
             (effect.NumberPlacement != RowPlacement.Preserve || effect.TextPlacement != RowPlacement.Preserve);
@@ -146,7 +183,7 @@ internal sealed class TextJustificationProcessor(ID2D1DeviceContext6 context, Te
         using var decorations = new GlyphDecorations(geometryFactory);
         using var analysis = new TextCommandSink(decorations: decorations, measureLineHeight: wrap,
             includeSymbols: effect.IncludeSymbols || effect.Mode == Mode.Anchor,
-            marker: effect.Mode == Mode.Anchor ? effect.Marker : null);
+            marker: effect.Mode == Mode.Anchor ? effect.Marker : null, cache: characterMaps);
         TextCommandStream.Stream(commands, analysis);
         if (analysis.Unsupported is { } reason) { PassThrough("未適用：" + reason); return description.DrawDescription; }
         if (analysis.HasNestedImages)
@@ -174,8 +211,21 @@ internal sealed class TextJustificationProcessor(ID2D1DeviceContext6 context, Te
             LineExceptions? exceptions = effect.UseExceptions
                 ? new(effect.ExceptionNumbers, effect.ExceptionMatch, effect.ExceptionText) : null;
             RowSettings? settings = marker is null && exceptions is null ? null : new(marker, exceptions, effect.NumberPlacement, effect.TextPlacement);
-            plans = GlyphSpacing.Plan(analysis.Runs, effect.Mode, width,
-                effect.MaxSpacing.GetValue(frame, duration, fps), effect.JustifyLast, effect.KeepPunctuation, options, settings);
+            var key = new SpacingOptions(effect.Mode, width, effect.MaxSpacing.GetValue(frame, duration, fps),
+                effect.JustifyLast, effect.KeepPunctuation);
+            bool simple = options is null && settings is null;
+            if (simple && priorSpacing?.Matches(key, analysis.Runs) == true)
+            {
+                plans = priorSpacing.Plans;
+                nextSpacing = priorSpacing;
+            }
+            else
+            {
+                plans = GlyphSpacing.Plan(analysis.Runs, key.Mode, key.Width, key.MaxSpacing,
+                    key.JustifyLast, key.KeepPunctuation, options, settings);
+                if (simple && SpacingSnapshot.Fits(analysis.Runs))
+                    nextSpacing = new(key, analysis.Runs, plans);
+            }
         }
         catch (NotSupportedException ex) { PassThrough("未適用：" + ex.Message); return description.DrawDescription; }
         catch (ArgumentException) { effect.Status = "入力値エラー"; throw; }
@@ -235,11 +285,20 @@ internal sealed class TextJustificationProcessor(ID2D1DeviceContext6 context, Te
         }
         var previous = output;
         output = pending;
+        lastSpacing = nextSpacing;
         effect.Status = analysis.UsedGlyphMap ? "適用済み：字形ベース" : "適用済み";
         previous?.Dispose();
         return description.DrawDescription;
     }
     private void PassThrough(string status) { effect.Status = status; ReleaseOutput(); }
     private void ReleaseOutput() { var previous = output; output = null; previous?.Dispose(); }
-    public void Dispose() { if (disposed) return; disposed = true; input = null; ReleaseOutput(); }
+    public void Dispose()
+    {
+        if (disposed) return;
+        disposed = true;
+        input = null;
+        lastSpacing = null;
+        try { ReleaseOutput(); }
+        finally { characterMaps.Dispose(); }
+    }
 }
