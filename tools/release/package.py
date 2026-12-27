@@ -28,6 +28,8 @@ sha = lambda b: hashlib.sha256(b).hexdigest()
 current = a.release_dll is not None
 dll_name = "YMMTextJustification.dll" if current else "ShapePrototype.dll"
 package_folder = "YMMTextJustification" if current else "YMM4TextJustification"
+if not current and a.source_zip is None:
+    p.error("Fresh CI packaging requires --release-dll and --readme")
 if a.source_zip is not None:
     source = a.source_zip.read_bytes()
     if sha(source) != "87ce3aa2d0d5488d8ce23b4b0978271d78319e512e88e95b25f381c9b362bdd4":
@@ -44,20 +46,20 @@ if a.source_zip is not None:
     # independently of later copyright notices added to the current repository.
     if sha(data["LICENSE"]) != "29a3e0969ed420cf801ba9ed016e5a4f83193e183b7ba6c9a8f042aaed17bd48":
         raise SystemExit("LICENSE mismatch")
-else:
-    if a.release_dll is None or a.readme is None:
-        p.error("Fresh CI packaging requires --release-dll and --readme")
+if current:
+    # A historical source can be authenticated above, but none of its files ship with a new DLL.
     data = {name: (root / name).read_bytes() for name in ("LICENSE", "THIRD_PARTY_NOTICES.md")}
     if "Copyright (c) 2026 はじめよう".encode("utf-8") not in data["LICENSE"]:
         raise SystemExit("MIT copyright missing")
-if a.release_dll is not None:
-    data.pop("ShapePrototype.dll", None)  # Historical input must never ship alongside the current DLL.
     data[dll_name] = a.release_dll.read_bytes()
-    # A new DLL is a current candidate, even when an old source ZIP was supplied.
-    for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
-        data[name] = (root / name).read_bytes()
 allowed = {dll_name, "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md"}
 readme = (a.readme or root / "tests/fixtures/r14c-readme.md").read_bytes().replace(b"\r\n", b"\n")
+if a.version:
+    # The repository overview is also used for internal packaging. Release validation requires the versioned title.
+    title = readme.decode("utf-8-sig").partition("\n")[0].strip()
+    overview = a.readme.resolve() == root / "README.md" and title == "# YMMTextJustification"
+    if not overview and title != f"# YMMTextJustification v{a.version}":
+        p.error("Package README version does not match the requested version")
 # R14-C shipped with a single trailing CRLF. Keep the original archive reproducible.
 data["README.md"] = readme.rstrip(b"\n") + b"\r\n" if a.readme is None else readme
 # The public copyright name is allowed; local profile paths must not be packaged.
@@ -87,11 +89,13 @@ with zipfile.ZipFile(archive) as z:
         if z.read(n) != data[path.name]:
             raise SystemExit("archive content mismatch: " + n)
 manifest = {n: {"size": len(b), "sha256": sha(b)} for n, b in sorted(data.items())}
-report = {"purpose": "initial-public-candidate-not-published" if a.version == "0.1.0" else "unverified-internal-test", "files": manifest, "ymme_sha256": sha(archive.read_bytes())}
+digest = sha(archive.read_bytes())
+report = {"purpose": "initial-public-candidate-not-published" if a.version == "0.1.0" else "unverified-internal-test", "files": manifest, "ymme_sha256": digest}
 if current:
     report.update({"artifact": archive_name, "packageFolder": package_folder, "assemblyName": "YMMTextJustification"})
 if a.version:
-    report.update({"schemaVersion": 2, "version": a.version, "artifact": archive_name, "sourceHead": a.source_head})
+    report.update({"schemaVersion": 2, "version": a.version, "sourceHead": a.source_head})
+    (a.output_dir / "SHA256SUMS.txt").write_text(f"{digest}  {archive_name}\n", encoding="ascii")
 (a.output_dir / "manifest.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 print("PASS archive CRC, allowlist, contents, source and DLL SHA256, known profile path scan")
-print("YMME_SHA256 " + sha(archive.read_bytes()))
+print("YMME_SHA256 " + digest)

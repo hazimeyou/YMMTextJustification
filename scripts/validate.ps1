@@ -11,16 +11,22 @@ if ($Version) {
 }
 $releaseNotesPath = Join-Path $PSScriptRoot "../docs/release/v$Version-release-notes.md"
 $packageReadmePath = Join-Path $PSScriptRoot "../docs/release/v$Version-package-readme.md"
-$releaseNotesHeading = (Get-Content -LiteralPath $releaseNotesPath -TotalCount 1).Trim()
-if ($Version -and $releaseNotesHeading -ne "# YMMTextJustification $Version") {
+$releaseNotesHeading = [string](Get-Content -LiteralPath $releaseNotesPath -TotalCount 1)
+if ($releaseNotesHeading.Trim() -cne "# YMMTextJustification $Version") {
     throw 'Release notes version does not match the requested version. Update the release notes before tagging.'
+}
+$readmeHeading = [string](Get-Content -LiteralPath $packageReadmePath -TotalCount 1)
+if ($readmeHeading.Trim() -cne "# YMMTextJustification v$Version") {
+    throw 'Package README version does not match the requested version.'
 }
 if ($SdkDirectory) { $env:YMM4_DIR = [IO.Path]::GetFullPath($SdkDirectory) }
 if (!$env:YMM4_DIR -or !(Test-Path -LiteralPath (Join-Path $env:YMM4_DIR 'YukkuriMovieMaker.Plugin.dll'))) {
     throw 'Run prepare-sdk.ps1 first, or pass -SdkDirectory.'
 }
-$results = [IO.Path]::GetFullPath($ResultsDirectory)
-New-Item -ItemType Directory -Force $results | Out-Null
+$results = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ResultsDirectory)
+# Keep logs from an earlier run intact, even if that run stopped before packaging.
+if (Test-Path -LiteralPath $results) { throw 'Results directory already exists. Choose a new directory.' }
+New-Item -ItemType Directory -Path $results | Out-Null
 $checks = [Collections.Generic.List[object]]::new()
 function Invoke-Dotnet([string]$Name, [string[]]$Arguments) {
     if ($Version) { $Arguments = @($Arguments[0], "-p:Version=$Version") + $Arguments[1..($Arguments.Length - 1)] }
@@ -37,6 +43,7 @@ function Get-PluginTargetPath([string]$Configuration) {
     }
     return $path
 }
+Push-Location -LiteralPath (Join-Path $PSScriptRoot '..')
 try {
     & pwsh -NoProfile -File (Join-Path $PSScriptRoot '../tests/test-sdk-cache.ps1') *> (Join-Path $results 'sdk-cache-tests.log')
     if ($LASTEXITCODE -ne 0) { throw 'SDK cache regression failed' }
@@ -61,12 +68,12 @@ try {
     $package = Join-Path $results 'package'
     & python tools/release/package.py --output-dir $package --release-dll $dll --readme $packageReadmePath --version $Version --source-head $sourceHead
     if ($LASTEXITCODE -ne 0) { throw 'YMMe packaging failed' }
-    $artifactName = 'YMMTextJustification.ymme'
-    $hash = (Get-FileHash (Join-Path $package $artifactName) -Algorithm SHA256).Hash.ToLowerInvariant()
-    "$hash  $artifactName" | Set-Content -Encoding utf8 (Join-Path $package 'SHA256SUMS.txt')
-    $checks.Add([pscustomobject]@{name='ymme';exitCode=0;status='PASS';sha256=$hash})
     Copy-Item -LiteralPath $releaseNotesPath -Destination (Join-Path $package 'RELEASE-NOTES.md')
+    $hash = & python tools/release/verify_package.py $package --version $Version --source-head $sourceHead
+    if ($LASTEXITCODE -ne 0) { throw 'YMMe release files do not match the source commit' }
+    $checks.Add([pscustomobject]@{name='ymme';exitCode=0;status='PASS';sha256=$hash})
 }
 finally {
+    Pop-Location
     ConvertTo-Json -InputObject @($checks.ToArray()) -Depth 5 | Set-Content -Encoding utf8 (Join-Path $results 'test-results.json')
 }

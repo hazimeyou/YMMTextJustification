@@ -1,6 +1,7 @@
 import hashlib
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -147,6 +148,105 @@ class PackagingTests(unittest.TestCase):
         self.run_package('--release-dll', dll, '--readme', ROOT / 'README.md',
                          '--version', '0.1.0', success=False)
         self.assertFalse(self.output.exists())
+
+    def package_release(self, readme_version='0.3.1', success=True, head='a' * 40, readme=None):
+        dll = self.folder / 'release.dll'
+        dll.write_bytes(b'synthetic package input')
+        readme = readme or ROOT / f'docs/release/v{readme_version}-package-readme.md'
+        return self.run_package('--release-dll', dll, '--readme', readme, '--version', '0.3.1',
+                                '--source-head', head, success=success)
+
+    def test_older_package_readme_rejected_before_output(self):
+        result = self.package_release('0.3.0', success=False)
+        self.assertIn('Package README version', result.stderr)
+        self.assertFalse(self.output.exists())
+
+    def test_release_docs_and_checksum_match_archive(self):
+        self.package_release()
+        data = self.contents()
+        readme = ROOT / 'docs/release/v0.3.1-package-readme.md'
+        self.assertEqual(data['README.md'], readme.read_bytes().replace(b'\r\n', b'\n'))
+        for name in ('LICENSE', 'THIRD_PARTY_NOTICES.md'):
+            self.assertEqual(data[name], (ROOT / name).read_bytes())
+        artifact = self.output / 'YMMTextJustification.ymme'
+        digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
+        self.assertEqual((self.output / 'SHA256SUMS.txt').read_text('ascii'), f'{digest}  {artifact.name}\n')
+
+    @unittest.skipUnless(shutil.which('pwsh'), 'PowerShell release workflow requires pwsh')
+    def test_validate_checks_docs_and_preserves_existing_logs_before_build(self):
+        scripts = self.folder / 'scripts'
+        docs = self.folder / 'docs/release'
+        scripts.mkdir()
+        docs.mkdir(parents=True)
+        shutil.copyfile(ROOT / 'scripts/validate.ps1', scripts / 'validate.ps1')
+        notes = 'v0.3.1-release-notes.md'
+        shutil.copyfile(ROOT / 'docs/release' / notes, docs / notes)
+        readme = docs / 'v0.3.1-package-readme.md'
+        readme.write_text('# YMMTextJustification v0.3.0\n', encoding='utf-8')
+        cmd = ['pwsh', '-NoProfile', '-File', scripts / 'validate.ps1', '-Version', 'v0.3.1',
+               '-SdkDirectory', self.folder, '-ResultsDirectory', self.output]
+        result = subprocess.run(cmd, cwd=self.folder, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b'Package README version', result.stderr)
+        self.assertFalse(self.output.exists())
+        shutil.copyfile(ROOT / 'docs/release' / readme.name, readme)
+        (self.folder / 'YukkuriMovieMaker.Plugin.dll').touch()
+        self.output.mkdir()
+        log = self.output / 'test-results.json'
+        log.write_bytes(b'previous results')
+        result = subprocess.run(cmd, cwd=self.folder, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b'Results directory already exists', result.stderr)
+        self.assertEqual(list(self.output.iterdir()), [log])
+        self.assertEqual(log.read_bytes(), b'previous results')
+
+    def prepare_release_check(self, extra_readme=b''):
+        head = subprocess.check_output(['git', '-C', ROOT, 'rev-parse', 'HEAD'], text=True).strip()
+
+        def document(name):
+            return subprocess.check_output(['git', '-C', ROOT, 'show', f'{head}:docs/release/v0.3.1-{name}.md'])
+
+        readme = self.folder / 'original.md'
+        readme.write_bytes(document('package-readme') + extra_readme)
+        self.package_release(head=head, readme=readme)
+        (self.output / 'RELEASE-NOTES.md').write_bytes(document('release-notes'))
+        return [sys.executable, ROOT / 'tools/release/verify_package.py', self.output,
+                '--version', '0.3.1', '--source-head', head]
+
+    def test_consistent_archive_hashes_do_not_mask_wrong_readme_body(self):
+        cmd = self.prepare_release_check(extra_readme=b'Other candidate, same version\n')
+        self.contents()
+        result = subprocess.run(cmd, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b'Document differs from source commit: docs/release/v0.3.1-package-readme.md', result.stderr)
+
+    def test_read_only_release_check_detects_mixed_files(self):
+        cmd = self.prepare_release_check()
+        notes = self.output / 'RELEASE-NOTES.md'
+        original = {p: p.read_bytes() for p in self.output.iterdir()}
+        result = subprocess.run(cmd, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), original[self.output / 'SHA256SUMS.txt'].split()[0])
+        self.assertEqual({p: p.read_bytes() for p in self.output.iterdir()}, original)
+        manifest = self.output / 'manifest.json'
+        stale = json.loads(original[manifest])
+        stale['files']['THIRD_PARTY_NOTICES.md']['sha256'] = '0' * 64
+        sums = self.output / 'SHA256SUMS.txt'
+        for path, content, reason in [
+            (sums, original[sums].replace(b'.ymme', b'-other.ymme'), b'YMMe SHA-256'),
+            (manifest, json.dumps(stale).encode(), b'Package file SHA-256'),
+            (manifest, original[manifest].replace(cmd[-1].encode(), b'0' * 40), b'sourceHead'),
+            (notes, b'# YMMTextJustification 0.3.0\n', b'Wrong version heading'),
+            (notes, original[notes] + b'other candidate', b'Document differs'),
+            (self.output / 'YMMTextJustification.ymme', b'wrong archive', b'YMMe SHA-256'),
+        ]:
+            with self.subTest(file=path.name):
+                path.write_bytes(content)
+                result = subprocess.run(cmd, capture_output=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(reason, result.stderr)
+                self.assertEqual(path.read_bytes(), content)
+                path.write_bytes(original[path])
 
 
 if __name__ == '__main__':
