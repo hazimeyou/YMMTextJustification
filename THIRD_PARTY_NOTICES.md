@@ -25,7 +25,7 @@ YMM4本体・SDK、Vortice／SharpGenのDLL、.NETランタイム、Windowsの�
 
 ### TextWrapping
 
-折り返しの幅基準と禁則処理は、TextWrapping 1.0.0の挙動を製作者の許可を得てYMMTextJustificationの描画処理に取り入れたものです。この経緯は製品ソースにも記載されています。`TextWrapping.dll` は参照・同梱していません。今回の照合では許可の原文や適用範囲までは確認できていません。
+折り返しの幅基準と禁則処理は、TextWrapping 1.0.0の挙動を製作者の許可を得てYMMTextJustificationの描画処理に取り入れたものです。製作者から提供された `TextWrapping.dll` の解析と、本プラグインへの実装について許可を確認しました。DLLは参照・同梱していません。別途のライセンス条文やDLLの再配布条件は未確認です。
 
 ### YMM4と描画ライブラリ
 
