@@ -1,6 +1,6 @@
 # 第三者ライセンスと依存関係
 
-本書はYMMTextJustificationの配布物、参照ライブラリ、および開発時に参照した実装の権利表示をまとめたものです。確認日: 2026年11月30日。
+本書はYMMTextJustificationの配布物、参照ライブラリ、および開発時に参照した実装の権利表示をまとめたものです。2026年12月27日に v0.3.1 候補 `de93fe6` の配布物と参照先を再確認しました。
 
 ## プラグイン本体
 
@@ -25,7 +25,7 @@ YMM4本体・SDK、Vortice／SharpGenのDLL、.NETランタイム、Windowsの�
 
 ### TextWrapping
 
-折り返しの幅基準と禁則処理は、TextWrapping 1.0.0の挙動を製作者の許可を得てYMMTextJustificationの描画処理に取り入れたものです。配布パッケージに `TextWrapping.dll` は含まれません。
+折り返しの幅基準と禁則処理は、TextWrapping 1.0.0の挙動を製作者の許可を得てYMMTextJustificationの描画処理に取り入れたものです。この経緯は製品ソースにも記載されています。`TextWrapping.dll` は参照・同梱していません。今回の照合では許可の原文や適用範囲までは確認できていません。
 
 ### YMM4と描画ライブラリ
 
@@ -38,11 +38,13 @@ YMM4本体・SDK、Vortice／SharpGenのDLL、.NETランタイム、Windowsの�
 |`Vortice.Mathematics.dll`|Vortice.Mathematics|1.4.12|MIT License。本文・著作権表示は次節|
 |`SharpGen.Runtime.dll`、`SharpGen.Runtime.COM.dll`|SharpGenTools|2.0.0-beta.10|MIT License。本文・著作権表示は次節|
 
-参照版はSDK付属DLLのInformationalVersionを基にしています。VorticeとSharpGenは、そこに記録されたソースリビジョンのライセンス本文を照合しました。Vortice.Mathematicsの省略リビジョン `407974e503` は完全SHAへ解決しています。SDK付属バイナリを上流ソースから再現したという意味ではありません。
+表の9本は製品プロジェクトで指定した開発用の参照先です。候補の製品DLLから直接参照するのは、このうち `YukkuriMovieMaker.Plugin`、`Vortice.Direct2D1`、`Vortice.DirectX`、`Vortice.Mathematics`、`SharpGen.Runtime` の5本です。ほかに .NET 標準のアセンブリを参照します。間接的に使われるライブラリをすべて列挙したものではありません。
+
+VorticeとSharpGenの版は、参照したDLLの InformationalVersion に基づきます。Vortice.Mathematics の省略リビジョンは `407974e503`、SharpGen の2本には完全なコミットIDが記録されています。Vortice.Windows の4本で確認できたのは版とリポジトリURLまでです。次節の Vortice.Windows のリンクは、従来から許諾文の照合に使用している版を示します。
 
 YMM4本体・SDKの利用条件は[YMM4公式サイト](https://manjubox.net/ymm4/)で確認してください。本書はYMM4 DLLの再配布許諾を表明するものではありません。
 
-現行の製品プロジェクトに直接・推移的なNuGetパッケージ依存はありません。この一覧は製品DLLの参照を対象とし、CI用Actionや開発ツールを配布ライブラリとして扱うものではありません。
+現行の製品プロジェクトに直接・推移的なNuGetパッケージ依存はありません。CI用のActionや開発ツールは配布物に含めていません。
 
 ## MITライブラリの著作権表示・許諾文
 
@@ -50,7 +52,7 @@ YMM4本体・SDKの利用条件は[YMM4公式サイト](https://manjubox.net/ymm
 
 ### Vortice.Windows
 
-参照版: `2.1.8-beta` / ソースリビジョン: `7adb7e8b5cfb849737a93491122cce68af35c760`。
+参照版は `2.1.8-beta` です。以下の許諾文は、従来の照合先 `7adb7e8b5cfb849737a93491122cce68af35c760` と [同じ版のNuGet配布記録が示す版](https://github.com/amerkoleci/Vortice.Windows/blob/0cc91d6cf90d4d4a349b78361582edeab155e456/LICENSE) の両方で確認しました。YMM4付属の4本は、同じ版のNuGetパッケージ内の対応DLLとバイト単位では一致せず、ビルド元のコミットは特定できていません。
 
 [上流のライセンス原文](https://github.com/amerkoleci/Vortice.Windows/blob/7adb7e8b5cfb849737a93491122cce68af35c760/LICENSE)
 
@@ -148,7 +150,7 @@ SOFTWARE.
 
 削除済みの図形試作では、YukkuriMovieMaker.Plugin.CommunityのNumberText実装を参考にした経緯があります。現行の製品プロジェクトはCommunity DLLを参照・同梱していませんが、図形方式の削除によって過去のコードの由来や第三者の権利が変わることはありません。
 
-- 参照したfork: [hazimeyou/YukkuriMovieMaker.Plugin.Community](https://github.com/hazimeyou/YukkuriMovieMaker.Plugin.Community/tree/dde4279e2bbaadcbe7444cd694a8c13d7bd9def0)
-- 上流の確認対象: [manju-summoner/YukkuriMovieMaker.Plugin.CommunityのLICENSE.txt](https://github.com/manju-summoner/YukkuriMovieMaker.Plugin.Community/blob/a6462c30568f333e16b770a4b56551fa3b294129/LICENSE.txt)（GNU LGPL version 3）
+- 当時の環境記録に残るfork（実際に参照した版は未確定）　[hazimeyou/YukkuriMovieMaker.Plugin.Community](https://github.com/hazimeyou/YukkuriMovieMaker.Plugin.Community/tree/dde4279e2bbaadcbe7444cd694a8c13d7bd9def0)
+- 比較に使った上流の版　[manju-summoner/YukkuriMovieMaker.Plugin.CommunityのLICENSE.txt](https://github.com/manju-summoner/YukkuriMovieMaker.Plugin.Community/blob/a6462c30568f333e16b770a4b56551fa3b294129/LICENSE.txt)（GNU LGPL version 3）
 
-過去の比較調査では、API利用の定型以外の比較対象範囲で、特徴的な実装部分の直接コピーは特定していません。ただし、全コードの由来確認や法的審査が完了したという意味ではありません。実質的な取り込みが確認された場合は、その範囲の表示・ソース提供等の義務を確認する必要があります。この確認事項は一般公開前の残件です。
+過去の比較調査は NumberTextSource.cs と NumberTextParameter.cs の主要な処理に限られます。API利用の定型以外で、特徴的な実装部分の直接コピーは特定していません。ただし、全コードの由来確認や法的審査が完了したという意味ではありません。実質的な取り込みが確認された場合は、その範囲の表示・ソース提供等の義務を確認する必要があります。この確認事項は一般公開前の残件です。
