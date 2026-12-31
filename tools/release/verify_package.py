@@ -12,6 +12,24 @@ ROOT = Path(__file__).resolve().parents[2]
 PRODUCT = 'YMMTextJustification'
 ARTIFACT = PRODUCT + '.ymme'
 FILES = {PRODUCT + '.dll', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md'}
+SATELLITE = f'en/{PRODUCT}.resources.dll'
+
+
+def package_files(version):
+    # The 0.3.2 line (including previews) introduced English satellite resources.
+    if version and tuple(map(int, version.partition('-')[0].split('.'))) >= (0, 3, 2):
+        return FILES | {SATELLITE}
+    return FILES
+
+
+def check_profile_path(name, contents):
+    # The public copyright name is allowed; local profile paths must not be packaged.
+    profile = os.environ.get('USERNAME', '').lower()
+    markers = ['c:\\users\\'] + (['/users/' + profile + '/'] if profile else [])
+    lower = contents.lower()
+    if any(marker.encode(encoding) in lower
+           for marker in markers for encoding in ('utf-8', 'utf-16le')):
+        raise SystemExit('known profile path found in ' + name)
 
 
 def check_document(content, head, path, title=None):
@@ -43,13 +61,17 @@ def verify(directory, version, head):
     check_document((directory / 'RELEASE-NOTES.md').read_bytes(), head,
                    prefix + '-release-notes.md', f'# {PRODUCT} {version}')
     with zipfile.ZipFile(archive) as z:
-        names = z.namelist()
-        if (len(names) != len(FILES) or set(names) != {PRODUCT + '/' + n for n in FILES}
-                or set(manifest['files']) != FILES):
+        files = package_files(version)
+        entries = z.infolist()
+        if (len(entries) != len(files) or {e.orig_filename for e in entries} != {PRODUCT + '/' + n for n in files}
+                or set(manifest['files']) != files):
             raise SystemExit('Unexpected package files')
-        for name in names:
-            key = Path(name).name
-            content = z.read(name)  # Includes CRC verification.
+        for entry in entries:
+            key = entry.orig_filename.removeprefix(PRODUCT + '/')
+            content = z.read(entry)  # Includes CRC verification.
+            if key == SATELLITE and not content:
+                raise SystemExit(f'Empty satellite assembly: {key}')
+            check_profile_path(key, content)
             if manifest['files'][key] != dict(size=len(content), sha256=hashlib.sha256(content).hexdigest()):
                 raise SystemExit(f'Package file SHA-256 or size mismatch: {key}')
             if key == 'README.md':

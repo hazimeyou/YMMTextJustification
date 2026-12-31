@@ -6,6 +6,10 @@
   </Configurations>
   <Folder Name="/tools/">
     <Project Path="tools/ReleaseInspection/ReleaseInspection.csproj" />
+    <Project Path=".ci/YukkuriMovieMaker.Generator-3f358dd4ef27dca17f223a0f045ea40b03842081/YukkuriMovieMaker.Generator/YukkuriMovieMaker.Generator.csproj" />
+    <Project Path=".ci/YukkuriMovieMaker.Generator-3f358dd4ef27dca17f223a0f045ea40b03842081/YukkuriMovieMaker.Generator.Build/YukkuriMovieMaker.Generator.Build.csproj">
+      <BuildType Project="Debug" />
+    </Project>
   </Folder>
   <Project Path="DirectWriteProbe/DirectWriteProbe.csproj" />
   <Project Path="LayoutTests/LayoutTests.csproj" />

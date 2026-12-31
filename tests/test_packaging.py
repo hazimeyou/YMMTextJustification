@@ -6,12 +6,14 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / 'tools/release/package.py'
 SOURCE = ROOT / 'tests/fixtures/r14a-source.zip'
+SATELLITE = 'en/YMMTextJustification.resources.dll'
 
 
 class PackagingTests(unittest.TestCase):
@@ -27,18 +29,19 @@ class PackagingTests(unittest.TestCase):
         self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
         return result
 
-    def contents(self, artifact_name=None):
+    def contents(self, artifact_name=None, expected_count=4):
         manifest = json.loads((self.output / 'manifest.json').read_text())
         archive = self.output / (artifact_name or manifest.get('artifact', 'YMM4-TextJustification.ymme'))
         self.assertEqual(hashlib.sha256(archive.read_bytes()).hexdigest(), manifest['ymme_sha256'])
         with zipfile.ZipFile(archive) as z:
             self.assertIsNone(z.testzip())
-            self.assertEqual(len(z.namelist()), 4)
+            self.assertEqual(len(z.namelist()), expected_count)
             folder = manifest.get('packageFolder', 'YMM4TextJustification')
             self.assertEqual(set(z.namelist()), {folder + '/' + n for n in manifest['files']})
-            data = {Path(n).name: z.read(n) for n in z.namelist()}
+            data = {n.removeprefix(folder + '/'): z.read(n) for n in z.namelist()}
         for name, value in data.items():
             self.assertEqual(hashlib.sha256(value).hexdigest(), manifest['files'][name]['sha256'])
+            self.assertEqual(len(value), manifest['files'][name]['size'])
         return data
 
     def test_historical_license_and_original_archive_reproduction(self):
@@ -161,6 +164,56 @@ class PackagingTests(unittest.TestCase):
         self.assertIn('Package README version', result.stderr)
         self.assertFalse(self.output.exists())
 
+    def test_satellite_required_only_for_versioned_localized_builds(self):
+        dll = self.folder / 'release.dll'
+        dll.write_bytes(b'synthetic package input')
+        args = ('--release-dll', dll, '--readme', ROOT / 'README.md')
+        satellite = self.folder / SATELLITE
+        satellite.parent.mkdir()
+        for version, content, reason in [
+            ('0.3.2-localization.1', None, 'Expected satellite'),
+            ('0.3.2', b'', 'Empty satellite'),
+            ('0.3.10', 'C:\\Users\\example'.encode('utf-16le'), 'known profile path'),
+        ]:
+            with self.subTest(version=version):
+                if content is not None:
+                    satellite.write_bytes(content)
+                result = self.run_package(*args, '--version', version, '--source-head', 'a' * 40, success=False)
+                self.assertIn(reason, result.stderr)
+                self.assertFalse(self.output.exists())
+        for version in ('0.3.1', None):
+            self.output = self.folder / (version or 'unversioned')
+            self.run_package(*args, *(('--version', version, '--source-head', 'a' * 40) if version else ()))
+            self.assertNotIn(SATELLITE, self.contents())
+
+    def test_localized_archive_uses_relative_satellite_path_and_verifies_digest(self):
+        with patch.object(sys, 'path', [str(ROOT), *sys.path]):
+            from tools.release import verify_package
+        version, head = '0.3.2-localization.1', 'a' * 40
+        dll = self.folder / 'release.dll'
+        dll.write_bytes(b'synthetic package input')
+        satellite = self.folder / SATELLITE
+        satellite.parent.mkdir()
+        satellite.write_bytes(b'synthetic English resource')
+        (satellite.parent / 'extra.dll').write_bytes(b'unrelated')
+        self.run_package('--release-dll', dll, '--readme', ROOT / 'README.md',
+                         '--version', version, '--source-head', head)
+        self.assertEqual(self.contents(expected_count=5)[SATELLITE], satellite.read_bytes())
+        (self.output / 'RELEASE-NOTES.md').write_bytes(b'synthetic notes')
+        path = self.output / 'manifest.json'
+        manifest = json.loads(path.read_bytes())
+        # Synthetic preview has no source commit. Git document checks are exercised separately.
+        with patch.object(verify_package, 'check_document'):
+            self.assertEqual(verify_package.verify(self.output, version, head), manifest['ymme_sha256'])
+            manifest['files'][SATELLITE]['sha256'] = '0' * 64
+            path.write_text(json.dumps(manifest), encoding='utf-8')
+            with self.assertRaisesRegex(SystemExit, 'Package file SHA-256 or size mismatch: en/'):
+                verify_package.verify(self.output, version, head)
+            manifest['files'][Path(SATELLITE).name] = manifest['files'].pop(SATELLITE)
+            path.write_text(json.dumps(manifest), encoding='utf-8')
+            with self.assertRaisesRegex(SystemExit, 'Unexpected package files'):
+                verify_package.verify(self.output, version, head)
+
     def test_release_docs_and_checksum_match_archive(self):
         self.package_release()
         data = self.contents()
@@ -199,6 +252,16 @@ class PackagingTests(unittest.TestCase):
         self.assertIn(b'Results directory already exists', result.stderr)
         self.assertEqual(list(self.output.iterdir()), [log])
         self.assertEqual(log.read_bytes(), b'previous results')
+
+    @unittest.skipUnless(shutil.which('pwsh'), 'PowerShell release workflow requires pwsh')
+    def test_localized_build_cannot_replace_v031(self):
+        (self.folder / 'YukkuriMovieMaker.Plugin.dll').touch()
+        result = subprocess.run(['pwsh', '-NoProfile', '-File', ROOT / 'scripts/validate.ps1',
+                                 '-Version', 'v0.3.1', '-SdkDirectory', self.folder,
+                                 '-ResultsDirectory', self.output], cwd=self.folder, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b'Localized builds require version', result.stderr)
+        self.assertFalse(self.output.exists())
 
     def prepare_release_check(self, extra_readme=b''):
         head = subprocess.check_output(['git', '-C', ROOT, 'rev-parse', 'HEAD'], text=True).strip()

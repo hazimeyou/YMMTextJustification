@@ -14,10 +14,10 @@ AssemblyLoadContext.Default.Resolving += (_, name) => {
     var path = Path.Combine(dir, name.Name + ".dll");
     return File.Exists(path) ? AssemblyLoadContext.Default.LoadFromAssemblyPath(path) : null;
 };
-return Run();
+return Run(args);
 
 [MethodImpl(MethodImplOptions.NoInlining)]
-static int Run()
+static int Run(string[] args)
 {
     int passed = 0, failed = 0;
     void Test(string name, Action action) {
@@ -31,6 +31,10 @@ static int Run()
     var decode = api.GetMethods().Single(m => m.Name == "LoadFromText" && m.IsGenericMethodDefinition).MakeGenericMethod(type);
     string Save(TextJustificationEffect effect) => (string)encode.Invoke(null, [effect, null])!;
     TextJustificationEffect Load(string json) => (TextJustificationEffect)decode.Invoke(null, [json])!;
+
+    LocalizationTests.Run(Test, Save, Load, args is ["--without-english"]);
+    if (args is ["--without-english"] or ["--localized-package"])
+        return failed == 0 ? 0 : 1;
 
     Test("REV-035 SDK plugin and updater construction (offline)", () => {
         IPlugin plugin = new YMMTextJustificationPlugin();

@@ -2,9 +2,15 @@
 
 ゆっくりMovieMaker4（YMM4）の標準テキストで、文字の形と原文を保ったまま字間を広げ、複数行の幅や区切り文字の位置を揃える映像エフェクトです。
 
-**v0.3.1 はリリース準備中です。** 影のずれ、長文や複雑な装飾での例外、結合文字を含む折り返しなどを改善し、描画時の計算を軽くしました。公開済みの版は [Releases](https://github.com/hazimeyou/YMMTextJustification/releases) から選んでください。
+**次回更新用の日英表示の検証版です。** 仮番号は `0.3.2-localization.1` です。v0.3.1 の配布物には含まれません。公開済みの版は [Releases](https://github.com/hazimeyou/YMMTextJustification/releases) から選んでください。
 
 [導入・更新](#インストールと更新) · [使い方](#映像エフェクト方式の使い方) · [対応範囲と注意点](#対応範囲と注意点) · [取り外し・復元](#アンインストール) · [v0.3.1 の変更点](docs/release/v0.3.1-release-notes.md)
+
+## 表示言語
+
+YMM4 の表示言語に合わせてエフェクト名、検索語、設定、選択肢、説明とエラーを切り替えます。日本語では「テキスト」から「YMMTextJustification（文字の均等配置）」を、英語では「Text」から「YMMTextJustification (Text Justification)」を選択します。英語の検索語は “Justify” と “Letter spacing” です。
+
+英語のときはプラグイン配下の `en/YMMTextJustification.resources.dll` を使います。未対応言語や英語ファイルの欠落時には日本語を使います。入力した本文や基準文字、プロジェクトに保存する設定は翻訳しません。この版はSDKと合成描画で検証し、実際のYMM4での表示と導入は未確認です。
 
 ## 主な機能
 
@@ -19,7 +25,7 @@
 
 ## 対応範囲と注意点
 
-- **確認環境**　Windows、ゆっくりMovieMaker4 Lite 4.58.0.0（.NET 11）。横書きの標準テキストが対象です。ほかのYMM4の版、縦書き、ボイスアイテムの字幕などでの動作は今回確認していません。
+- **v0.3.1 候補の確認環境**　Windows、ゆっくりMovieMaker4 Lite 4.58.0.0（.NET 11）。横書きの標準テキストが対象です。ほかのYMM4の版、縦書き、ボイスアイテムの字幕などでの動作は今回確認していません。
 - **更新時の互換性**　v0.3.0 から設定項目と保存形式を維持しています。v0.2.0 以前へ戻すと「基準文字に合わせる」を読み込めないため、更新前のプロジェクトを保管してください。
 - **動画の末尾**　5秒・30fpsの合成例で、プレビューの最後の1枚が動画に入らない現象が、標準テキストと本効果を適用した場合の両方で起きました。標準側で初回の出力が進まなかった原因も未確定です。末尾まで表示したい字幕などは、書き出した動画の最後を確認してください。[検証条件と制約](docs/release/v0.3.1-release-notes.md)
 
@@ -172,6 +178,8 @@ SDKでの旧設定復元、WARPによる性能測定と実機での確認範囲�
 
 ## 開発と検証
 
+最初に PowerShell 7 で `./scripts/prepare-localization.ps1` を実行します。[YMM公式Generator](https://github.com/manju-summoner/YukkuriMovieMaker.Generator/tree/3f358dd4ef27dca17f223a0f045ea40b03842081) をコミットとSHA-256で固定し、この作業ツリーの `.ci` にだけ展開します。初回はインターネット接続が必要です。既に検証済みのアーカイブとソースがある場合は再照合して使います。翻訳は `YMMTextJustification/Texts.csv` の日本語・英語列で管理し、自動生成するresxは編集しません。
+
 Visual Studioでビルドする場合は、ユーザー環境変数 `YMM4_DIR` に `YukkuriMovieMaker.Plugin.dll` が入っているYMM4 4.58.0.0のフォルダーを指定します。Visual Studioを起動し直して `YMMTextJustification.slnx` を開き、`Release` 構成でソリューションをビルドします。
 
 PowerShellで固定の参照環境を使う場合は、次のコマンドを同じセッションで実行します。
@@ -183,7 +191,7 @@ PowerShellで固定の参照環境を使う場合は、次のコマンドを同�
 
 毎回、まだ存在しない結果ディレクトリを指定してください。既存の試験ログを保護するため、同じフォルダーは再使用できません。配布用のREADME、リリースノート、LICENSE、第三者通知は、検証するコミットに保存しておきます。
 
-Release／ReleaseTestを分離し、回帰テストと製品DLL検査後に梱包します。最後にYMMeの内容、SHA-256と配布文書を照合します。過去の検証結果をビルドせずに再確認する方法は [配布準備チェック](docs/release/v0.3.1-checklist.md#配布ファイルの再照合) に記載しています。
+Release／ReleaseTestを分離し、回帰テストと製品DLL検査後に梱包します。最後にYMMeの内容、SHA-256と配布文書を照合します。梱包後の本体DLLだけで日本語の代替表示を、英語DLLを加えて日英切り替えと両DLLの版・ソースコミット一致を確認します。過去の検証結果をビルドせずに再確認する方法は [配布準備チェック](docs/release/v0.3.1-checklist.md#配布ファイルの再照合) に記載しています。
 
 - [v0.3.1 描画負荷の改善と比較手順](docs/update-performance.md)
 - [v0.3.1 変更点と動画出力の注意](docs/release/v0.3.1-release-notes.md)
@@ -195,4 +203,4 @@ Release／ReleaseTestを分離し、回帰テストと製品DLL検査後に梱�
 
 GitHub Actionsは `v*` タグのPush時だけ実行し、通常のPush・PRでは実行しません。タグ時はローカルと同じ検証後にYMMeを生成します。タグからの自動生成は常にDraftです。ハイフンを含むプレリリース版のみPrereleaseを付けます。公開には実機確認とユーザー承認が必要です。
 
-AssemblyVersionは1.0.0.0、アセンブリ名はYMMTextJustificationです。検証候補のFileVersionは0.3.1.0で、InformationalVersionには0.3.1とソースコミットを記録します。
+AssemblyVersionは1.0.0.0、アセンブリ名はYMMTextJustificationです。この先行版のFileVersionは0.3.2.0で、InformationalVersionには0.3.2-localization.1とソースコミットを記録します。

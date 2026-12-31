@@ -4,10 +4,10 @@ namespace YMMTextJustification.Layout;
 
 public enum WrapBasis
 {
-    [Display(Name = "折り返さない")] None,
-    [Display(Name = "最長行")] LongestLine,
-    [Display(Name = "最短行")] ShortestLine,
-    [Display(Name = "指定幅")] FixedWidth,
+    [Display(Name = nameof(Texts.WrapBasisNone), ResourceType = typeof(Texts))] None,
+    [Display(Name = nameof(Texts.WrapBasisLongestLine), ResourceType = typeof(Texts))] LongestLine,
+    [Display(Name = nameof(Texts.WrapBasisShortestLine), ResourceType = typeof(Texts))] ShortestLine,
+    [Display(Name = nameof(Texts.WrapBasisFixedWidth), ResourceType = typeof(Texts))] FixedWidth,
 }
 
 internal sealed record WrapOptions(WrapBasis Basis, double Width, double Margin, bool AvoidLineStart,
@@ -24,7 +24,7 @@ internal static class TextWrapping
     internal static double GetWidth(IEnumerable<Line> lines, WrapOptions options)
     {
         if (!double.IsFinite(options.Width) || !double.IsFinite(options.Margin))
-            throw new ArgumentException("折り返し幅または余白が無効です。");
+            throw new ArgumentException(Texts.InvalidWrapWidth);
         var visibleWidths = lines.Select(VisibleWidth).Where(width => width > 0).DefaultIfEmpty(0);
         double basis = options.Basis switch
         {

@@ -4,3 +4,4 @@ __pycache__/
 .ci/
 /.vs
 artifacts/
+/YMMTextJustification/Texts*.resx

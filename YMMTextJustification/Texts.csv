@@ -1,0 +1,81 @@
+Key,Comment,ja-jp,en-us
+EffectName,,YMMTextJustification（文字の均等配置）,YMMTextJustification (Text Justification)
+CategoryText,,テキスト,Text
+SearchJustify,,均等割付,Justify
+SearchSpacing,,字間,Letter spacing
+OccurrenceUnit,,番目,occ.
+LocalizerName,,YMMTextJustification（多言語対応）,YMMTextJustification (Localization)
+AnchorGroup,,基準文字配置,Marker alignment
+ExceptionsGroup,,例外行,Line exceptions
+WrappingGroup,,テキスト折り返し,Text wrapping
+ModeName,,配置基準,Alignment mode
+WidthName,,指定幅,Fixed width
+WidthDescription,,文字の形は変えず、文字間隔を広げます。元の行幅より狭くはしません。,Increases spacing without stretching characters. Lines wider than this setting keep their original width.
+MaxSpacingName,,追加間隔の上限,Max added spacing
+JustifyLastName,,最終行も揃える,Justify last line
+JustifyLastDescription,,最後の表示行も均等配置します。,Also justify the last visible line.
+KeepPunctuationName,,句読点を離さない,Keep punctuation close
+KeepPunctuationDescription,,、。！？などの前後には追加の文字間隔を入れません。,Do not add space around punctuation such as Japanese commas (、) and periods (。).
+IncludeSymbolsName,,記号の対応を拡張,Recognize more symbols
+IncludeSymbolsDescription,,文字情報がない描画でも©や矢印などを照合します。基準文字に合わせる場合は常に有効です。,Match symbols such as © and arrows even when text data is missing. Always enabled in Align to marker mode.
+MarkerName,,基準文字,Marker
+MarkerDescription,,1文字だけ入力します。文字情報がない場合、同じ字形の文字は区別できません。,"Enter one character. Without text data, characters with the same glyph cannot be distinguished."
+MarkerPositionName,,基準位置,Marker position
+MarkerPositionDescription,,指定幅の左端から基準文字の送りの開始位置までの割合。字間を詰めずに収まる位置に補正します。,Position the start of the marker as a percentage of the fixed width from the left. Adjusted to fit without reducing spacing.
+OccurrenceName,,何番目,Occurrence
+OccurrenceDescription,,表示行ごとに左から数えます。1で最初、0で最後を選びます。,Count from the left on each visible line. Use 1 for the first match or 0 for the last.
+LeftSpacingName,,左側の配置,Left of marker
+RightSpacingName,,右側の配置,Right of marker
+BeforeMarkerName,,直前の余白,Space before marker
+AfterMarkerName,,直後の余白,Space after marker
+MissingPlacementName,,基準文字がない行,Lines without a marker
+UseExceptionsName,,例外行を指定,Enable line exceptions
+UseExceptionsDescription,,行番号か文字列条件に一致した行と、その折り返し先に適用します。,"Apply to matching line numbers or text, including all wrapped parts of each matching line."
+ExceptionNumbersName,,例外行番号,Line numbers
+ExceptionNumbersDescription,,"例 1-3,5,8-10。折り返し前の文字描画がある行を1から数え、描画のない空行は数えません。","Example: 1-3,5,8-10. Count from 1 before wrapping. Skip empty lines with no text drawn."
+NumberPlacementName,,番号一致時の配置,By line number
+NumberPlacementDescription,,文字列条件や最終行の設定よりも優先します。,Takes precedence over text matches and the last-line setting.
+ExceptionMatchName,,文字列条件,Match type
+ExceptionTextName,,対象文字列,Text to match
+ExceptionTextDescription,,空欄で無効。大文字・小文字を区別します。文字情報がない場合は字形から復元した文字列で判定します。,"Leave blank to disable. Case-sensitive. If text data is unavailable, the match uses text inferred from glyphs."
+TextPlacementName,,文字列一致時の配置,By text match
+TextPlacementDescription,,最終行の設定よりも優先します。,Takes precedence over the last-line setting.
+WrapBasisName,,折り返し基準,Wrap to
+WrapWidthName,,折り返し幅,Wrap width
+WrapWidthDescription,,折り返し基準が「指定幅」のときに使用します。,Used when Wrap to is set to Fixed width.
+WrapMarginName,,余白,Margin
+WrapMarginDescription,,折り返し幅を両端からこの長さずつ狭めます。,Reduces the wrap width by this amount on each side.
+AvoidLineStartName,,行頭禁則,Line start restrictions
+AvoidLineEndName,,行末禁則,Line end restrictions
+KeepWordsName,,英数字を分けない,Keep letters and digits together
+BreakAfterPunctuationName,,句読点で折り返す,Wrap after punctuation
+HangPunctuationName,,ぶら下げ,Hanging punctuation
+ModeNormal,,通常配置,Normal
+ModeLongestLine,,最長行に合わせる,Match longest line
+ModeFixedWidth,,指定幅に合わせる,Match fixed width
+ModeFirstLine,,先頭行に合わせる,Match first line
+ModeAnchor,,基準文字に合わせる,Align to marker
+MatchKindExact,,完全一致,Exact match
+MatchKindContains,,指定文字列を含む,Contains
+MatchKindStartsWith,,指定文字列で始まる,Starts with
+WrapBasisNone,,折り返さない,No wrapping
+WrapBasisLongestLine,,最長行,Longest line
+WrapBasisShortestLine,,最短行,Shortest line
+WrapBasisFixedWidth,,指定幅,Fixed width
+SideSpacingNatural,,通常の字間,Normal spacing
+SideSpacingJustify,,均等配置,Justify
+RowPlacementPreserve,,元の配置,Keep original alignment
+RowPlacementLeft,,左揃え,Left
+RowPlacementCenter,,中央揃え,Center
+RowPlacementRight,,右揃え,Right
+RowPlacementJustify,,均等配置,Justify
+MissingInput,,入力画像がありません。,No input image is available.
+DecorationMismatch,,装飾の再描画が解析結果と一致しません。,Decoration replay differs from analysis.
+MissingCallback,,描画命令を受け取るコールバックが使用できません。,Command sink callback is unavailable.
+InvalidWrapWidth,,折り返し幅または余白が無効です。,Invalid wrap width or margin.
+MissingMarkerSettings,,基準文字に合わせるには基準文字の設定が必要です。,Anchor mode requires marker settings
+InvalidModeOrSpacing,,配置基準または追加間隔の上限が無効です。,Invalid mode or spacing limit
+InvalidFixedWidth,,指定幅が無効です。,Invalid fixed width
+InvalidClusters,,計測した文字のまとまりが無効です。,Invalid measured clusters
+SplitTextElement,,計測の区切りが文字の途中にあります。,Cluster splits a text element
+LineWidthOverflow,,計測した行幅が対応範囲を超えています。,Measured line width exceeds the supported numeric range

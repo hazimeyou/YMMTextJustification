@@ -13,4 +13,7 @@
     <Compile Include="..\YMMTextJustification\SpacingPolicy.cs" Link="SpacingPolicy.cs" />
     <Compile Include="..\YMMTextJustification\Layout\LineExceptions.cs" Link="LineExceptions.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\tools\StandaloneLayoutTexts.cs" Link="StandaloneLayoutTexts.cs" />
+  </ItemGroup>
 </Project>

@@ -10,7 +10,8 @@ using YukkuriMovieMaker.Plugin.Effects;
 using YukkuriMovieMaker.Plugin;
 
 namespace YMMTextJustification;
-[VideoEffect("YMMTextJustification（文字の均等配置）", ["テキスト"], ["均等割付", "字間"], false, false)]
+[VideoEffect(nameof(Texts.EffectName), [nameof(Texts.CategoryText)],
+    [nameof(Texts.SearchJustify), nameof(Texts.SearchSpacing)], false, false, ResourceType = typeof(Texts))]
 public sealed class TextJustificationEffect : VideoEffectBase
 {
     private Mode mode = Mode.LongestLine;
@@ -36,80 +37,80 @@ public sealed class TextJustificationEffect : VideoEffectBase
     internal string Status = "未評価";
     public override string Label => $"YMMTextJustification";
 
-    [Display(Name = "配置基準")][EnumComboBox]
+    [Display(Name = nameof(Texts.ModeName), ResourceType = typeof(Texts))][EnumComboBox]
     public Mode Mode { get => mode; set => Set(ref mode, value); }
-    [Display(Name = "指定幅", Description = "文字の形は変えず、文字間隔を広げます。元の行幅より狭くはしません。")]
+    [Display(Name = nameof(Texts.WidthName), Description = nameof(Texts.WidthDescription), ResourceType = typeof(Texts))]
     [AnimationSlider("F1", "px", 0, 2000)]
     public Animation Width { get; } = new(400, 0, 10000);
-    [Display(Name = "追加間隔の上限")][AnimationSlider("F1", "px", 0, 100)]
+    [Display(Name = nameof(Texts.MaxSpacingName), ResourceType = typeof(Texts))][AnimationSlider("F1", "px", 0, 100)]
     public Animation MaxSpacing { get; } = new(100, 0, 1000);
-    [Display(Name = "最終行も揃える", Description = "最後の表示行も均等配置します。")][ToggleSlider]
+    [Display(Name = nameof(Texts.JustifyLastName), Description = nameof(Texts.JustifyLastDescription), ResourceType = typeof(Texts))][ToggleSlider]
     public bool JustifyLast { get => justifyLast; set => Set(ref justifyLast, value); }
-    [Display(Name = "句読点を離さない", Description = "、。！？などの前後には追加の文字間隔を入れません。")][ToggleSlider]
+    [Display(Name = nameof(Texts.KeepPunctuationName), Description = nameof(Texts.KeepPunctuationDescription), ResourceType = typeof(Texts))][ToggleSlider]
     public bool KeepPunctuation { get => keepPunctuation; set => Set(ref keepPunctuation, value); }
 
-    [Display(Name = "記号の対応を拡張", Description = "文字情報がない描画でも©や矢印などを照合します。基準文字に合わせる場合は常に有効です。")][ToggleSlider]
+    [Display(Name = nameof(Texts.IncludeSymbolsName), Description = nameof(Texts.IncludeSymbolsDescription), ResourceType = typeof(Texts))][ToggleSlider]
     public bool IncludeSymbols { get => includeSymbols; set => Set(ref includeSymbols, value); }
 
-    [Display(GroupName = "基準文字配置", Name = "基準文字", Description = "1文字だけ入力します。文字情報がない場合、同じ字形の文字は区別できません。")][TextEditor]
+    [Display(GroupName = nameof(Texts.AnchorGroup), Name = nameof(Texts.MarkerName), Description = nameof(Texts.MarkerDescription), ResourceType = typeof(Texts))][TextEditor]
     [ShowPropertyEditorWhen(nameof(Mode), Mode.Anchor)]
     public string Marker { get => marker; set => Set(ref marker, value ?? ""); }
-    [Display(GroupName = "基準文字配置", Name = "基準位置", Description = "指定幅の左端から基準文字の送りの開始位置までの割合。字間を詰めずに収まる位置に補正します。")]
+    [Display(GroupName = nameof(Texts.AnchorGroup), Name = nameof(Texts.MarkerPositionName), Description = nameof(Texts.MarkerPositionDescription), ResourceType = typeof(Texts))]
     [AnimationSlider("F1", "%", 0, 100)][ShowPropertyEditorWhen(nameof(Mode), Mode.Anchor)]
     public Animation MarkerPosition { get; } = new(50, 0, 100);
-    [Display(GroupName = "基準文字配置", Name = "何番目", Description = "表示行ごとに左から数えます。1で最初、0で最後を選びます。")]
-    [TextBoxSlider("F0", "番目", 0, 10)][Range(0, 100000)][ShowPropertyEditorWhen(nameof(Mode), Mode.Anchor)]
+    [Display(GroupName = nameof(Texts.AnchorGroup), Name = nameof(Texts.OccurrenceName), Description = nameof(Texts.OccurrenceDescription), ResourceType = typeof(Texts))]
+    [TextBoxSlider("F0", nameof(Texts.OccurrenceUnit), 0, 10, ResourceType = typeof(Texts))][Range(0, 100000)][ShowPropertyEditorWhen(nameof(Mode), Mode.Anchor)]
     public int Occurrence { get => occurrence; set => Set(ref occurrence, Math.Clamp(value, 0, 100000)); }
-    [Display(GroupName = "基準文字配置", Name = "左側の配置")][EnumComboBox][ShowPropertyEditorWhen(nameof(Mode), Mode.Anchor)]
+    [Display(GroupName = nameof(Texts.AnchorGroup), Name = nameof(Texts.LeftSpacingName), ResourceType = typeof(Texts))][EnumComboBox][ShowPropertyEditorWhen(nameof(Mode), Mode.Anchor)]
     public SideSpacing LeftSpacing { get => leftSpacing; set => Set(ref leftSpacing, value); }
-    [Display(GroupName = "基準文字配置", Name = "右側の配置")][EnumComboBox][ShowPropertyEditorWhen(nameof(Mode), Mode.Anchor)]
+    [Display(GroupName = nameof(Texts.AnchorGroup), Name = nameof(Texts.RightSpacingName), ResourceType = typeof(Texts))][EnumComboBox][ShowPropertyEditorWhen(nameof(Mode), Mode.Anchor)]
     public SideSpacing RightSpacing { get => rightSpacing; set => Set(ref rightSpacing, value); }
-    [Display(GroupName = "基準文字配置", Name = "直前の余白")][TextBoxSlider("F1", "px", 0, 100)]
+    [Display(GroupName = nameof(Texts.AnchorGroup), Name = nameof(Texts.BeforeMarkerName), ResourceType = typeof(Texts))][TextBoxSlider("F1", "px", 0, 100)]
     [Range(0, 1000)][ShowPropertyEditorWhen(nameof(Mode), Mode.Anchor)]
     public double BeforeMarker { get => beforeMarker; set => Set(ref beforeMarker, Margin(value)); }
-    [Display(GroupName = "基準文字配置", Name = "直後の余白")][TextBoxSlider("F1", "px", 0, 100)]
+    [Display(GroupName = nameof(Texts.AnchorGroup), Name = nameof(Texts.AfterMarkerName), ResourceType = typeof(Texts))][TextBoxSlider("F1", "px", 0, 100)]
     [Range(0, 1000)][ShowPropertyEditorWhen(nameof(Mode), Mode.Anchor)]
     public double AfterMarker { get => afterMarker; set => Set(ref afterMarker, Margin(value)); }
-    [Display(GroupName = "基準文字配置", Name = "基準文字がない行")][EnumComboBox][ShowPropertyEditorWhen(nameof(Mode), Mode.Anchor)]
+    [Display(GroupName = nameof(Texts.AnchorGroup), Name = nameof(Texts.MissingPlacementName), ResourceType = typeof(Texts))][EnumComboBox][ShowPropertyEditorWhen(nameof(Mode), Mode.Anchor)]
     public RowPlacement MissingPlacement { get => missingPlacement; set => Set(ref missingPlacement, value); }
 
-    [Display(GroupName = "例外行", Name = "例外行を指定", Description = "行番号か文字列条件に一致した行と、その折り返し先に適用します。")][ToggleSlider]
+    [Display(GroupName = nameof(Texts.ExceptionsGroup), Name = nameof(Texts.UseExceptionsName), Description = nameof(Texts.UseExceptionsDescription), ResourceType = typeof(Texts))][ToggleSlider]
     public bool UseExceptions { get => useExceptions; set => Set(ref useExceptions, value); }
-    [Display(GroupName = "例外行", Name = "例外行番号", Description = "例 1-3,5,8-10。折り返し前の文字描画がある行を1から数え、描画のない空行は数えません。")]
+    [Display(GroupName = nameof(Texts.ExceptionsGroup), Name = nameof(Texts.ExceptionNumbersName), Description = nameof(Texts.ExceptionNumbersDescription), ResourceType = typeof(Texts))]
     [TextEditor][ShowPropertyEditorWhen(nameof(UseExceptions), true)]
     public string ExceptionNumbers { get => exceptionNumbers; set => Set(ref exceptionNumbers, value ?? ""); }
-    [Display(GroupName = "例外行", Name = "番号一致時の配置", Description = "文字列条件や最終行の設定よりも優先します。")]
+    [Display(GroupName = nameof(Texts.ExceptionsGroup), Name = nameof(Texts.NumberPlacementName), Description = nameof(Texts.NumberPlacementDescription), ResourceType = typeof(Texts))]
     [EnumComboBox][ShowPropertyEditorWhen(nameof(UseExceptions), true)]
     public RowPlacement NumberPlacement { get => numberPlacement; set => Set(ref numberPlacement, value); }
-    [Display(GroupName = "例外行", Name = "文字列条件")][EnumComboBox][ShowPropertyEditorWhen(nameof(UseExceptions), true)]
+    [Display(GroupName = nameof(Texts.ExceptionsGroup), Name = nameof(Texts.ExceptionMatchName), ResourceType = typeof(Texts))][EnumComboBox][ShowPropertyEditorWhen(nameof(UseExceptions), true)]
     public MatchKind ExceptionMatch { get => exceptionMatch; set => Set(ref exceptionMatch, value); }
-    [Display(GroupName = "例外行", Name = "対象文字列", Description = "空欄で無効。大文字・小文字を区別します。文字情報がない場合は字形から復元した文字列で判定します。")]
+    [Display(GroupName = nameof(Texts.ExceptionsGroup), Name = nameof(Texts.ExceptionTextName), Description = nameof(Texts.ExceptionTextDescription), ResourceType = typeof(Texts))]
     [TextEditor][ShowPropertyEditorWhen(nameof(UseExceptions), true)]
     public string ExceptionText { get => exceptionText; set => Set(ref exceptionText, value ?? ""); }
-    [Display(GroupName = "例外行", Name = "文字列一致時の配置", Description = "最終行の設定よりも優先します。")]
+    [Display(GroupName = nameof(Texts.ExceptionsGroup), Name = nameof(Texts.TextPlacementName), Description = nameof(Texts.TextPlacementDescription), ResourceType = typeof(Texts))]
     [EnumComboBox][ShowPropertyEditorWhen(nameof(UseExceptions), true)]
     public RowPlacement TextPlacement { get => textPlacement; set => Set(ref textPlacement, value); }
 
     private static double Margin(double value) => double.IsFinite(value) ? Math.Clamp(value, 0, 1000) : 0;
 
-    [Display(GroupName = "テキスト折り返し", Name = "折り返し基準")][EnumComboBox]
+    [Display(GroupName = nameof(Texts.WrappingGroup), Name = nameof(Texts.WrapBasisName), ResourceType = typeof(Texts))][EnumComboBox]
     public WrapBasis WrapBasis { get => wrapBasis; set => Set(ref wrapBasis, value); }
-    [Display(GroupName = "テキスト折り返し", Name = "折り返し幅", Description = "折り返し基準が「指定幅」のときに使用します。")]
+    [Display(GroupName = nameof(Texts.WrappingGroup), Name = nameof(Texts.WrapWidthName), Description = nameof(Texts.WrapWidthDescription), ResourceType = typeof(Texts))]
     [AnimationSlider("F1", "px", 0, 2000)]
     [ShowPropertyEditorWhen(nameof(WrapBasis), WrapBasis.FixedWidth)]
     public Animation WrapWidth { get; } = new(960, 0, 100000);
-    [Display(GroupName = "テキスト折り返し", Name = "余白", Description = "折り返し幅を両端からこの長さずつ狭めます。")]
+    [Display(GroupName = nameof(Texts.WrappingGroup), Name = nameof(Texts.WrapMarginName), Description = nameof(Texts.WrapMarginDescription), ResourceType = typeof(Texts))]
     [AnimationSlider("F1", "px", 0, 200)]
     public Animation WrapMargin { get; } = new(0, -100000, 100000);
-    [Display(GroupName = "テキスト折り返し", Name = "行頭禁則")][ToggleSlider]
+    [Display(GroupName = nameof(Texts.WrappingGroup), Name = nameof(Texts.AvoidLineStartName), ResourceType = typeof(Texts))][ToggleSlider]
     public bool AvoidLineStart { get => avoidLineStart; set => Set(ref avoidLineStart, value); }
-    [Display(GroupName = "テキスト折り返し", Name = "行末禁則")][ToggleSlider]
+    [Display(GroupName = nameof(Texts.WrappingGroup), Name = nameof(Texts.AvoidLineEndName), ResourceType = typeof(Texts))][ToggleSlider]
     public bool AvoidLineEnd { get => avoidLineEnd; set => Set(ref avoidLineEnd, value); }
-    [Display(GroupName = "テキスト折り返し", Name = "英数字を分けない")][ToggleSlider]
+    [Display(GroupName = nameof(Texts.WrappingGroup), Name = nameof(Texts.KeepWordsName), ResourceType = typeof(Texts))][ToggleSlider]
     public bool KeepWords { get => keepWords; set => Set(ref keepWords, value); }
-    [Display(GroupName = "テキスト折り返し", Name = "句読点で折り返す")][ToggleSlider]
+    [Display(GroupName = nameof(Texts.WrappingGroup), Name = nameof(Texts.BreakAfterPunctuationName), ResourceType = typeof(Texts))][ToggleSlider]
     public bool BreakAfterPunctuation { get => breakAfterPunctuation; set => Set(ref breakAfterPunctuation, value); }
-    [Display(GroupName = "テキスト折り返し", Name = "ぶら下げ")][ToggleSlider]
+    [Display(GroupName = nameof(Texts.WrappingGroup), Name = nameof(Texts.HangPunctuationName), ResourceType = typeof(Texts))][ToggleSlider]
     public bool HangPunctuation { get => hangPunctuation; set => Set(ref hangPunctuation, value); }
 
     public override IVideoEffectProcessor CreateVideoEffect(IGraphicsDevicesAndContext devices)
@@ -126,7 +127,7 @@ internal sealed class TextJustificationProcessor(ID2D1DeviceContext6 context, Te
     private readonly GlyphCharacterMapCache characterMaps = new();
     private SpacingSnapshot? lastSpacing;
     private bool disposed;
-    public ID2D1Image Output => output ?? input ?? throw new InvalidOperationException("入力画像がありません。");
+    public ID2D1Image Output => output ?? input ?? throw new InvalidOperationException(Texts.MissingInput);
     public void SetInput(ID2D1Image? image)
     {
         input = image;
@@ -165,7 +166,7 @@ internal sealed class TextJustificationProcessor(ID2D1DeviceContext6 context, Te
     public DrawDescription Update(EffectDescription description)
     {
         if (disposed) throw new ObjectDisposedException(nameof(TextJustificationProcessor));
-        if (input is null) throw new InvalidOperationException("入力画像がありません。");
+        if (input is null) throw new InvalidOperationException(Texts.MissingInput);
         var priorSpacing = lastSpacing;
         lastSpacing = null;
         SpacingSnapshot? nextSpacing = null;

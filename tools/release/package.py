@@ -2,10 +2,14 @@
 import argparse
 import hashlib
 import json
-import os
 import re
 from pathlib import Path
 import zipfile
+
+if __package__:
+    from .verify_package import SATELLITE, check_profile_path, package_files
+else:
+    from verify_package import SATELLITE, check_profile_path, package_files
 
 p = argparse.ArgumentParser()
 p.add_argument("--source-zip", type=Path)
@@ -52,7 +56,15 @@ if current:
     if "Copyright (c) 2026 はじめよう".encode("utf-8") not in data["LICENSE"]:
         raise SystemExit("MIT copyright missing")
     data[dll_name] = a.release_dll.read_bytes()
-allowed = {dll_name, "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md"}
+    allowed = package_files(a.version)
+    if SATELLITE in allowed:
+        directory = a.release_dll.parent.resolve()
+        satellite = directory / SATELLITE
+        if not satellite.is_file() or satellite.resolve() != satellite:
+            p.error(f"Expected satellite assembly beside the Release DLL: {SATELLITE}")
+        data[SATELLITE] = satellite.read_bytes()
+        if not data[SATELLITE]:
+            p.error(f"Empty satellite assembly: {SATELLITE}")
 readme = (a.readme or root / "tests/fixtures/r14c-readme.md").read_bytes().replace(b"\r\n", b"\n")
 if a.version:
     # The repository overview is also used for internal packaging. Release validation requires the versioned title.
@@ -62,13 +74,8 @@ if a.version:
         p.error("Package README version does not match the requested version")
 # R14-C shipped with a single trailing CRLF. Keep the original archive reproducible.
 data["README.md"] = readme.rstrip(b"\n") + b"\r\n" if a.readme is None else readme
-# The public copyright name is allowed; local profile paths must not be packaged.
-profile = os.environ.get("USERNAME", "").lower()
-markers = ["c:\\users\\"] + (["/users/" + profile + "/"] if profile else [])
 for name, contents in data.items():
-    if any(marker.encode(encoding) in contents.lower()
-           for marker in markers for encoding in ("utf-8", "utf-16le")):
-        raise SystemExit("known profile path found in " + name)
+    check_profile_path(name, contents)
 a.output_dir.mkdir(parents=True, exist_ok=False)
 archive_name = "YMMTextJustification.ymme" if current else "YMM4-TextJustification.ymme"
 archive = a.output_dir / archive_name
@@ -86,7 +93,7 @@ with zipfile.ZipFile(archive) as z:
         path = Path(n)
         if path.is_absolute() or ".." in path.parts or "\\" in n:
             raise SystemExit("unsafe entry")
-        if z.read(n) != data[path.name]:
+        if z.read(n) != data[n.removeprefix(package_folder + "/")]:
             raise SystemExit("archive content mismatch: " + n)
 manifest = {n: {"size": len(b), "sha256": sha(b)} for n, b in sorted(data.items())}
 digest = sha(archive.read_bytes())

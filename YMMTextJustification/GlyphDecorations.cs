@@ -120,7 +120,7 @@ internal sealed class GlyphDecorations(ID2D1Factory factory) : IDisposable
     internal void Draw(int index, ID2D1DeviceContext6 dc, ID2D1Geometry original, ID2D1Brush brush, float? width, ID2D1StrokeStyle? style, Matrix3x2 transform)
     {
         if (index >= resolved.Length || width.HasValue != requests[index].Stroke ||
-            !Read(original, out var key, out var inner) || key != requests[index].Key) throw new InvalidOperationException("Decoration replay differs from analysis.");
+            !Read(original, out var key, out var inner) || key != requests[index].Key) throw new InvalidOperationException(Texts.DecorationMismatch);
         var glyph = resolved[index];
         using var geometry = factory.CreateTransformedGeometry(glyph.Geometry, inner);
         try {

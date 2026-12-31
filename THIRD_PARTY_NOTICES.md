@@ -12,14 +12,43 @@ YMMTextJustificationはMIT Licenseで提供します。著作権表示と許諾�
 
 ## 配布パッケージの内容
 
-`YMMTextJustification.ymme` には、次の4ファイルを収録します。
+`YMMTextJustification.ymme` には、日英表示版では次の5ファイルを収録します。
 
-- `YMMTextJustification.dll`
+- `YMMTextJustification.dll`（日本語を内蔵）
+- `en/YMMTextJustification.resources.dll`（本プラグインの英語リソース）
 - `README.md`
 - `LICENSE`
 - `THIRD_PARTY_NOTICES.md`（本書）
 
 YMM4本体・SDK、Vortice／SharpGenのDLL、.NETランタイム、WindowsのシステムDLL、フォント、画像、音声、テスト用実行ファイルは同梱しません。
+
+## 日英表示のビルドツール
+
+[YukkuriMovieMaker.Generator](https://github.com/manju-summoner/YukkuriMovieMaker.Generator/tree/3f358dd4ef27dca17f223a0f045ea40b03842081) をビルド時に使用し、生成されたローカライズ用のクラスと本プラグインの翻訳を組み込んでいます。Generator本体、MSBuildタスクおよびその依存DLLは同梱していません。[ライセンス原文](https://github.com/manju-summoner/YukkuriMovieMaker.Generator/blob/3f358dd4ef27dca17f223a0f045ea40b03842081/LICENSE.md)を以下に掲載します。
+
+```text
+MIT License
+
+Copyright (c) 2024 manju_summoner
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## 参照DLLとライセンス
 

@@ -1,13 +1,15 @@
+using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+
 namespace YMMTextJustification.Layout;
 
 public enum Mode
 {
-    [System.ComponentModel.DataAnnotations.Display(Name = "通常配置")] Normal = 0,
-    [System.ComponentModel.DataAnnotations.Display(Name = "最長行に合わせる")] LongestLine = 1,
-    [System.ComponentModel.DataAnnotations.Display(Name = "指定幅に合わせる")] FixedWidth = 2,
-    [System.ComponentModel.DataAnnotations.Display(Name = "先頭行に合わせる")] FirstLine = 3,
-    [System.ComponentModel.DataAnnotations.Display(Name = "基準文字に合わせる")] Anchor = 4,
+    [Display(Name = nameof(Texts.ModeNormal), ResourceType = typeof(Texts))] Normal = 0,
+    [Display(Name = nameof(Texts.ModeLongestLine), ResourceType = typeof(Texts))] LongestLine = 1,
+    [Display(Name = nameof(Texts.ModeFixedWidth), ResourceType = typeof(Texts))] FixedWidth = 2,
+    [Display(Name = nameof(Texts.ModeFirstLine), ResourceType = typeof(Texts))] FirstLine = 3,
+    [Display(Name = nameof(Texts.ModeAnchor), ResourceType = typeof(Texts))] Anchor = 4,
 }
 public enum BreakKind { Explicit, SoftWrap, ParagraphEnd }
 public record Cluster(string Text, double Advance, bool EligibleAfter = true)
@@ -41,20 +43,20 @@ public static class TextJustificationCalculator
     // Measurement and shaping belong to the caller. Clusters must match the original line.
     public static LayoutResult Calculate(IReadOnlyList<Line> lines, Mode mode, double? fixedWidth, bool justifyLast, double maxSpacing)
     {
-        if (mode == Mode.Anchor) throw new ArgumentException("Anchor mode requires marker settings", nameof(mode));
-        if (!Enum.IsDefined(mode) || !double.IsFinite(maxSpacing) || maxSpacing < 0) throw new ArgumentException("Invalid mode or spacing limit");
-        if (mode == Mode.FixedWidth && (fixedWidth is null || !double.IsFinite(fixedWidth.Value) || fixedWidth < 0)) throw new ArgumentException("Invalid fixed width");
+        if (mode == Mode.Anchor) throw new ArgumentException(Texts.MissingMarkerSettings, nameof(mode));
+        if (!Enum.IsDefined(mode) || !double.IsFinite(maxSpacing) || maxSpacing < 0) throw new ArgumentException(Texts.InvalidModeOrSpacing);
+        if (mode == Mode.FixedWidth && (fixedWidth is null || !double.IsFinite(fixedWidth.Value) || fixedWidth < 0)) throw new ArgumentException(Texts.InvalidFixedWidth);
         foreach (var line in lines)
         {
             if (string.Concat(line.Clusters.Select(c => c.Text)) != line.Text ||
                 line.Clusters.Any(c => string.IsNullOrEmpty(c.Text) || !double.IsFinite(c.Advance) || c.Advance < 0))
-                throw new ArgumentException("Invalid measured clusters");
+                throw new ArgumentException(Texts.InvalidClusters);
             // Never accept a boundary within a Unicode text element, even if a caller supplies one.
-            if (!HasWholeTextElements(line.Text, line.Clusters)) throw new ArgumentException("Cluster splits a text element");
+            if (!HasWholeTextElements(line.Text, line.Clusters)) throw new ArgumentException(Texts.SplitTextElement);
         }
         var widths = lines.Select(l => l.Clusters.Sum(c => c.Advance)).ToArray();
         if (widths.Any(width => !double.IsFinite(width)))
-            throw new ArgumentException("Measured line width exceeds the supported numeric range", nameof(lines));
+            throw new ArgumentException(Texts.LineWidthOverflow, nameof(lines));
         double target = mode switch { Mode.FixedWidth => fixedWidth!.Value, Mode.LongestLine => widths.DefaultIfEmpty(0).Max(), Mode.FirstLine => widths.FirstOrDefault(), _ => 0 };
         var results = new List<LineResult>();
         for (int i = 0; i < lines.Count; i++)

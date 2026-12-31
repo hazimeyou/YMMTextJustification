@@ -26,6 +26,9 @@ if (!$env:YMM4_DIR -or !(Test-Path -LiteralPath (Join-Path $env:YMM4_DIR 'Yukkur
 $results = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ResultsDirectory)
 # Keep logs from an earlier run intact, even if that run stopped before packaging.
 if (Test-Path -LiteralPath $results) { throw 'Results directory already exists. Choose a new directory.' }
+if ([version]($Version.Split('-')[0]) -lt [version]'0.3.2') {
+    throw 'Localized builds require version 0.3.2 or later. Use the original source commit to reproduce an older package.'
+}
 New-Item -ItemType Directory -Path $results | Out-Null
 $checks = [Collections.Generic.List[object]]::new()
 function Invoke-Dotnet([string]$Name, [string[]]$Arguments) {
@@ -45,6 +48,7 @@ function Get-PluginTargetPath([string]$Configuration) {
 }
 Push-Location -LiteralPath (Join-Path $PSScriptRoot '..')
 try {
+    & (Join-Path $PSScriptRoot 'prepare-localization.ps1')
     & pwsh -NoProfile -File (Join-Path $PSScriptRoot '../tests/test-sdk-cache.ps1') *> (Join-Path $results 'sdk-cache-tests.log')
     if ($LASTEXITCODE -ne 0) { throw 'SDK cache regression failed' }
     & python tests/test_packaging.py *> (Join-Path $results 'packaging-tests.log')
@@ -72,6 +76,30 @@ try {
     $hash = & python tools/release/verify_package.py $package --version $Version --source-head $sourceHead
     if ($LASTEXITCODE -ne 0) { throw 'YMMe release files do not match the source commit' }
     $checks.Add([pscustomobject]@{name='ymme';exitCode=0;status='PASS';sha256=$hash})
+    # Run the editor contract against the actual packaged DLLs. Start a fresh
+    # process per case so ResourceManager cannot reuse a previously loaded satellite.
+    $runner = (& dotnet msbuild StateTests -nologo -p:Configuration=Release -getProperty:TargetPath | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $runner -PathType Leaf)) { throw 'Missing StateTests runner' }
+    $probe = Join-Path $results 'package-probe'
+    New-Item -ItemType Directory -Path $probe | Out-Null
+    foreach ($ext in @('dll', 'runtimeconfig.json', 'deps.json')) {
+        Copy-Item -LiteralPath ([IO.Path]::ChangeExtension($runner, $ext)) -Destination $probe
+    }
+    $archive = [IO.Compression.ZipFile]::OpenRead((Join-Path $package 'YMMTextJustification.ymme'))
+    try {
+        foreach ($path in @('YMMTextJustification.dll', 'en/YMMTextJustification.resources.dll')) {
+            $entry = $archive.GetEntry("YMMTextJustification/$path")
+            $destination = Join-Path $probe $path
+            [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($destination)) | Out-Null
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $destination)
+            $case = if ($path.StartsWith('en/')) { 'localized-package' } else { 'without-english' }
+            & dotnet (Join-Path $probe 'StateTests.dll') "--$case" *> (Join-Path $results "$case.log")
+            $code = $LASTEXITCODE
+            $checks.Add([pscustomobject]@{name=$case;exitCode=$code;status=$(if($code -eq 0){'PASS'}else{'FAIL'})})
+            if ($code -ne 0) { Get-Content (Join-Path $results "$case.log") -Tail 30; throw "$case failed" }
+            Write-Host "PASS $case"
+        }
+    } finally { $archive.Dispose() }
 }
 finally {
     Pop-Location

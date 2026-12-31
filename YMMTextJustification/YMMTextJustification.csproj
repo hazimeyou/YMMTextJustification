@@ -1,6 +1,6 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 <PropertyGroup>
-  <Version>0.3.1</Version>
+  <Version>0.3.2-localization.1</Version>
   <AssemblyName>YMMTextJustification</AssemblyName>
   <RootNamespace>YMMTextJustification</RootNamespace>
   <!-- Isolated, ABI-typed Direct2D callback forwarding; no native memory is patched. -->
@@ -13,5 +13,27 @@
 </PropertyGroup>
 <PropertyGroup><TargetFramework>net11.0-windows10.0.19041.0</TargetFramework><UseWPF>true</UseWPF><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><YmmDir Condition="'$(YmmDir)' == ''">$(YMM4_DIR)</YmmDir></PropertyGroup>
 <PropertyGroup Condition="'$(Configuration)' == 'ReleaseTest'"><Optimize>true</Optimize></PropertyGroup><ItemGroup><Reference Include="$(YmmDir)\Vortice.Direct3D11.dll" Private="false"/><Reference Include="$(YmmDir)\Vortice.DXGI.dll" Private="false"/><Reference Include="$(YmmDir)\YukkuriMovieMaker.Plugin.dll" Private="false"/><Reference Include="$(YmmDir)\YukkuriMovieMaker.Controls.dll" Private="false"/><Reference Include="$(YmmDir)\Vortice.Direct2D1.dll" Private="false"/><Reference Include="$(YmmDir)\Vortice.DirectX.dll" Private="false"/><Reference Include="$(YmmDir)\Vortice.Mathematics.dll" Private="false"/><Reference Include="$(YmmDir)\SharpGen.Runtime.dll" Private="false"/><Reference Include="$(YmmDir)\SharpGen.Runtime.COM.dll" Private="false"/></ItemGroup>
+<PropertyGroup>
+  <GeneratorRoot>$(MSBuildThisFileDirectory)..\.ci\YukkuriMovieMaker.Generator-3f358dd4ef27dca17f223a0f045ea40b03842081</GeneratorRoot>
+</PropertyGroup>
+<ItemGroup>
+  <AdditionalFiles Include="Texts.csv" />
+  <ProjectReference Include="$(GeneratorRoot)\YukkuriMovieMaker.Generator\YukkuriMovieMaker.Generator.csproj"
+                    OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+</ItemGroup>
+<Import Project="$(GeneratorRoot)\YukkuriMovieMaker.Generator.targets" Condition="Exists('$(GeneratorRoot)\YukkuriMovieMaker.Generator.targets')" />
+<Target Name="RequireLocalizer" BeforeTargets="PrepareForBuild" Condition="!Exists('$(GeneratorRoot)\YukkuriMovieMaker.Generator.targets')">
+  <Error Text="Run pwsh ./scripts/prepare-localization.ps1 before building." />
+</Target>
+<!-- The generator emits all supported locales. Keep Japanese in the plugin and
+     use one neutral English satellite for en-US, en-GB and other en cultures. -->
+<Target Name="SelectLocalizations" BeforeTargets="AssignTargetPaths" DependsOnTargets="YMM4GenerateLocalizeResx"
+        Condition="'$(DesignTimeBuild)' != 'true' And '$(BuildingProject)' == 'true'">
+  <ItemGroup>
+    <EmbeddedResource Remove="Texts.*.resx" />
+    <EmbeddedResource Include="Texts.en-us.resx" Link="Texts.en.resx" Culture="en" WithCulture="true"
+                      ManifestResourceName="YMMTextJustification.Texts.en" />
+  </ItemGroup>
+</Target>
 </Project>
 

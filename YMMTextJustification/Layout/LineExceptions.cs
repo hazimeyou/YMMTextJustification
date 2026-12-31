@@ -5,9 +5,9 @@ namespace YMMTextJustification.Layout;
 
 public enum MatchKind
 {
-    [Display(Name = "完全一致")] Exact,
-    [Display(Name = "指定文字列を含む")] Contains,
-    [Display(Name = "指定文字列で始まる")] StartsWith,
+    [Display(Name = nameof(Texts.MatchKindExact), ResourceType = typeof(Texts))] Exact,
+    [Display(Name = nameof(Texts.MatchKindContains), ResourceType = typeof(Texts))] Contains,
+    [Display(Name = nameof(Texts.MatchKindStartsWith), ResourceType = typeof(Texts))] StartsWith,
 }
 
 internal sealed class LineExceptions(string? numbers, MatchKind kind, string? pattern)

@@ -102,6 +102,36 @@ static void Run(string? evidenceDirectory) {
       (text, kind) => DecoratedInput(text, kind, size: 24), image => Raster(image, 760));
   return;
  }
+ // Exercise the public processor with the host's locale, including failure paths.
+ var oldCulture = Texts.Culture;
+ try {
+  ILocalizePlugin localizer = new Texts();
+  using var source = Input("見出し AB\n例。");
+  byte[]? baseline = null;
+  foreach (var language in new[] { "ja-JP", "en-US" }) {
+   localizer.SetCulture(System.Globalization.CultureInfo.GetCultureInfo(language));
+   var effect = Settings();
+   using var processor = effect.CreateVideoEffect(new TestDevices(dc));
+   try { processor.Update(description); throw new Exception("Accepted missing input"); }
+   catch (InvalidOperationException ex) {
+    Check(ex.Message == (language == "ja-JP" ? "入力画像がありません。" : "No input image is available."),
+        "localized missing input " + language);
+   }
+   processor.SetInput(source);
+   processor.Update(description);
+   var pixels = Pixels(processor.Output);
+   baseline ??= pixels;
+   Check(Status(effect).StartsWith("適用済み") && pixels.Any(p => p != 0) && pixels.SequenceEqual(baseline),
+       "localized UI preserves justified pixels " + language);
+   effect.WrapBasis = WrapBasis.FixedWidth;
+   effect.WrapMargin.SetFirstValue(double.NaN);
+   try { processor.Update(description); throw new Exception("Accepted NaN wrap margin"); }
+   catch (ArgumentException ex) {
+    Check(ex.Message == (language == "ja-JP" ? "折り返し幅または余白が無効です。" : "Invalid wrap width or margin.")
+        && Pixels(processor.Output).SequenceEqual(baseline), "localized wrap error retains output " + language);
+   }
+  }
+ } finally { Texts.Culture = oldCulture; }
  float Measure(string value, string font) {
   using var format = factory.CreateTextFormat(font, FontWeight.Normal, FontStyle.Normal, FontStretch.Normal, 40);
   using var layout = factory.CreateTextLayout(value, format, 1000, 500);

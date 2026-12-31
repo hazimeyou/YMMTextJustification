@@ -73,7 +73,7 @@ internal sealed unsafe class TextCommandStream : INativeTextCommandSink
     {
         this.sink = sink;
         target = MarshallingHelpers.ToCallbackPtr<ID2D1CommandSink>(sink);
-        if (target == IntPtr.Zero) throw new InvalidOperationException("Command sink callback is unavailable.");
+        if (target == IntPtr.Zero) throw new InvalidOperationException(Texts.MissingCallback);
         forwardBeginDraw = (delegate* unmanaged[Stdcall]<IntPtr, int>)Method(target, 3);
         forwardEndDraw = (delegate* unmanaged[Stdcall]<IntPtr, int>)Method(target, 4);
         forwardSetAntialiasMode = (delegate* unmanaged[Stdcall]<IntPtr, uint, int>)Method(target, 5);

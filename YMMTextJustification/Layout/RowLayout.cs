@@ -5,17 +5,17 @@ namespace YMMTextJustification.Layout;
 
 public enum SideSpacing
 {
-    [Display(Name = "通常の字間")] Natural,
-    [Display(Name = "均等配置")] Justify,
+    [Display(Name = nameof(Texts.SideSpacingNatural), ResourceType = typeof(Texts))] Natural,
+    [Display(Name = nameof(Texts.SideSpacingJustify), ResourceType = typeof(Texts))] Justify,
 }
 
 public enum RowPlacement
 {
-    [Display(Name = "元の配置")] Preserve,
-    [Display(Name = "左揃え")] Left,
-    [Display(Name = "中央揃え")] Center,
-    [Display(Name = "右揃え")] Right,
-    [Display(Name = "均等配置")] Justify,
+    [Display(Name = nameof(Texts.RowPlacementPreserve), ResourceType = typeof(Texts))] Preserve,
+    [Display(Name = nameof(Texts.RowPlacementLeft), ResourceType = typeof(Texts))] Left,
+    [Display(Name = nameof(Texts.RowPlacementCenter), ResourceType = typeof(Texts))] Center,
+    [Display(Name = nameof(Texts.RowPlacementRight), ResourceType = typeof(Texts))] Right,
+    [Display(Name = nameof(Texts.RowPlacementJustify), ResourceType = typeof(Texts))] Justify,
 }
 
 internal sealed record MarkerSettings(string Text, double Percent, int Occurrence, SideSpacing Left, SideSpacing Right,
