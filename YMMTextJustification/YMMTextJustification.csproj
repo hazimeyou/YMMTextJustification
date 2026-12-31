@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 <PropertyGroup>
-  <Version>0.3.2-localization.1</Version>
+  <Version>0.3.2</Version>
   <AssemblyName>YMMTextJustification</AssemblyName>
   <RootNamespace>YMMTextJustification</RootNamespace>
   <!-- Isolated, ABI-typed Direct2D callback forwarding; no native memory is patched. -->

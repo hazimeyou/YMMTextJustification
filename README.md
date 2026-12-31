@@ -2,15 +2,18 @@
 
 ゆっくりMovieMaker4（YMM4）の標準テキストで、文字の形と原文を保ったまま字間を広げ、複数行の幅や区切り文字の位置を揃える映像エフェクトです。
 
-**次回更新用の日英表示の検証版です。** 仮番号は `0.3.2-localization.1` です。v0.3.1 の配布物には含まれません。公開済みの版は [Releases](https://github.com/hazimeyou/YMMTextJustification/releases) から選んでください。
+**v0.3.2 で日本語・英語の表示に対応しました。** YMM4 の表示言語に合わせて、エフェクト名、検索語、設定、選択肢、説明、プラグイン独自のエラーが切り替わります。入力した文章や基準文字、プロジェクトの保存形式は変わりません。
 
-[導入・更新](#インストールと更新) · [使い方](#映像エフェクト方式の使い方) · [対応範囲と注意点](#対応範囲と注意点) · [取り外し・復元](#アンインストール) · [v0.3.1 の変更点](docs/release/v0.3.1-release-notes.md)
+[配布ページ](https://github.com/hazimeyou/YMMTextJustification/releases) · [導入・更新](#インストールと更新) · [使い方](#映像エフェクト方式の使い方) · [対応範囲と注意点](#対応範囲と注意点) · [取り外し・復元](#アンインストール) · [v0.3.2 の変更点](docs/release/v0.3.2-release-notes.md) · [English](#english)
 
 ## 表示言語
 
-YMM4 の表示言語に合わせてエフェクト名、検索語、設定、選択肢、説明とエラーを切り替えます。日本語では「テキスト」から「YMMTextJustification（文字の均等配置）」を、英語では「Text」から「YMMTextJustification (Text Justification)」を選択します。英語の検索語は “Justify” と “Letter spacing” です。
+|YMM4 の言語|映像エフェクトの分類と名前|検索語|
+|---|---|---|
+|日本語|テキスト → YMMTextJustification（文字の均等配置）|均等割付、字間|
+|English|Text → YMMTextJustification (Text Justification)|Justify, Letter spacing|
 
-英語のときはプラグイン配下の `en/YMMTextJustification.resources.dll` を使います。未対応言語や英語ファイルの欠落時には日本語を使います。入力した本文や基準文字、プロジェクトに保存する設定は翻訳しません。この版はSDKと合成描画で検証し、実際のYMM4での表示と導入は未確認です。
+英語の表示には、同梱の `en/YMMTextJustification.resources.dll` を使います。未対応の言語や英語ファイルが見つからない場合は日本語で表示します。英語を選んでいても日本語で表示される場合は、本体DLLの隣に `en` フォルダーがあるか確認してください。
 
 ## 主な機能
 
@@ -25,16 +28,18 @@ YMM4 の表示言語に合わせてエフェクト名、検索語、設定、選
 
 ## 対応範囲と注意点
 
-- **v0.3.1 候補の確認環境**　Windows、ゆっくりMovieMaker4 Lite 4.58.0.0（.NET 11）。横書きの標準テキストが対象です。ほかのYMM4の版、縦書き、ボイスアイテムの字幕などでの動作は今回確認していません。
+- **対象と検証環境**　Windows、ゆっくりMovieMaker4 Lite 4.58.0.0（.NET 11）の横書きの標準テキストを対象にしています。縦書きには対応していません。ほかのYMM4の版やボイスアイテムの字幕での動作は未確認です。
 - **更新時の互換性**　v0.3.0 から設定項目と保存形式を維持しています。v0.2.0 以前へ戻すと「基準文字に合わせる」を読み込めないため、更新前のプロジェクトを保管してください。
 - **動画の末尾**　5秒・30fpsの合成例で、プレビューの最後の1枚が動画に入らない現象が、標準テキストと本効果を適用した場合の両方で起きました。標準側で初回の出力が進まなかった原因も未確定です。末尾まで表示したい字幕などは、書き出した動画の最後を確認してください。[検証条件と制約](docs/release/v0.3.1-release-notes.md)
 
 ## インストールと更新
 
 1. 作業中のプロジェクトを別名でも保存し、YMM4を終了します。更新する場合は、現在の `user\plugin\YMMTextJustification` フォルダーもプラグインの検索先の外へバックアップします。
-2. [Releases](https://github.com/hazimeyou/YMMTextJustification/releases) から目的の版の `YMMTextJustification.ymme` を入手し、ダブルクリックします。検証候補は専用環境でのみ使ってください。
+2. [Releases](https://github.com/hazimeyou/YMMTextJustification/releases) で公開済みの目的の版を選び、**Assets** から `YMMTextJustification.ymme` をダウンロードします。`Source code` は開発用です。SHA-256を確認する場合は同じ版の `SHA256SUMS.txt` と照合し、`.ymme` をダブルクリックします。
 3. インストーラーで導入先と内容を確認してインストールします。別のYMM4が表示されたら中止してください。同じプラグインの旧版と新版を別フォルダーに並べて読み込ませないでください。
 4. YMM4を起動し、「ファイル」→「設定」→「プラグイン」→「プラグイン一覧」で `YMMTextJustification` を確認します。更新時はプロジェクトのコピーで表示と保存を試してください。
+
+**先行版からの更新**　先行版（`0.3.2-localization.1`）と v0.3.2 はどちらもファイルバージョンが `0.3.2.0` です。自動更新の通知が出ない場合は、公開された v0.3.2 の `YMMTextJustification.ymme` を開き、本体と `en` フォルダーを一緒に更新してください。
 
 インストーラーが開かないときは、[YMM4公式の導入手順](https://manjubox.net/ymm4/faq/plugin/how_to_use/) にある拡張子の関連付けを確認してください。通常の利用に開発用SDKの用意は不要です。
 
@@ -143,6 +148,19 @@ YMM4 の表示言語に合わせてエフェクト名、検索語、設定、選
 
 旧版へ戻すときはYMM4を終了し、保管していた旧版フォルダーを元の場所に戻します。再起動後、更新前のプロジェクトのコピーを開きます。
 
+## English
+
+**YMMTextJustification v0.3.2** adds English labels and messages. It adjusts spacing in horizontal text without stretching letters or changing the source text. The reference environment is Windows with YukkuriMovieMaker4 Lite 4.58.0.0 (.NET 11). Vertical text is unsupported.
+
+1. Back up your project and any existing plugin folder, then close YMM4. Download `YMMTextJustification.ymme` from **Assets** in the desired [release](https://github.com/hazimeyou/YMMTextJustification/releases). The matching `SHA256SUMS.txt` contains the package checksum.
+2. Open the `.ymme` file, confirm the installation folder and restart YMM4. Keep the `en` subfolder next to the plugin DLL. If the English resource file is missing or the selected language is unsupported, the plugin uses Japanese.
+3. Add two lines of horizontal text, such as `ABCD` and `AB`, to a standard text item. Disable per-character splitting. Under **Text**, search for **Justify** or **Letter spacing**. Place **YMMTextJustification (Text Justification)** before effects that turn text into an image.
+4. Set **Alignment mode** to **Match longest line** and enable **Justify last line**. The letters on the second line should move apart. Adjust **Max added spacing** if needed. To align separators, select **Align to marker** and enter one character in **Marker**.
+
+If you installed a preview and see no update notification, install the published v0.3.2 package manually to update both DLLs together.
+
+The effect does not compress lines. Check the last frame of exported videos. An earlier test lost the final frame both with and without the effect. To uninstall, close YMM4 and move only the `YMMTextJustification` folder out of `user\plugin`. Keep your original project intact and test with a copy.
+
 ## 不具合報告
 
 次の情報があると原因を確認しやすくなります。
@@ -172,9 +190,9 @@ YMM4本体、SDK、フォント、Vortice／SharpGenなどの参照DLLは本パ�
 |開発用.NET SDK|11.0.100|
 |Visual Studio|18.12以降（.NETデスクトップ開発）|
 
-v0.3.1 候補 `de93fe6` を専用のYMM4 Liteで起動し、合成プロジェクトの40アイテム・19効果を使って編集、Undo・Redo、保存、再起動、再保存を確認しました。旧候補 `2294ead` と今回の出力を条件ごとに比較し、復号した標準側149枚、適用側149枚の画素がそれぞれ一致しました。実際の表示FPSや長時間の動作は未検証です。
+v0.3.1 候補 `de93fe6` を専用のYMM4 Liteで起動し、合成プロジェクトの40アイテム・19効果を使って編集、Undo・Redo、保存、再起動、再保存を確認しました。旧候補 `2294ead` と `de93fe6` の出力を条件ごとに比較し、復号した標準側149枚、適用側149枚の画素がそれぞれ一致しました。実際の表示FPSや長時間の動作は未検証です。
 
-SDKでの旧設定復元、WARPによる性能測定と実機での確認範囲は [配布準備チェック](docs/release/v0.3.1-checklist.md) にまとめています。
+日英表示の先行版では実機への導入と表示を確認しました。v0.3.2 の配布ファイルでの実機試験は未実施です。v0.3.1 候補での旧設定復元、WARPによる性能測定と実機での確認範囲は [配布準備チェック](docs/release/v0.3.1-checklist.md) にまとめています。
 
 ## 開発と検証
 
@@ -193,6 +211,7 @@ PowerShellで固定の参照環境を使う場合は、次のコマンドを同�
 
 Release／ReleaseTestを分離し、回帰テストと製品DLL検査後に梱包します。最後にYMMeの内容、SHA-256と配布文書を照合します。梱包後の本体DLLだけで日本語の代替表示を、英語DLLを加えて日英切り替えと両DLLの版・ソースコミット一致を確認します。過去の検証結果をビルドせずに再確認する方法は [配布準備チェック](docs/release/v0.3.1-checklist.md#配布ファイルの再照合) に記載しています。
 
+- [v0.3.2 日英表示と更新手順](docs/release/v0.3.2-release-notes.md)
 - [v0.3.1 描画負荷の改善と比較手順](docs/update-performance.md)
 - [v0.3.1 変更点と動画出力の注意](docs/release/v0.3.1-release-notes.md)
 - [v0.3.1 配布準備チェック・再現手順](docs/release/v0.3.1-checklist.md)
@@ -203,4 +222,4 @@ Release／ReleaseTestを分離し、回帰テストと製品DLL検査後に梱�
 
 GitHub Actionsは `v*` タグのPush時だけ実行し、通常のPush・PRでは実行しません。タグ時はローカルと同じ検証後にYMMeを生成します。タグからの自動生成は常にDraftです。ハイフンを含むプレリリース版のみPrereleaseを付けます。公開には実機確認とユーザー承認が必要です。
 
-AssemblyVersionは1.0.0.0、アセンブリ名はYMMTextJustificationです。この先行版のFileVersionは0.3.2.0で、InformationalVersionには0.3.2-localization.1とソースコミットを記録します。
+AssemblyVersionは1.0.0.0、アセンブリ名はYMMTextJustificationです。v0.3.2 のFileVersionは0.3.2.0で、InformationalVersionには0.3.2とソースコミットを記録します。
